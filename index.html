@@ -573,7 +573,7 @@ function hx(n){const x=HX[n];if(!x)return Object.keys(HX).length?'<p class="mute
  if(x.aw)p.push('<ul class="hxa">'+AWO.filter(k=>x.aw[k]).map(k=>`<li><b>${k}${x.aw[k].length>1?' ×'+x.aw[k].length:''}:</b> ${x.aw[k].join(', ')}</li>`).join('')+'</ul>');
  if(x.c)p.push(`<button class="recall" onclick="goPlayer(${esc(JSON.stringify(n))})">Full year-by-year stats ›</button>`);
  return `<details class="hxd"><summary>Career stats &amp; honors</summary>${p.join('')}</details>`}
-document.addEventListener('click',e=>{const b=e.target.closest('.pn');if(b){e.preventDefault();e.stopPropagation();goPlayer(b.dataset.pn)}},true);
+document.addEventListener('click',e=>{const b=e.target.closest('.pn');if(b){e.preventDefault();e.stopPropagation();const d=$('#recDlg');if(d&&d.open)d.close();goPlayer(b.dataset.pn)}},true);
 function goPlayer(n){location.hash='#stats-lookup';plLoad().then(P=>{const lg=s=>s.toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();const k=lg(n);let i=P.findIndex(o=>lg(o.n)===k);const f=$('#pFind');if(i>=0){f.value=P[i].n;$('#pList').innerHTML='';plShow(i)}else{const L=n.split(' ');f.value=(L[0]+' '+L[L.length-1]).replace(/"/g,'');plSearch()}setTimeout(()=>$('#stats-lookup').scrollIntoView({behavior:'smooth'}),250)})}
 
 function hof(){
@@ -661,7 +661,7 @@ function recFull(t){const l=segVal($('#recLeague'),'l'),sc=segVal($('#recScope')
    else o.s.forEach(r=>{if(col!=='yrs'&&r[col]>0)out.push({n:o.n,v:r[col],m:r[0]+' · '+r[1],a:o.a,h:o.h})})});
   done(out)})}
 function recPage(){const PG=25,pages=Math.max(1,Math.ceil(RFULL.length/PG)),off=RPG*PG,rows=RFULL.slice(off,off+PG);
- $('#recDlgTb').innerHTML=`<thead><tr><th class="n">#</th><th>Player</th><th class="n">Total</th><th>${segVal($('#recScope'),'s')==='career'?'Years':'Tournament'}</th></tr></thead><tbody>${rows.map(x=>`<tr><td class="n">${x.r}</td><td>${esc(x.n)}${tags(x)}</td><td class="n"><b>${x.v}</b></td><td><small>${esc(String(x.m))}</small></td></tr>`).join('')}</tbody>`;
+ $('#recDlgTb').innerHTML=`<thead><tr><th class="n">#</th><th>Player</th><th class="n">Total</th><th>${segVal($('#recScope'),'s')==='career'?'Years':'Tournament'}</th></tr></thead><tbody>${rows.map(x=>`<tr><td class="n">${x.r}</td><td><button class="pn" data-pn="${esc(x.n)}">${esc(x.n)}</button>${tags(x)}</td><td class="n"><b>${x.v}</b></td><td><small>${esc(String(x.m))}</small></td></tr>`).join('')}</tbody>`;
  $('#recDlgP').innerHTML=pages>1?`<span class="muted">${off+1}–${off+rows.length} of ${RFULL.length}</span>${(()=>{let h='',last=-1;for(let p=0;p<pages;p++){if(p<2||p>pages-3||Math.abs(p-RPG)<2){if(last>=0&&p-last>1)h+='<span class="muted">…</span>';h+=`<button data-p="${p}" class="${p===RPG?'on':''}">${p+1}</button>`;last=p}}return h})()}`:'';
  $('#recDlg').scrollTop=0}
 $('#recGrid').addEventListener('click',e=>{const b=e.target.closest('.recall');if(b)recFull(b.dataset.t)});
@@ -673,7 +673,7 @@ let REC=null;
 const RECNOTE={career:'Totals from every tournament with stats on file. No tournament in 2020–2021 (COVID-19) and no women’s teams in 2011, 2013 or 2022.',season:'Best totals in a single tournament.',game:'Best single games from the game-by-game box scores we have. Years on file are listed under each stat.'};
 function recs(){if(!REC)return;const l=segVal($('#recLeague'),'l'),sc=segVal($('#recScope'),'s');
  $('#recNote').innerHTML=esc(RECNOTE[sc])+'<br><em class="tag act" style="margin-left:0">Active</em> played in the most recent tournament &nbsp; <em class="tag hof">HOF</em> NWADB Hall of Fame member';
- $('#recGrid').innerHTML=REC[l][sc].map(c=>`<section><h3>${esc(c.t)}</h3>${c.s?`<p class="since">${esc(c.s)}</p>`:''}<ol>${c.rows.map((r,i)=>`<li><i>${i+1}</i><span>${esc(r[0])}${r[3]?'<em class="tag act">Active</em>':''}${r[4]?'<em class="tag hof">HOF</em>':''}<small>${esc(r[2])}</small></span><b>${r[1]}</b></li>`).join('')}</ol><button class="recall" data-t="${esc(c.t)}">See full ranking ›</button>${c.nx?`<p class="recnext">Closest active player: <b class="recnm">${esc(c.nx[0])}</b>, ${c.nx[1]} (#${c.nx[2]}, ${c.nx[3]} behind 5th)</p>`:''}</section>`).join('');}
+ $('#recGrid').innerHTML=REC[l][sc].map(c=>`<section><h3>${esc(c.t)}</h3>${c.s?`<p class="since">${esc(c.s)}</p>`:''}<ol>${c.rows.map((r,i)=>`<li><i>${i+1}</i><span><button class="pn" data-pn="${esc(r[0])}">${esc(r[0])}</button>${r[3]?'<em class="tag act">Active</em>':''}${r[4]?'<em class="tag hof">HOF</em>':''}<small>${esc(r[2])}</small></span><b>${r[1]}</b></li>`).join('')}</ol><button class="recall" data-t="${esc(c.t)}">See full ranking ›</button>${c.nx?`<p class="recnext">Closest active player: <b class="recnm"><button class="pn" data-pn="${esc(c.nx[0])}">${esc(c.nx[0])}</button></b>, ${c.nx[1]} (#${c.nx[2]}, ${c.nx[3]} behind 5th)</p>`:''}</section>`).join('');}
 seg($('#recLeague'),recs);seg($('#recScope'),recs);
 fetch('records.json').then(r=>r.json()).then(j=>{REC=j;recs()}).catch(()=>{});
 let OLD={};fetch('seasons.json').then(r=>r.json()).then(j=>{OLD=j;if($('#sYear').value<'2018')stats();if($('#tYear').value<'2018')rosters()}).catch(()=>{});
