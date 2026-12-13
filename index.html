@@ -150,6 +150,10 @@ header nav a.reg{background:var(--or);color:#fff;margin-left:6px}
 [id^=history-],[id^=stats-],[id^=about-]{scroll-margin-top:90px}
 .jump{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:14px 0 0;font-size:15px}.jump span{color:var(--mute)}.jump a{font-weight:700;padding:6px 12px;border:2px solid var(--line);border-radius:999px;text-decoration:none}.jump a:hover{border-color:var(--or)}
 .pn{all:unset;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.pn:hover{color:var(--or2);text-decoration-color:currentColor}
+.fixform{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}.fixform label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px}.fixform .wide{grid-column:1/-1}
+.fixform input,.fixform select,.fixform textarea{font:inherit;font-size:16px;font-weight:400;min-height:44px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.fixform textarea{min-height:120px;resize:vertical}@media(max-width:640px){.fixform{grid-template-columns:1fr}}
+.fixlink{all:unset;cursor:pointer;color:var(--or2);font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .past-list b{font:800 26px Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--or2)}
 .past-list a{font-weight:600;font-size:15px}
 </style>
@@ -255,7 +259,7 @@ header nav a.reg{background:var(--or);color:#fff;margin-left:6px}
   <div class="bar"><select id="rYear" aria-label="Season"></select><div class="seg" id="rLeague"><button data-l="Men" class="on">Men</button><button data-l="Women">Women</button></div></div>
   <div id="rBr" class="rbr"></div><div id="rNote"></div>
   <div id="rList"></div>
-  <p class="muted" style="margin-top:18px">Select a game to open its box score.</p>
+  <p class="muted" style="margin-top:18px">Select a game to open its box score. See a mistake? <button class="fixlink" data-kind="Stat correction">Submit a correction</button></p>
  </div></div>
 </section>
 
@@ -287,6 +291,7 @@ th button{all:unset;cursor:pointer}th button:focus-visible{outline:2px solid var
   <h2>All-time leaders</h2>
   <div class="bar"><div class="seg" id="recLeague"><button data-l="Men" class="on">Men</button><button data-l="Women">Women</button></div><div class="seg" id="recScope"><button data-s="career" class="on">Career</button><button data-s="season">Single tournament</button><button data-s="game">Single game</button></div></div>
   <p class="muted" id="recNote"></p>
+  <p class="muted" style="font-size:14px;margin-top:-6px">Two names that are the same player, or a stat that looks off? <button class="fixlink" data-kind="Two names are the same player">Submit a correction</button></p>
   <div class="recgrid" id="recGrid"></div>
   <dialog id="recDlg" aria-labelledby="recDlgT"><div class="dlghead"><div><h3 id="recDlgT"></h3><p class="muted" id="recDlgS"></p></div><button id="recDlgX" aria-label="Close">✕</button></div><div class="scroll"><table id="recDlgTb"></table></div><div class="pager" id="recDlgP"></div></dialog>
  </div></div>
@@ -305,7 +310,7 @@ th button{all:unset;cursor:pointer}th button:focus-visible{outline:2px solid var
   <h1>Team rosters</h1>
   <div class="bar"><select id="tYear" aria-label="Season"></select><div class="seg" id="tLeague"><button data-l="Men" class="on">Men</button><button data-l="Women">Women</button></div></div>
   <div class="teams" id="tList"></div>
-  <p class="muted" style="margin-top:18px">From 2018, rosters list players who appear in that year's box scores; coaches are listed from 2025 onward. Before 2018, rosters come from the NWADB stat books and list players with recorded stats only. Select a name to see that player's career.</p>
+  <p class="muted" style="margin-top:18px">Missing or misspelled name? <button class="fixlink" data-kind="Name spelling">Submit a correction</button>. From 2018, rosters list players who appear in that year's box scores; coaches are listed from 2025 onward. Before 2018, rosters come from the NWADB stat books and list players with recorded stats only. Select a name to see that player's career.</p>
  </div></div>
 </section>
 
@@ -337,7 +342,7 @@ th button{all:unset;cursor:pointer}th button:focus-visible{outline:2px solid var
   <div class="bar"><div class="seg" id="hCat"><button data-c="" class="on">All</button><button data-c="Player">Players</button><button data-c="Coach">Coaches</button><button data-c="Leader">Leaders</button><button data-c="Old-Timer">Old-Timers</button></div><input type="search" id="hFind" placeholder="Find a name or town" aria-label="Find a Hall of Fame member"></div>
   <p class="muted"><span class="tag">AAAD</span>also in the AAAD Hall of Fame · <span class="tag">USADB</span>also in the USADB Hall of Fame · <span class="tag">Posthumous</span>awarded posthumously</p>
   <div id="hList"></div>
-  <p class="muted" style="margin-top:14px">No inductions in 2020–2021 because of the COVID-19 pandemic.</p>
+  <p class="muted" style="margin-top:14px">No inductions in 2020–2021 because of the COVID-19 pandemic. Have information to add about a member? <button class="fixlink" data-kind="Hall of Fame information">Send it to us</button>.</p>
  </div></div>
 </section>
 
@@ -364,7 +369,7 @@ th button{all:unset;cursor:pointer}th button:focus-visible{outline:2px solid var
  <div class="band" id="history-awards"><div class="wrap">
   <h2>Awards and All-Stars</h2>
   <div class="bar"><div class="seg" id="awLeague"><button data-l="Men" class="on">Men</button><button data-l="Women">Women</button></div><input type="search" id="awFind" placeholder="Find a name, team or year" aria-label="Search awards"></div>
-  <p class="muted" style="margin:8px 0 0;font-size:14px">Every MVP, All-Star team and tournament award on record: men since 1954, women since 1991. Individual stats and records are on the <a href="#stats">Stats</a> page.</p>
+  <p class="muted" style="margin:8px 0 0;font-size:14px">Every MVP, All-Star team and tournament award on record: men since 1954, women since 1991. Something missing or wrong? <button class="fixlink" data-kind="Award or championship">Submit a correction</button>. Individual stats and records are on the <a href="#stats">Stats</a> page.</p>
   <div id="awList" class="awlist"></div>
  </div></div>
  <div class="band" style="background:var(--soft)" id="history-past"><div class="wrap">
@@ -372,6 +377,7 @@ th button{all:unset;cursor:pointer}th button:focus-visible{outline:2px solid var
   <div class="bar"><input type="search" id="ptFind" placeholder="Find a year, city, champion or site chair" aria-label="Search past tournaments"></div>
   <div class="past-list" id="pastList"></div>
   <button type="button" class="btn ghost" id="ptMore" style="margin-top:14px">Show all years</button>
+  <p class="muted" style="margin-top:12px">Know a missing site chair or champion? <button class="fixlink" data-kind="Award or championship">Submit a correction</button>.</p>
  </div></div>
 </section>
 
@@ -453,6 +459,21 @@ details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;f
 
 </main>
 
+<section class="band" id="fix" style="background:var(--soft)"><div class="wrap" style="max-width:820px">
+ <h2>Submit a stat or name correction</h2>
+ <p class="muted" style="margin:4px 0 16px">See a wrong stat, a misspelled name, or two records that belong to the same player? Tell us and we'll fix it. Your message goes to <a href="mailto:info@nwadb.org">info@nwadb.org</a>.</p>
+ <form id="fixForm" class="fixform" novalidate>
+  <label>Your name<input name="from" required autocomplete="name"></label>
+  <label>Your email<input name="email" type="email" required autocomplete="email"></label>
+  <label>Type of correction<select name="kind">
+   <option>Stat correction</option><option>Name spelling</option><option>Two names are the same player</option><option>Award or championship</option><option>Hall of Fame information</option><option>Other</option></select></label>
+  <label>Player name(s)<input name="player" placeholder="e.g. Nicole Banks and Nicole Gough"></label>
+  <label>Year or tournament<input name="year" placeholder="e.g. 2019, Salt Lake City"></label>
+  <label class="wide">What should be changed?<textarea name="details" rows="5" required placeholder="Tell us what is wrong and what it should say. Include how you know if you can (box score, photo, program)."></textarea></label>
+  <div class="wide"><button class="btn" type="submit">Send correction</button> <span class="muted" id="fixMsg" role="status"></span></div>
+ </form>
+</div></section>
+
 <style>
 footer{background:var(--deep);color:#e8e8e8}
 footer .wrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
@@ -461,7 +482,7 @@ footer a{color:#fff}
 </style>
 <footer class="band"><div class="wrap">
  <img src="logo.png" alt="" style="height:72px;width:auto">
- <div><b style="color:#fff">Northwest Association of Deaf Basketball</b><br>Founded 1954 · <a href="mailto:info@nwadb.org">info@nwadb.org</a> · <a href="https://www.facebook.com/nwadb/">Facebook</a></div>
+ <div><b style="color:#fff">Northwest Association of Deaf Basketball</b><br>Founded 1954 · <a href="mailto:info@nwadb.org">info@nwadb.org</a> · <button class="fixlink" data-kind="Other" style="color:inherit">Submit a correction</button> · <a href="https://www.facebook.com/nwadb/">Facebook</a></div>
  <div class="muted" style="margin-left:auto;color:#a8a8a8">© 2026 NWADB</div>
 </div></footer>
 
@@ -633,12 +654,20 @@ function awBox(o){if(!o.w)return '';const ks=Object.keys(AWS).filter(k=>o.w[k]);
  return `<div class="plaw"><p class="plsum"><b>Awards:</b> ${ks.map(k=>`<span>${AWS[k]} ${o.w[k].length}x</span>`).join('')}</p><ul>${ev.map(([y,k])=>`<li><b>${y}</b> ${k==='1st Team All-Star'||k==='2nd Team All-Star'?k:AWS[k]===k?k:k}</li>`).join('')}</ul></div>`}
 function plShow(i){const o=PL[i];const tot=PH.slice(2).map((h,j)=>{const v=o.s.map(r=>r[j+2]).filter(v=>v!=null);return v.length?v.reduce((a,b)=>a+b,0):null});
  const cell=v=>v==null?'<td class="n dash">—</td>':`<td class="n">${v}</td>`;
- $('#pCard').innerHTML=`<h3>${esc(o.n)}${tags(o)}</h3>${o.r&&o.r.length?`<p class="top10">All-time top 10: ${o.r.map(x=>`<span>#${x[1]} ${esc(x[0])} <small>(${x[2]})</small></span>`).join('')}</p>`:''}${awBox(o)}${o.s.length?`<p class="muted" style="margin:0 0 10px">${o.l==='M'?'Men':'Women'} · ${o.s.length} tournament${o.s.length>1?'s':''} with stats on file · — means not recorded that year</p><div class="scroll"><table><thead><tr>${PH.map((h,j)=>`<th class="${j>1?'n':''}">${h}</th>`).join('')}</tr></thead><tbody>${o.s.map(r=>`<tr><td>${r[0]}</td><td>${esc(r[1])}</td>${r.slice(2).map(cell).join('')}</tr>`).join('')}<tr class="tot"><td>Total</td><td></td>${tot.map(cell).join('')}</tr></tbody></table></div>`:`<p class="muted">${o.l==='M'?'Men':'Women'} · No stats on file. The stat books begin in 1956 (men) and 1986 (women).</p>`}`;
+ $('#pCard').innerHTML=`<h3>${esc(o.n)}${tags(o)}</h3>${o.r&&o.r.length?`<p class="top10">All-time top 10: ${o.r.map(x=>`<span>#${x[1]} ${esc(x[0])} <small>(${x[2]})</small></span>`).join('')}</p>`:''}${awBox(o)}${o.s.length?`<p class="muted" style="margin:0 0 10px">${o.l==='M'?'Men':'Women'} · ${o.s.length} tournament${o.s.length>1?'s':''} with stats on file · — means not recorded that year</p><div class="scroll"><table><thead><tr>${PH.map((h,j)=>`<th class="${j>1?'n':''}">${h}</th>`).join('')}</tr></thead><tbody>${o.s.map(r=>`<tr><td>${r[0]}</td><td>${esc(r[1])}</td>${r.slice(2).map(cell).join('')}</tr>`).join('')}<tr class="tot"><td>Total</td><td></td>${tot.map(cell).join('')}</tr></tbody></table></div>`:`<p class="muted">${o.l==='M'?'Men':'Women'} · No stats on file. The stat books begin in 1956 (men) and 1986 (women).</p>`}<p class="muted" style="margin-top:12px;font-size:14px">Something wrong with this record, or another name that belongs to this player? <button class="fixlink" data-kind="Stat correction" data-player="${esc(o.n)}">Submit a correction</button></p>`;
  $('#pCard').scrollIntoView({behavior:'smooth',block:'nearest'})}
 let pT;$('#pFind').addEventListener('input',()=>{clearTimeout(pT);pT=setTimeout(plSearch,150)});
 $('#pFind').addEventListener('focus',plLoad,{once:true});
 $('#toAll').addEventListener('click',e=>{e.preventDefault();location.hash='#stats-lookup';setTimeout(()=>$('#pFind').focus({preventScroll:true}),400)});
 $('#pList').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)plShow(+b.dataset.i)});
+/* CORRECTIONS */
+document.addEventListener('click',e=>{const b=e.target.closest('.fixlink');if(!b)return;e.preventDefault();const f=$('#fixForm');if(b.dataset.kind)f.kind.value=b.dataset.kind;if(b.dataset.player)f.player.value=b.dataset.player;$('#fix').scrollIntoView({behavior:'smooth'});setTimeout(()=>f.from.focus({preventScroll:true}),500)});
+$('#fixForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target,v=n=>f[n].value.trim();
+ if(!v('from')||!v('email')||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))||!v('details')){$('#fixMsg').textContent='Please add your name, a valid email and what should be changed.';return}
+ const subj='Correction request: '+v('kind')+(v('player')?' – '+v('player'):'');
+ const body=['Name: '+v('from'),'Email: '+v('email'),'Type: '+v('kind'),'Player(s): '+v('player'),'Year/tournament: '+v('year'),'Page: '+location.hash,'','What should be changed:',v('details')].join('\n');
+ location.href='mailto:info@nwadb.org?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);
+ $('#fixMsg').textContent='Your email app should open with the message ready. Press send there. If nothing opens, email info@nwadb.org.'});
 /* AWARDS */
 function awName(k,x){if(k==='Team Sportsmanship'||k==='Traveling Trophy')return '';const t=x.replace(/^(Points|Rebounds|Assists|Steals|Blocks|3-Pointers?|Free Throws?): /,'');const n=t.split(' – ')[0].replace(/\s*\(.*$/,'').trim();return n.split(' ').length>=2&&x.includes(n)?n:''}
 let AW=null;fetch('awards.json').then(r=>r.json()).then(j=>{AW=j;awards()}).catch(()=>{});
