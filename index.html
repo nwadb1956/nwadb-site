@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NWADB</title>
+<meta name="claude:search" content="Website for the Northwest Association of Deaf Basketball, a regional deaf basketball organization founded in 1954. Visitors find the upcoming tournament, registration, game results with box scores, team rosters, player stats, the Hall of Fame, bylaws and history. It looks like a sports league site with a mountain-and-basketball poster, deep teal bands and orange accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--deep:#111111;--deep2:#1d1d1d;--or:#f2661c;--or2:#d4520e;--bg:light-dark(#ffffff,#0d0d0d);--ink:light-dark(#111111,#f2f2f2);--mute:light-dark(#5a5a5a,#a8a8a8);--line:light-dark(#e2e2e2,#2b2b2b);--soft:light-dark(#f4f4f4,#171717);--card:light-dark(#ffffff,#141414)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(38px,6vw,64px);font-weight:800}h2{font-size:clamp(32px,4vw,46px);font-weight:800}h3{font-size:24px;font-weight:700}
+a{color:inherit}p{margin:0 0 1em;max-width:70ch}
+.band{padding-block:clamp(28px,4vw,64px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border-radius:999px;background:var(--or);color:#fff;font-weight:700;text-decoration:none;border:0;font-size:16px;cursor:pointer}
+.btn.ghost{background:transparent;border:2px solid currentColor;color:inherit}
+.btn:focus-visible,a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{font-weight:700;font-size:14px;color:var(--mute)}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+select,input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.muted{color:var(--mute)}
+.view{display:none}.view.on{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<link rel="icon" href="favicon.png">
+</head>
+<body>
+
+
+<style>
+header{position:sticky;top:0;z-index:20;background:var(--deep);color:#fff}
+header .wrap{display:flex;align-items:center;gap:16px;padding:8px max(5vw,16px);max-width:none}
+header .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 24px Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header .brand img{height:46px;width:auto;display:block}
+header nav{display:flex;gap:2px;margin-left:auto;align-items:center;flex-wrap:wrap}
+.dd{position:relative}.dd>a{display:block}.ddm{display:none;position:absolute;top:100%;left:0;z-index:50;min-width:230px;background:#1b1b1b;border:1px solid #333;border-radius:10px;padding:6px;box-shadow:0 10px 30px #0006}
+.dd.open .ddm{display:block}@media(hover:hover){.dd:hover .ddm{display:block}}
+.ddm a,.ddt2{display:block;width:100%;text-align:left;padding:9px 12px;border-radius:6px;color:#e8e8e8;font:600 15px Inter,system-ui,sans-serif;background:none;border:0;cursor:pointer;text-decoration:none}
+.ddm a:hover,.ddt2:hover{background:#ffffff14;color:#fff}
+.dd2{position:relative}.ddm2{display:none;position:absolute;left:100%;top:-6px;min-width:280px;max-height:70vh;overflow:auto;background:#1b1b1b;border:1px solid #333;border-radius:10px;padding:6px 12px;box-shadow:0 10px 30px #0006}
+.dd2.open .ddm2{display:block}@media(hover:hover){.dd2:hover .ddm2{display:block}}
+.ddm2 div{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid #2c2c2c}.ddm2 div:last-child{border:0}
+.ddm2 b{color:var(--or);width:40px;flex:none}.ddm2 div span{display:flex;flex-wrap:wrap;gap:2px 14px}.ddm .ddm2 a{display:inline;width:auto;padding:0;color:#e8e8e8;font-size:14px}.ddm .ddm2 a:hover{color:#fff;text-decoration:underline;background:none}
+@media(max-width:900px){.ddm2{position:static;max-height:none;border:0;box-shadow:none;padding:0 0 0 12px}.ddm{position:fixed;left:12px;right:12px;top:auto;min-width:0;max-height:70vh;overflow:auto}}
+header nav a{flex:none;padding:10px 12px;border-radius:8px;text-decoration:none;font-weight:600;font-size:15px;color:#e8e8e8}
+header nav a:hover{background:#ffffff14;color:#fff}header nav a.on{color:#fff;box-shadow:inset 0 -3px 0 var(--or)}
+header nav a.reg{background:var(--or);color:#fff;margin-left:6px}
+@media(max-width:900px){header .wrap{flex-wrap:wrap;gap:4px}header nav{margin-left:0;width:100%}header .brand img{height:38px}}
+</style>
+<header>
+ <div class="wrap">
+  <a class="brand" href="#home"><img src="logo.png" alt="NWADB"></a>
+  <nav id="nav">
+   <a href="#home">Home</a><a href="#tournament">2027 Tournament</a><a href="#results">Results</a><a href="#rosters">Rosters</a><a href="#stats">Stats</a><a href="#hall-of-fame">Hall of Fame</a><div class="dd" id="ddHist"><a href="#history" class="ddt" aria-haspopup="true">History ▾</a><div class="ddm" role="menu">
+    <a href="#history" role="menuitem">History and records</a>
+    <a href="#history-awards" role="menuitem">Awards and All-Stars</a>
+    <a href="#history-past" role="menuitem">Past tournaments</a>
+    <div class="dd2"><button type="button" class="ddt2">Meeting minutes (PDF) ›</button><div class="ddm2" id="ddMin"></div></div>
+    <a id="ddSusp" href="#" role="menuitem" target="_blank" rel="noopener">Suspension list (PDF)</a>
+   </div></div><a href="#bylaws">Bylaws</a><a href="#about">About</a><a href="#contact">Contact</a><a class="reg" href="#register">Register</a>
+  </nav>
+ </div>
+</header>
+
+<main>
+
+<!-- HOME -->
+<style>
+.hero{background:#111 url(vancouver.jpg) center/cover no-repeat;color:#fff;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.75) 0%,rgba(0,0,0,.5) 50%,rgba(0,0,0,.35) 100%)}
+.hero .wrap{position:relative;padding-top:clamp(56px,9vw,120px);padding-bottom:clamp(56px,9vw,120px)}
+.hero .wrap>div{max-width:640px}
+.hero p{font-size:19px;color:#e8e8e8}
+.hero .meta{font:700 22px Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--or);margin-bottom:10px}
+.hero .acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.next{margin-top:22px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;color:#fff}
+.next b{font:800 38px Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--or)}
+@media(max-width:820px){.hero::before{background:rgba(0,0,0,.65)}}
+.dates{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;margin-top:8px;border-top:4px solid var(--deep)}
+.dates div{padding:16px 14px 6px 0;border-right:1px solid var(--line);padding-left:14px}
+.dates div:first-child{padding-left:0}
+.dates b{display:block;font:800 30px Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.dates .past{opacity:.45}.dates .now b{color:var(--or)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px;margin-top:10px}
+.figs b{display:block;font:800 clamp(40px,5vw,60px) Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--or2);line-height:1}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:2px;background:var(--line);margin-top:8px}
+.quick a{display:block;padding:20px;background:var(--bg);text-decoration:none}
+.quick a:hover{background:var(--soft)}.quick b{display:block;font:700 24px Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+</style>
+<section class="view" id="v-home">
+ <div class="hero band">
+  <div class="wrap">
+   <div>
+    <div class="meta">Women's 35th · Men's 72nd tournament</div>
+    <h1>2027 NWADB Tournament, Vancouver, WA</h1>
+    <p>March 18–20, 2027 at Heritage High School. Team registration is open now, and the early bird rate runs through January 15.</p>
+    <div class="acts"><a class="btn" href="#register">Register your team</a><a class="btn ghost" href="#tournament">Tournament info</a></div>
+    <div class="next" id="nextDeadline"></div>
+   </div>
+  </div>
+ </div>
+ <div class="band"><div class="wrap">
+  <h2>Registration deadlines for 2027</h2>
+  <div class="dates" id="homeDates"></div>
+ </div></div>
+ <div class="band" style="background:var(--soft)"><div class="wrap">
+  <h2>Deaf basketball in the Northwest since 1954</h2>
+  <p>NWADB brings together deaf basketball clubs from Alaska, Idaho, Montana, Northern California, Northern Nevada, Oregon, Utah and Washington for an annual regional championship.</p>
+  <div class="figs" id="homeFigs"></div>
+ </div></div>
+ <div class="band"><div class="wrap">
+  <h2>Find it fast</h2>
+  <div class="quick">
+   <a href="#results"><b>Results and box scores</b><span class="muted">Every recorded game, 2018–2026</span></a>
+   <a href="#stats-lookup"><b>Player lookup</b><span class="muted">Any player's career, 1956 to today</span></a>
+   <a href="#stats"><b>Player stats</b><span class="muted">Season stats and all-time leaders</span></a>
+   <a href="#hall-of-fame"><b>Hall of Fame</b><span class="muted">Every inductee since 1978</span></a>
+   <a href="#history-awards"><b>Awards and All-Stars</b><span class="muted">Every MVP and All-Star team since 1954</span></a>
+   <a href="#history-past"><b>Past tournaments</b><span class="muted">Sites, champions and site chairs since 1954</span></a>
+   <a href="#rosters"><b>Team rosters</b><span class="muted">Players and coaches by year</span></a>
+   <a href="#about"><b>Board and past officers</b><span class="muted">Current board and every officer since 1954</span></a>
+   <a href="#bylaws"><b>Bylaws</b><span class="muted">Full text, searchable</span></a>
+  </div>
+ </div></div>
+</section>
+
+<!-- TOURNAMENT -->
+<style>
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+@media(max-width:760px){.split{grid-template-columns:1fr}}
+.sched{border-left:4px solid var(--or);padding-left:18px}
+.sched div{margin-bottom:18px}.sched b{display:block;font:700 22px Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.fee{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:0}
+.fee>*{padding:10px 8px;border-bottom:1px solid var(--line)}.fee .h{font-weight:700;color:var(--mute);font-size:14px}
+.fee .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.note{background:var(--soft);border-radius:14px;padding:16px 18px;margin:14px 0}
+.note b{color:var(--or2)}
+.champs{display:inline-block;margin-top:4px;font-size:15px}
+.pager{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:14px}.pager .muted{margin-right:8px;font-size:14px}.pager button{font:inherit;font-weight:700;min-width:42px;min-height:42px;border:2px solid var(--line);background:#fff;border-radius:10px;cursor:pointer}.pager button.on{background:var(--deep);color:#fff;border-color:var(--deep)}.recall{all:unset;cursor:pointer;display:inline-block;margin-top:8px;font-size:14px;font-weight:700;color:var(--or2)}.recall:hover,.recall:focus-visible{text-decoration:underline}#recDlg{border:0;border-radius:16px;padding:0;width:min(760px,94vw);max-height:88vh;box-shadow:0 20px 60px rgba(0,0,0,.35)}#recDlg::backdrop{background:rgba(0,0,0,.5)}#recDlg .dlghead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 20px 6px;position:sticky;top:0;background:#fff;z-index:1}#recDlg h3{margin:0;font-size:22px}#recDlg .muted{margin:2px 0 0;font-size:13px}#recDlgX{font:inherit;font-size:20px;border:0;background:#f2f2f2;border-radius:999px;width:40px;height:40px;cursor:pointer}#recDlg .scroll{padding:0 20px}#recDlg .pager{padding:0 20px 18px}#recDlg td small{color:var(--mute)}.hxd{margin-top:8px;font-size:14px}.plaw{margin:0 0 14px;font-size:15px}.plsum{margin:0 0 6px}.plsum span{display:inline-block;margin:0 12px 2px 0}.plaw ul{list-style:none;padding:0;margin:0;columns:2 220px;column-gap:24px}.plaw li{padding:2px 0;break-inside:avoid}.plaw li b{display:inline-block;width:44px}.hxn{font-size:13px;margin:8px 0 0}.ind .top10 span{color:var(--or2);display:inline-block;font-size:13px}.ind .hxd b{display:inline;font-size:inherit;font-weight:700;margin:0;color:var(--ink)}.hxd .hxl,.hxd li{line-height:1.45}.hxd summary{cursor:pointer;font-weight:700;color:var(--or2)}.hxd .hxl{margin:6px 0}.hxa{margin:6px 0;padding-left:18px}.hxa li{margin:2px 0}.awlist{margin-top:14px}.awlist details{border-top:1px solid var(--line);padding:10px 0}.awlist summary{cursor:pointer;font-weight:700;font-size:17px}.awlist summary small{font-weight:500;color:var(--mute);font-size:14px;margin-left:6px}.awlist dl{display:grid;grid-template-columns:200px minmax(0,1fr);gap:6px 16px;margin:10px 0 4px;font-size:15px}.awlist dt{font-weight:700}.awlist dd{margin:0}.awlist dd div{padding:1px 0}@media(max-width:640px){.awlist dl{grid-template-columns:1fr}.awlist dd{margin-bottom:8px}}.recgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:22px;margin-top:12px}.recgrid section{border-top:4px solid var(--deep);padding-top:10px}.recgrid h3{margin:0;font-size:17px}.recgrid p.recnext{display:block;margin:6px 0 0;font-size:13px;color:var(--mute)}.recgrid p.recnext b.recnm{display:inline;font-size:13px;color:var(--ink);font-weight:700}.recgrid .since{margin:2px 0 6px;font-size:13px;color:var(--mute)}.recgrid ol{list-style:none;margin:0;padding:0}.recgrid li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);align-items:baseline}.recgrid li i{font-style:normal;color:var(--mute);font-size:14px}.recgrid li b{font-size:18px;color:var(--or2)}.recgrid li small{display:block;color:var(--mute);font-size:13px}#recNote{margin:10px 0 0;font-size:14px}.plist{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.plist button{font:inherit;font-size:15px;border:2px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;text-align:left}.plist button small{display:block;color:var(--mute);font-size:13px}.plist button:hover,.plist button:focus-visible{border-color:var(--deep)}.top10{margin:6px 0 8px;font-size:14px;font-weight:700}.top10 span{display:inline-block;background:#fff3e8;color:var(--or2);border:1px solid #f6c9a3;border-radius:999px;padding:3px 10px;margin:4px 6px 0 0;font-weight:700}.top10 small{color:var(--mute);font-weight:600}#pCard h3{margin:22px 0 2px;font-size:24px}#pCard td.dash{color:var(--mute)}#pCard tr.tot td{font-weight:800;border-top:2px solid var(--deep)}.tag{font-style:normal;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;padding:2px 6px;border-radius:999px;margin-left:6px;vertical-align:2px;white-space:nowrap}.tag.act{background:#e3f4e6;color:#1d6b2f}.tag.hof{background:var(--deep);color:#fff}.past-list{display:grid;gap:0}
+.past-list div{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);align-items:baseline}
+#ptFind{width:min(100%,420px)}.offt td,.offt th{white-space:nowrap;font-size:14px}
+[id^=history-],[id^=stats-],[id^=about-]{scroll-margin-top:90px}
+.jump{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:14px 0 0;font-size:15px}.jump span{color:var(--mute)}.jump a{font-weight:700;padding:6px 12px;border:2px solid var(--line);border-radius:999px;text-decoration:none}.jump a:hover{border-color:var(--or)}
+.pn{all:unset;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.pn:hover{color:var(--or2);text-decoration-color:currentColor}
+.past-list b{font:800 26px Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--or2)}
+.past-list a{font-weight:600;font-size:15px}
+</style>
+<section class="view" id="v-tournament">
+ <div class="band" style="background:var(--deep);color:#fff"><div class="wrap">
+  <h1>2027 NWADB Tournament</h1>
+  <p style="color:#e8e8e8;font-size:19px">Women's 35th and Men's 72nd tournament · Vancouver, Washington · March 18–20, 2027</p>
+  <a class="btn" href="#register">Register your team</a>
+ </div></div>
+ <div class="band"><div class="wrap split">
+  <div>
+   <h2>Schedule and venue</h2>
+   <div class="sched">
+    <div><b>Thursday, March 18 · Delegate meeting</b>Time and location to be announced</div>
+    <div><b>Thursday, March 18 · Games (tentative)</b>Depends on the number of teams</div>
+    <div><b>Friday, March 19 · Games</b>Heritage High School<br><a href="https://maps.app.goo.gl/tbPuQS4ub8yaT9At6">7825 NE 130th Ave, Vancouver, WA 98682</a></div>
+    <div><b>Saturday, March 20 · Games</b>Heritage High School, same address</div>
+   </div>
+   <h3>Getting there</h3>
+   <p>Portland International Airport (PDX), 7000 NE Airport Way, Portland, OR 97218.</p>
+   <p class="muted">Take time to explore Vancouver while you're here.</p>
+  </div>
+  <div>
+   <h2>Fan tickets</h2>
+   <div class="fee">
+    <span class="h">Age</span><span class="h n">Day pass</span><span class="h n">Combo</span>
+    <span>Kids 12 and under</span><span class="n">Free</span><span class="n">Free</span>
+    <span>Kids 13–17</span><span class="n">$20</span><span class="n">$25</span>
+    <span>Adults 18–59</span><span class="n">$20</span><span class="n">$35</span>
+    <span>Adults 60+</span><span class="n">$20</span><span class="n">$30</span>
+   </div>
+   <p class="muted" style="margin-top:10px">A day pass covers one day of games. A combo pass covers all three days, Thursday through Saturday.</p>
+  </div>
+ </div></div>
+ <div class="band" style="background:var(--soft)"><div class="wrap">
+  <h2>Teams</h2>
+  <p>Early bird team fees are <b>$525 men</b> and <b>$275 women</b> through January 15, 2027, plus $20 membership per player, coach and manager. Registration closes February 10.</p>
+  <p><a class="btn" href="#register">Fees, eligibility rules and registration ›</a></p>
+ </div></div>
+ <div class="band"><div class="wrap">
+  <p style="margin:0"><a href="#history-past" style="font-weight:700">Past tournaments since 1954: sites, champions and site chairs ›</a></p>
+ </div></div>
+</section>
+
+<!-- REGISTER -->
+<style>
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px;margin:18px 0 24px;counter-reset:s}
+.steps div{counter-increment:s;padding-top:10px;border-top:4px solid var(--or)}
+.steps div::before{content:counter(s);font:800 40px Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--or2);display:block}
+</style>
+<section class="view" id="v-register">
+ <div class="band"><div class="wrap">
+  <h1>Register your team for 2027</h1>
+  <p>Coaches register the team and pay in one place through Zeffy. Have every team member's details ready before you start: first and last name, height, city, state, and whether they are a free agent or CODA/SODA.</p>
+  <div class="steps">
+   <div><h3>Gather your roster</h3>At least 8 players, 1 coach and 1 manager, up to 15 names. Note each player's uniform number.</div>
+   <div><h3>Check eligibility</h3>Every player needs a driver's license or state ID issued on or before Feb 1, 2027. Review the <a href="#bylaws">bylaws and code of conduct</a>.</div>
+   <div><h3>Register and pay</h3>Step 1: pick your team fee. Step 2: add a Roster Spot for every player, coach and manager ($20 membership online, or $0 if paying at the door). Zeffy adds an optional tip to Zeffy, not NWADB; click Other and change it to 0.</div>
+   <div><h3>Pick your delegate</h3>Name who represents your team at the delegate meeting on March 18.</div>
+  </div>
+  <h2 style="margin-top:8px">Eligibility rules</h2>
+  <div style="max-width:760px">
+   <div class="note"><b>New for 2027:</b> every player needs a valid driver's license or state ID issued on or before February 1, 2027. This is an NDBO rule that confirms players live in the region. Players without one register as free agents.</div>
+   <div class="note"><b>Membership fee:</b> each player, coach and manager pays $20 a year (Bylaws 4.3), online when you register or at the door.</div>
+   <div class="note"><b>CODA/SODA:</b> up to two per team (Bylaws 17.2.3). Deaf, CODA or SODA high school players may play if a parent plays or coaches at the same tournament.</div>
+   <div class="note"><b>Free agents:</b> players living outside NWADB territory. Men's teams may have up to three; women's teams have no limit (Bylaws 17.2.2).</div>
+   <div class="note"><b>Players under 18:</b> players aged 14–17 may take part with a release of liability signed by a parent or legal guardian (Bylaws 17.2.4).</div>
+  </div>
+  <h2 style="margin-top:24px">Team fees</h2>
+  <div style="max-width:640px"><div class="fee">
+    <span class="h">Period</span><span class="h n">Men</span><span class="h n">Women</span>
+    <span>Early bird, through Jan 15, 2027</span><span class="n">$525</span><span class="n">$275</span>
+    <span>Regular, Jan 16 – Feb 6, 2027</span><span class="n">$625</span><span class="n">$325</span>
+    <span>After Feb 6 (until Feb 10 cutoff)</span><span class="n">+$100</span><span class="n">+$100</span>
+   </div>
+   <p class="muted" style="margin-top:10px">Each fee includes the $25 insurance and sanction fee. Team fees have not changed in over 10 years. No registrations accepted after February 10, 2027.</p> <p class="muted">Plus the $20 annual NWADB membership fee for each player, coach and manager.</p></div>
+  <a class="btn" href="https://www.zeffy.com/en-US/ticketing/2027-nwadb-tournament-registration">Register and pay on Zeffy</a>
+  <p class="muted" style="margin-top:14px">Early bird through January 15 · Regular through February 6 · $100 late fee after February 6 · Final cutoff February 10.</p>
+ </div></div>
+</section>
+
+<!-- RESULTS -->
+<style>
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0 20px}
+.seg{display:inline-flex;border:2px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{font:inherit;font-weight:700;min-height:42px;padding:0 18px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button.on{background:var(--deep);color:#fff}
+.game{border-bottom:1px solid var(--line)}
+.game>button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:120px minmax(0,1fr) 44px 24px;gap:12px;width:100%;padding:14px 4px;cursor:pointer;align-items:center}
+.game>button:focus-visible{outline:3px solid var(--or)}
+.game .tm{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:2px 10px}
+.game .w{font-weight:700}.game .w .s{color:var(--or2)}
+.game .s{text-align:right;font:700 20px Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.game .d{color:var(--mute);font-size:14px;line-height:1.4}.game .lbl{grid-column:1/-1;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}.game.fin .lbl{color:var(--or2)}.rhead.day{border-top-color:var(--line);font-size:16px}.rhead{margin:28px 0 4px;padding-top:10px;border-top:3px solid var(--or);font-size:18px}
+.game .box{display:none;padding:0 0 18px}.game.open .box{display:block}
+.game .chev{transition:transform .2s;color:var(--mute)}.game.open .chev{transform:rotate(90deg)}
+.box h4{margin:12px 0 4px;font:700 18px Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.empty{padding:30px;background:var(--soft);border-radius:14px}
+</style>
+<section class="view" id="v-results">
+ <div class="band"><div class="wrap">
+  <h1>Results and box scores</h1>
+  <div class="bar"><select id="rYear" aria-label="Season"></select><div class="seg" id="rLeague"><button data-l="Men" class="on">Men</button><button data-l="Women">Women</button></div></div>
+  <div id="rBr" class="rbr"></div><div id="rNote"></div>
+  <div id="rList"></div>
+  <p class="muted" style="margin-top:18px">Select a game to open its box score.</p>
+ </div></div>
+</section>
+
+<!-- STATS -->
+<style>
+.lead{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:18px;margin-bottom:24px}
+.lead div{padding:14px 0;border-top:4px solid var(--deep)}
+.lead b{display:block;font:800 38px Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--or2);line-height:1}
+th button{all:unset;cursor:pointer}th button:focus-visible{outline:2px solid var(--or)}th.sorted{color:var(--ink)}
+</style>
+<section class="view" id="v-stats">
+ <div class="band"><div class="wrap">
+  <h1>Player stats</h1>
+  <nav class="jump" aria-label="On this page"><span>Jump to:</span><a href="#stats-lookup">Player lookup</a><a href="#stats-leaders">All-time leaders</a></nav>
+  <div class="bar"><select id="sYear" aria-label="Season"></select><div class="seg" id="sLeague"><button data-l="Men" class="on">Men</button><button data-l="Women">Women</button></div><input type="search" id="sFind" placeholder="Find a player" aria-label="Find a player"></div>
+  <div class="lead" id="sLead"></div>
+  <div class="scroll"><table id="sTable"></table></div>
+  <div class="pager" id="sPager"></div>
+  <p class="muted" style="margin-top:14px">From 2018, totals come from the official box scores; GP counts games with at least one recorded stat. Before 2018, totals come from the NWADB stat books; — means not recorded that year. For career totals back to 1956, see <a href="#pFind" id="toAll">Player lookup and All-time leaders</a> below.</p>
+ </div></div>
+ <div class="band" id="stats-lookup"><div class="wrap">
+  <h2>Player lookup</h2>
+  <p class="muted" style="margin:4px 0 12px">Every tournament we have stats for, 1956 to today.</p>
+  <div class="bar"><input type="search" id="pFind" placeholder="Type a player's name" aria-label="Search players" autocomplete="off" style="flex:1;min-width:220px"></div>
+  <div id="pList" class="plist"></div>
+  <div id="pCard"></div>
+ </div></div>
+ <div class="band" style="background:var(--soft)" id="stats-leaders"><div class="wrap">
+  <h2>All-time leaders</h2>
+  <div class="bar"><div class="seg" id="recLeague"><button data-l="Men" class="on">Men</button><button data-l="Women">Women</button></div><div class="seg" id="recScope"><button data-s="career" class="on">Career</button><button data-s="season">Single tournament</button><button data-s="game">Single game</button></div></div>
+  <p class="muted" id="recNote"></p>
+  <div class="recgrid" id="recGrid"></div>
+  <dialog id="recDlg" aria-labelledby="recDlgT"><div class="dlghead"><div><h3 id="recDlgT"></h3><p class="muted" id="recDlgS"></p></div><button id="recDlgX" aria-label="Close">✕</button></div><div class="scroll"><table id="recDlgTb"></table></div><div class="pager" id="recDlgP"></div></dialog>
+ </div></div>
+</section>
+
+<!-- ROSTERS -->
+<style>
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:28px 24px}
+.teams div{border-top:4px solid var(--deep);padding-top:10px}
+.teams h3{margin-bottom:6px}
+.teams ul{list-style:none;padding:0;margin:0 0 8px}.teams li{padding:3px 0;border-bottom:1px dashed var(--line)}
+.teams .c{font-size:15px;color:var(--mute)}
+</style>
+<section class="view" id="v-rosters">
+ <div class="band"><div class="wrap">
+  <h1>Team rosters</h1>
+  <div class="bar"><select id="tYear" aria-label="Season"></select><div class="seg" id="tLeague"><button data-l="Men" class="on">Men</button><button data-l="Women">Women</button></div></div>
+  <div class="teams" id="tList"></div>
+  <p class="muted" style="margin-top:18px">From 2018, rosters list players who appear in that year's box scores; coaches are listed from 2025 onward. Before 2018, rosters come from the NWADB stat books and list players with recorded stats only. Select a name to see that player's career.</p>
+ </div></div>
+</section>
+
+<!-- HALL OF FAME -->
+<style>
+.hof-top{background:var(--deep);color:#fff}
+.hof-top .figs b{color:var(--or)}
+.tl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:14px}
+.tl div{padding:12px 12px 0 0;border-top:4px solid var(--or)}.tl b{display:block;font:800 26px Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+@media(max-width:640px){.tl{grid-template-columns:1fr 1fr}}
+.yr{display:grid;grid-template-columns:90px minmax(0,1fr);gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
+.yr>b{font:800 34px Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--or2);line-height:1}
+.ind{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px 22px}
+.ind div b{display:block;font-size:18px}.ind span{font-size:15px;color:var(--mute)}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--ink);margin-right:6px}
+</style>
+<section class="view" id="v-hall-of-fame">
+ <div class="band hof-top"><div class="wrap">
+  <h1>NWAAD / NWADB Hall of Fame</h1>
+  <p style="color:#e8e8e8">Honoring deaf players, coaches, leaders and writers who shaped sports in the Northwest, from the early NWAAD years to today.</p>
+  <div class="figs" id="hofFigs"></div>
+ </div></div>
+ <div class="band"><div class="wrap">
+  <h2>How inductees are chosen</h2>
+  <p>Member clubs and electors nominate; the Hall of Fame Committee, chaired by the Secretary, prepares the ballot. Electors rank up to three candidates per category. Details in <a href="#bylaws-19">Bylaws Article 19</a>.</p>
+  <div class="tl"><div><b>Dec 1</b>Nominations requested</div><div><b>Jan 1</b>Nominations close</div><div><b>Jan 15</b>Ballots go out</div><div><b>Feb 1</b>Ballots due, results next day</div></div>
+ </div></div>
+ <div class="band" style="padding-top:0"><div class="wrap">
+  <div class="bar"><div class="seg" id="hCat"><button data-c="" class="on">All</button><button data-c="Player">Players</button><button data-c="Coach">Coaches</button><button data-c="Leader">Leaders</button><button data-c="Old-Timer">Old-Timers</button></div><input type="search" id="hFind" placeholder="Find a name or town" aria-label="Find a Hall of Fame member"></div>
+  <p class="muted"><span class="tag">AAAD</span>also in the AAAD Hall of Fame · <span class="tag">USADB</span>also in the USADB Hall of Fame · <span class="tag">Posthumous</span>awarded posthumously</p>
+  <div id="hList"></div>
+  <p class="muted" style="margin-top:14px">No inductions in 2020–2021 because of the COVID-19 pandemic.</p>
+ </div></div>
+</section>
+
+<!-- HISTORY -->
+<style>
+.rbr{margin:4px 0 10px}.rbr a{font-weight:700}
+.docs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 28px}
+.docs a{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);text-decoration:none;font-weight:600}
+.docs a:hover{color:var(--or2)}.docs a span{color:var(--mute);font-weight:400;font-size:14px}
+.era{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:10px}
+.era div{padding:14px 16px 0 0;border-top:4px solid var(--deep)}.era b{display:block;font:800 30px Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--or2)}
+@media(max-width:640px){.era{grid-template-columns:1fr}}
+</style>
+<section class="view" id="v-history">
+ <div class="band"><div class="wrap">
+  <h1>History and records</h1>
+  <nav class="jump" aria-label="On this page"><span>Jump to:</span><a href="#history-awards">Awards and All-Stars</a><a href="#history-past">Past tournaments</a><a href="#about-officers">Past officers</a></nav>
+  <div class="era" style="margin-top:18px">
+   <div><b>1954</b>Founded February 19 as the Northwest Athletic Association of the Deaf (NWAAD). Incorporated in Washington in 1989.</div>
+   <div><b>2005</b>Reorganized July 10 as the Northwest Association of Deaf Basketball (NWADB) and incorporated in Idaho. Softball became NWSAD.</div>
+   <div><b>2027</b>Women's 35th and Men's 72nd regional tournament, in Vancouver, WA.</div>
+  </div>
+ </div></div>
+ <div class="band" id="history-awards"><div class="wrap">
+  <h2>Awards and All-Stars</h2>
+  <div class="bar"><div class="seg" id="awLeague"><button data-l="Men" class="on">Men</button><button data-l="Women">Women</button></div><input type="search" id="awFind" placeholder="Find a name, team or year" aria-label="Search awards"></div>
+  <p class="muted" style="margin:8px 0 0;font-size:14px">Every MVP, All-Star team and tournament award on record: men since 1954, women since 1991. Individual stats and records are on the <a href="#stats">Stats</a> page.</p>
+  <div id="awList" class="awlist"></div>
+ </div></div>
+ <div class="band" style="background:var(--soft)" id="history-past"><div class="wrap">
+  <h2>Past tournaments</h2>
+  <div class="bar"><input type="search" id="ptFind" placeholder="Find a year, city, champion or site chair" aria-label="Search past tournaments"></div>
+  <div class="past-list" id="pastList"></div>
+  <button type="button" class="btn ghost" id="ptMore" style="margin-top:14px">Show all years</button>
+ </div></div>
+</section>
+
+<!-- BYLAWS -->
+<style>
+.law{display:grid;grid-template-columns:260px minmax(0,1fr);gap:36px}
+.toc{position:sticky;top:80px;align-self:start;max-height:calc(100vh - 100px);overflow:auto;font-size:15px}
+.toc a{display:block;padding:5px 0;text-decoration:none;color:var(--mute)}.toc a:hover{color:var(--ink)}
+.art{padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:24px}
+.art h2{font-size:30px}.art ul,.art ol{padding-left:22px}.art li{margin:3px 0}
+mark{background:#f2661c55;color:inherit}
+@media(max-width:860px){.law{grid-template-columns:1fr}.toc{position:static;max-height:none;display:flex;gap:6px 14px;flex-wrap:wrap}}
+</style>
+<section class="view" id="v-bylaws">
+ <div class="band"><div class="wrap">
+  <h1>Bylaws</h1>
+  <p class="muted" id="lawIntro">Rules and Regulations of the Northwest Association of Deaf Basketball, Inc. (NWADB)</p>
+  <div class="bar"><input type="search" id="lFind" placeholder="Search the bylaws" aria-label="Search the bylaws"><span class="muted" id="lCount"></span></div>
+  <div class="law"><nav class="toc" id="lToc" aria-label="Articles"></nav><div id="lBody"></div></div>
+ </div></div>
+</section>
+
+
+<!-- ABOUT -->
+<style>
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px;margin-top:12px}
+.board div{border-top:4px solid var(--or);padding-top:12px}
+.board b{display:block;font:700 26px Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.board a{font-weight:600}
+.states{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.states span{padding:6px 14px;border-radius:999px;background:var(--deep);color:#fff;font-weight:600}
+.aboutgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.nwmap{width:100%;height:auto;display:block}.nwmap .st path{fill:var(--line);stroke:var(--bg);stroke-width:1}.nwmap .nw path{fill:var(--or);stroke:var(--bg);stroke-width:1}
+.maplegend{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-top:8px}.maplegend i{width:14px;height:14px;border-radius:3px;background:var(--or);display:inline-block}
+@media(max-width:820px){.aboutgrid{grid-template-columns:1fr}}
+details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-weight:700;min-height:32px}
+</style>
+<section class="view" id="v-about">
+ <div class="band"><div class="wrap aboutgrid">
+  <div>
+  <h1>About NWADB</h1>
+  <p>The Northwest Association of Deaf Basketball represents eight states. Each year an average of 125 players compete in the regional tournament, with 200–250 fans in the stands. NWADB builds an environment that is fun, educational and competitive, and it helps players develop work ethic, leadership, goal setting and teamwork.</p>
+  <div class="states"><span>Alaska</span><span>Idaho</span><span>Montana</span><span>Northern California</span><span>Northern Nevada</span><span>Oregon</span><span>Utah</span><span>Washington</span></div>
+  <p>NWADB is a regional affiliate of the <a href="https://ndbo.us/">National Deaf Basketball Organization (NDBO)</a>. Top teams go on to represent the Northwest at the national tournament.</p>
+  </div>
+  <figure style="margin:0"><svg class="nwmap" viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Map of the United States with the NWADB region shaded: Washington, Oregon, Idaho, Montana, Utah, Alaska, Northern California and Northern Nevada">
+<defs><clipPath id="nwclip"><path d="M29,268L33,269L37,270L41,272L45,273L49,274L53,275L57,277L62,278L66,279L70,280L74,282L78,283L82,284L86,285L90,286L94,287L99,288L103,290L107,291L111,292L115,293L119,294L123,295L128,296L132,297L136,298L140,299L144,300L148,301L153,302L157,303L161,304L165,305L169,306L173,307L178,308L182,309L186,310L190,311L194,311L198,312L203,313L207,314L211,315L215,316L219,316L224,317L228,318L251,195L67,148Z"/></clipPath></defs>
+<g class="st"><path d="M668,473L668,473L668,473ZM662,370L661,370L707,366L719,411L726,423L723,426L722,433L725,440L725,447L727,451L680,456L679,458L684,462L685,467L682,471L678,472L675,469L673,463L671,471L666,470L662,438L663,394L664,372Z"/><path d="M160,523L160,523L160,523ZM158,536L158,536L158,536ZM155,538L155,538L155,538ZM155,538L155,538L155,538ZM154,538L154,538L154,538ZM154,545L154,545L154,545ZM153,540L153,540L153,540ZM153,529L154,528L154,528ZM152,540L152,540L152,540ZM151,530L151,530L151,530ZM148,546L149,546L150,544L150,545L151,542L153,542L152,543L154,544L154,545L152,545L151,546L150,547ZM148,536L148,536L148,536ZM145,557L145,557L145,557ZM144,558L146,557L146,558ZM143,552L143,550L145,549L146,549L146,551L146,548L147,548L149,548L148,547L150,547L150,548L152,547L153,549L152,548L152,550L153,550L153,551L151,550L152,551L151,552L150,552L150,553L151,553L148,554L146,556L145,556L147,555L146,555L147,553L145,555L144,554L144,553ZM143,559L144,557L144,558L143,559ZM139,563L139,562L139,564ZM134,561L134,561L134,561ZM134,560L134,560L134,560ZM132,557L132,557L132,557ZM130,559L130,559L130,559ZM125,562L125,562L125,562ZM124,562L124,562L124,562ZM123,569L123,569L123,569ZM123,563L123,563L123,563ZM122,569L122,569L122,569ZM122,570L122,570L122,570ZM122,567L122,566L122,568ZM121,570L121,570L121,570ZM121,568L121,568L121,568ZM120,566L120,566L120,566ZM119,569L120,568L120,567L121,567L121,568ZM121,540L121,540L121,540ZM119,565L119,565L119,565ZM121,540L121,540L121,540ZM117,565L117,565L118,565L118,567L117,567ZM118,541L119,540L120,539L119,541ZM114,566L114,566L114,566ZM113,566L113,566L113,566ZM112,566L112,566L114,567ZM110,568L111,567L110,568ZM117,503L118,503L118,503ZM107,571L108,571L109,572L109,572ZM107,563L107,563L107,563ZM98,571L98,571L98,571ZM97,572L97,572L97,572ZM96,572L96,572L96,572ZM95,572L95,572L95,572ZM95,570L96,571L95,572ZM93,571L94,570L95,572L93,572ZM92,572L92,572L92,572ZM96,525L98,526L99,525L100,525L101,524L101,525L103,526L102,527L103,529L101,529L100,529L100,528L99,528L97,526ZM84,576L86,575L88,574L89,573L88,572L89,572L90,571L91,572L92,572L92,572L90,574L93,573L92,574L90,574L89,576L87,575L85,576ZM103,484L103,484L105,483L108,482L110,481L112,480L115,480L116,480L117,480L116,483L116,484L119,484L120,485L121,484L122,485L123,483L125,484L125,483L123,482L122,483L122,481L121,480L121,479L120,478L121,478L122,479L122,480L123,482L124,482L123,480L123,478L123,477L121,478L117,476L118,474L117,473L114,469L113,468L112,466L111,466L112,465L112,464L113,462L115,463L118,462L120,461L121,460L122,458L122,456L124,454L126,453L127,453L129,453L130,452L132,450L133,450L134,450L136,450L137,449L139,447L140,447L142,448L142,449L141,450L141,450L142,451L142,450L143,449L143,448L144,449L145,451L146,451L146,450L148,450L150,450L150,451L150,452L150,452L152,453L151,453L152,453L153,454L154,453L155,453L155,453L158,452L159,453L160,453L161,454L161,453L162,454L162,454L164,455L164,454L167,454L168,455L170,455L170,455L171,455L173,454L174,453L175,454L179,456L180,456L192,513L194,525L196,525L196,524L198,525L199,523L201,523L201,525L203,526L204,527L208,530L209,532L211,530L212,529L212,528L212,527L213,527L212,526L213,525L215,524L217,525L217,526L218,527L219,527L220,528L221,529L223,529L226,531L225,531L227,533L233,538L233,539L234,539L234,541L235,541L236,542L237,542L239,543L241,542L242,543L242,543L244,543L245,544L245,546L245,547L247,549L246,552L245,554L244,554L243,552L242,551L243,550L242,548L241,547L241,547L242,548L242,550L242,551L241,551L239,550L239,549L238,547L238,550L236,549L237,548L236,547L236,548L235,547L234,547L233,546L234,545L234,545L234,544L235,544L233,543L233,542L232,542L230,541L228,540L228,539L226,537L228,537L226,536L226,536L224,535L223,533L223,534L221,534L220,532L218,530L217,528L216,527L215,528L217,529L217,530L219,532L220,535L219,535L218,534L216,534L216,533L215,531L214,532L211,531L211,532L213,532L214,532L216,534L214,536L212,535L212,535L209,534L208,533L208,533L206,532L201,530L199,529L200,529L200,527L200,526L199,527L197,529L195,529L193,528L193,527L192,528L189,527L187,528L183,529L181,531L182,530L183,529L182,528L180,528L180,526L178,527L176,526L175,526L175,527L173,528L173,526L174,527L176,525L174,525L175,524L174,525L173,525L174,524L173,524L172,523L173,522L171,523L171,522L171,523L170,524L169,522L169,524L169,524L167,525L168,522L167,523L167,523L167,525L168,525L167,527L168,526L168,527L168,529L169,530L168,531L168,531L167,530L167,531L164,531L163,532L164,531L163,530L163,532L162,533L162,532L162,534L161,534L160,536L160,534L159,536L158,536L157,537L156,537L156,537L155,538L154,537L154,536L156,535L157,533L155,534L154,533L155,531L156,530L156,527L155,526L157,525L159,523L160,524L161,525L161,524L164,524L161,524L160,523L161,521L162,520L162,520L161,521L160,522L159,522L158,522L157,523L156,524L155,524L154,525L154,526L152,528L153,529L151,530L151,530L151,531L150,533L150,533L150,534L148,534L147,536L146,536L145,538L148,539L149,540L148,541L147,542L146,542L146,543L146,544L145,546L144,546L142,547L142,548L141,548L140,549L140,548L139,550L138,550L138,551L137,551L136,552L137,552L137,553L136,554L134,554L133,556L132,555L131,556L130,557L130,558L128,558L127,559L129,560L127,560L127,561L123,562L123,563L122,564L122,562L122,562L119,564L118,564L117,564L115,565L114,565L115,563L114,563L113,564L112,566L111,566L111,567L110,567L110,565L109,565L109,566L109,567L108,567L107,566L106,566L107,567L106,568L104,569L103,569L102,569L101,570L100,570L99,570L99,568L100,568L101,566L101,567L104,566L105,566L105,568L106,567L106,566L108,565L108,565L109,564L111,562L113,561L116,560L117,560L117,562L117,562L117,561L119,562L119,562L120,562L118,561L120,558L122,557L126,555L127,555L127,553L128,552L131,550L132,545L133,545L132,544L132,543L134,541L135,539L134,540L130,542L128,540L129,539L128,540L127,541L128,542L126,543L125,540L124,539L123,540L122,538L122,538L120,539L118,540L117,540L116,541L115,540L116,539L116,538L115,535L117,534L116,530L115,528L114,530L112,530L110,531L108,530L108,529L107,528L106,526L105,525L106,525L104,524L106,523L106,522L106,521L106,521L105,519L104,520L104,518L104,517L104,517L104,516L103,516L103,515L104,515L103,514L105,514L105,513L105,512L109,508L109,508L110,505L111,505L112,505L113,505L114,507L115,507L117,505L118,504L121,504L122,504L124,502L123,500L123,499L122,497L122,497L122,496L123,497L124,496L124,495L123,493L122,494L122,494L120,495L118,496L117,497L117,496L117,495L116,495L117,496L116,496L115,495L113,495L110,495L107,494L106,492L107,491L106,489L106,489L107,488L107,488L104,487L103,485ZM78,578L80,577L80,576L82,575L82,574L84,574L85,574L84,575L82,576L81,577ZM77,578L77,578L77,578ZM75,576L75,576L75,576ZM81,549L83,550L82,550ZM75,575L75,575L75,575ZM74,577L75,577L75,578ZM73,576L73,576L73,576ZM73,577L73,577L73,577ZM80,545L80,545L80,545ZM70,578L71,577L71,578ZM68,577L68,577L68,577ZM67,578L67,578L67,578ZM87,497L88,495L88,496L90,498L92,497L93,498L93,499L94,500L97,501L96,502L94,502L93,503L93,502L91,500L90,499L89,499L88,499L87,498ZM61,578L62,577L62,578ZM77,518L77,518L79,520L78,519ZM77,516L77,516L77,516ZM55,577L57,577L57,578L59,579L57,578L55,578ZM49,576L50,576L54,576L54,575L55,575L55,576L54,576L54,577L53,577L51,577ZM48,576L48,576L48,576ZM48,574L48,574L48,574ZM47,576L47,576L47,576ZM46,575L46,575L46,575ZM45,574L46,575L45,575ZM44,576L45,576L44,576ZM40,576L42,575L42,574L43,574L43,575L44,576L44,576L43,576L41,577ZM39,573L39,573L39,573ZM37,574L40,574L41,574L40,575ZM36,572L37,573L37,574L36,574ZM33,573L33,573L33,573ZM32,573L32,573L32,573ZM33,572L33,572L33,572ZM31,575L31,575L31,575ZM30,575L30,575L30,575ZM26,568L27,568L26,569ZM21,568L21,568L21,568ZM22,566L22,566L22,566ZM20,566L20,566L20,566ZM20,565L20,565L20,565ZM16,564L17,564L16,565ZM12,558L12,558L12,558ZM6,552L6,552L6,552ZM5,552L5,552L5,552ZM5,551L5,551L5,551ZM2,553L3,553L3,554ZM0,547L1,547L3,548L4,550L1,549L1,548ZM242,552L242,552L242,552ZM241,553L242,553L242,554ZM241,554L241,554L241,554ZM240,553L240,551L241,552L242,553ZM239,551L240,551L240,553ZM233,544L233,544L233,544ZM233,545L233,545L233,545ZM233,544L233,544L233,544ZM236,555L236,555L236,555ZM232,546L232,546L232,546ZM232,546L232,545L233,545L233,546L233,546ZM233,553L233,553L233,553ZM233,557L233,557L233,557ZM231,552L231,552L231,552ZM231,551L231,551L231,551ZM231,553L232,552L233,552L232,553L231,554L231,553ZM229,549L230,548L229,547L230,546L231,546L233,548L234,548L236,550L237,551L236,550L238,551L238,553L238,552L239,552L239,554L239,554L240,556L238,556L238,555L237,555L236,553L236,554L236,555L235,555L235,554L234,554L236,556L236,555L237,556L237,557L236,557L234,556L234,554L233,554L234,552L233,551L230,550L231,550L231,549L230,550ZM226,540L226,540L226,540ZM229,550L229,550L229,550ZM227,550L227,550L227,550ZM225,544L226,543L227,543L226,542L227,541L229,541L230,541L231,542L233,543L232,544L231,544L231,545L230,545L229,546L229,545L229,549L228,549L227,549L227,547L227,546L226,546ZM220,533L222,534L223,534L223,535L225,536L225,537L224,536L226,539L226,540L224,542L223,541L224,540L222,538L222,537L220,534ZM219,532L219,532L219,532ZM217,529L217,529L217,529ZM219,541L220,540L221,540L222,540L223,541L225,545L226,549L225,549L223,547L222,545L221,545L221,544L220,543L221,542L220,542ZM217,534L217,534L217,534ZM219,542L219,542L220,542L220,544L219,544L219,543ZM215,533L215,533L215,533ZM215,535L215,535L215,535ZM215,538L214,537L216,536L217,535L218,536L220,536L221,537L222,539L221,540L219,539L219,540L219,541L218,541L216,540L216,539ZM177,527L177,527L177,527ZM175,527L175,527L175,527ZM170,524L170,524L170,524ZM170,526L170,526L170,526ZM170,529L170,529L170,529ZM169,532L170,531L171,530L171,528L172,528L170,531L171,531ZM168,529L169,527L170,526L169,529ZM168,525L168,525L168,525Z"/><path d="M192,392L195,392L197,386L194,384L195,378L198,376L200,372L200,367L202,364L208,362L206,357L204,351L202,347L203,344L205,341L204,334L205,321L212,321L215,324L218,321L221,304L305,317L288,439L251,433L230,421L189,397Z"/><path d="M317,232L396,240L429,243L427,264L423,329L407,328L342,322L305,317L310,276Z"/><path d="M825,570L825,570L825,570ZM823,571L823,571L823,571ZM818,574L818,574L818,574ZM805,579L812,573L816,575ZM802,580L802,580L802,580ZM799,580L799,580L799,580ZM790,535L790,535L790,535ZM783,581L783,581L783,581ZM736,476L736,476L736,476ZM727,451L730,456L779,453L780,457L783,457L782,448L783,447L793,448L795,457L799,467L807,481L816,491L818,501L822,508L830,522L833,531L834,550L832,550L831,559L834,556L832,562L830,562L818,565L816,560L812,554L805,550L804,551L799,541L793,536L794,533L790,534L779,520L784,512L778,508L781,513L779,515L775,512L774,505L775,505L777,500L775,490L773,485L769,485L760,479L760,475L755,471L747,468L743,468L742,473L738,473L732,477L728,478L730,481L724,480L723,475L712,469L705,467L699,467L682,471L685,467L684,462L679,458L680,456Z"/><path d="M707,366L729,364L750,361L747,366L747,368L753,372L755,371L759,378L763,382L769,385L770,388L775,391L775,393L779,397L784,399L787,407L790,408L793,414L794,417L798,418L795,426L794,437L792,439L793,448L783,447L782,448L783,457L780,457L779,453L730,456L727,451L725,447L725,440L722,433L723,426L726,423L719,411Z"/><path d="M660,225L665,226L671,222L703,219L703,220L707,250L710,276L709,277L711,283L705,286L700,286L701,289L698,295L695,296L694,301L688,301L687,299L684,302L685,304L680,304L675,309L670,306L666,305L661,308L659,310L658,307L661,299L667,288L666,284L663,280L665,275Z"/><path d="M427,264L537,267L539,270L544,271L540,278L545,284L549,286L549,332L454,331L423,329Z"/><path d="M944,116L944,116L944,116ZM942,117L942,117L942,117ZM940,113L940,113L940,113ZM936,117L936,117L936,117ZM938,125L938,125L938,125ZM936,120L936,120L936,120ZM935,117L935,117L935,117ZM916,149L910,144L909,140L902,117L897,104L901,105L901,98L906,89L904,85L904,79L906,77L905,71L912,52L914,52L915,56L918,57L926,50L934,54L941,76L943,83L948,83L950,89L953,92L955,90L960,97L958,101L956,100L953,107L950,106L948,111L941,115L941,120L936,115L935,111L933,121L935,123L933,125L928,127L925,132L923,131L918,138L918,142L916,143Z"/><path d="M932,184L932,184L932,184ZM923,185L926,182L929,184ZM879,166L891,163L909,159L912,155L915,154L917,157L920,157L915,164L922,169L922,171L925,174L930,175L933,172L935,174L929,177L925,181L925,177L918,183L916,180L915,179L913,178L911,174L905,176L905,175L879,181L878,180Z"/><path d="M508,74L538,74L538,66L542,68L545,79L551,81L557,82L557,84L562,83L564,81L569,81L576,85L578,90L580,87L588,90L590,93L594,92L599,88L601,91L610,90L614,93L619,92L613,96L605,99L597,106L592,112L583,120L585,122L580,123L581,135L575,140L572,146L576,149L575,152L574,164L578,168L582,168L583,170L588,173L589,175L596,179L598,183L600,190L519,192L519,153L515,151L513,146L517,142L517,139L517,131L514,124L513,104L509,92L509,84L510,81Z"/><path d="M858,240L858,238L859,236L869,226L862,221L859,216L860,212L858,210L863,200L878,205L877,212L877,213L874,217L880,218L881,232L878,239L875,245L873,250L871,252L871,247L866,247L859,243L858,240Z"/><path d="M872,319L872,319L872,319ZM871,338L871,338L871,338ZM769,323L793,320L850,310L867,306L871,314L876,321L872,317L868,309L864,307L867,313L859,319L856,320L856,322L866,319L869,325L868,320L871,318L873,321L873,326L871,327L868,333L860,333L852,332L863,335L859,344L864,340L867,342L864,350L862,348L856,350L848,357L844,363L843,370L839,370L833,372L810,356L790,359L790,356L785,352L763,354L750,361L729,364L729,358L733,356L733,354L737,350L742,349L745,345L749,344L755,337L755,339L762,334L765,334L769,327Z"/><path d="M411,69L508,74L510,81L509,84L509,92L513,104L514,124L517,131L517,139L406,134Z"/><path d="M407,328L423,329L454,331L549,332L549,343L553,367L553,405L546,403L544,400L539,398L538,400L533,399L529,401L523,401L520,404L515,401L510,400L510,399L505,403L504,399L500,401L496,398L493,400L491,397L484,394L482,396L473,392L469,392L469,389L461,388L456,384L457,342L406,339Z"/><path d="M770,205L781,197L782,202L850,189L855,191L856,196L863,200L858,210L860,212L859,216L862,221L869,226L859,236L857,235L854,239L795,250L778,253L775,233Z"/><path d="M404,154L406,134L517,139L517,142L513,146L515,151L519,153L519,192L517,198L518,202L516,209L519,214L516,213L515,210L505,205L497,205L494,207L487,202L438,200L400,197Z"/><path d="M406,339L457,342L456,384L461,388L469,389L469,392L473,392L482,396L484,394L491,397L493,400L496,398L500,401L504,399L505,403L510,399L510,400L515,401L520,404L523,401L529,401L533,399L538,400L539,398L544,400L546,403L553,405L555,407L560,407L560,407L561,418L561,441L566,447L565,449L571,458L571,465L567,476L568,482L564,487L566,490L560,491L548,497L553,493L549,494L550,489L544,491L546,499L549,498L537,508L522,516L514,522L507,529L501,539L499,545L500,552L502,563L499,552L500,540L502,534L508,525L517,519L511,518L510,522L503,525L506,526L503,530L498,529L502,533L499,541L497,552L498,559L501,563L501,567L503,570L499,573L491,568L483,568L478,564L474,564L471,561L465,559L463,550L459,546L460,541L458,540L459,536L457,533L452,529L451,526L444,519L443,512L441,510L438,501L431,493L428,491L428,489L424,486L413,485L409,483L407,485L402,485L399,489L397,496L392,501L389,500L385,497L373,491L367,484L365,478L365,471L360,461L353,457L350,452L344,445L340,442L337,436L335,435L334,430L398,436L399,414L401,394L405,339Z"/><path d="M404,154L400,197L396,240L317,232L285,227L288,205L297,153L298,141Z"/><path d="M879,181L905,175L905,176L908,188L908,190L900,194L892,196L881,204L880,202L883,199L882,197Z"/><path d="M530,255L548,255L569,254L595,253L600,258L599,261L599,265L601,271L613,282L614,288L617,287L623,289L622,295L620,301L620,303L626,308L635,314L637,320L635,323L640,329L642,329L642,336L638,340L637,340L636,340L636,344L633,351L622,351L627,345L626,340L549,343L549,332L549,286L545,284L540,278L544,271L539,270L537,267L534,262L532,261Z"/><path d="M748,286L753,285L755,281L753,277L756,272L758,275L760,268L764,262L768,262L773,254L773,246L774,240L772,235L775,233L778,253L795,250L796,261L802,254L804,255L806,250L812,252L816,247L821,249L825,253L824,258L814,252L814,259L808,269L806,267L802,278L796,275L796,278L793,284L792,289L789,296L789,300L786,301L780,306L775,308L772,306L767,310L763,307L761,303L756,301L748,292Z"/><path d="M600,258L601,253L604,251L607,245L607,242L604,239L605,235L611,233L616,230L618,226L618,219L614,217L610,211L655,208L654,212L657,217L660,225L665,275L663,280L666,284L667,288L661,299L658,307L659,310L658,313L659,317L653,319L653,326L646,323L643,324L642,329L640,329L635,323L637,320L635,314L626,308L620,303L620,301L622,295L623,289L617,287L614,288L613,282L601,271L599,265L599,261Z"/><path d="M305,317L342,322L407,328L406,339L405,339L401,394L399,414L398,436L334,430L335,435L305,431L303,441L288,439Z"/><path d="M549,343L626,340L627,345L622,351L633,351L635,353L630,357L632,359L627,364L629,370L625,373L626,375L622,377L620,380L621,386L618,387L616,393L612,396L614,400L610,405L612,407L613,414L612,417L561,418L560,407L560,407L555,407L553,405L553,367Z"/><path d="M128,361L131,364L129,365ZM125,371L129,376L126,375ZM120,359L120,359L120,359ZM116,346L116,346L116,346ZM110,361L110,361L110,361ZM108,343L114,346L108,345ZM102,343L106,343L104,346ZM99,342L99,342L99,342ZM85,158L102,163L134,172L150,177L150,177L133,239L148,261L161,280L181,311L203,344L202,347L204,351L206,357L208,362L202,364L200,367L200,372L198,376L195,378L194,384L197,386L195,392L192,392L149,387L147,384L148,374L146,369L136,357L132,356L131,350L127,349L120,345L120,342L116,338L111,336L106,334L101,333L98,329L102,318L98,314L99,312L94,304L90,291L88,288L88,284L92,278L91,273L88,273L84,267L84,259L86,254L88,254L87,259L91,263L91,258L88,250L92,250L90,247L86,253L82,248L79,247L82,242L80,237L78,234L74,224L75,222L75,215L77,211L77,205L72,194L72,190L79,182L81,176L84,171L84,164L83,163Z"/><path d="M858,240L858,240L858,240ZM854,239L857,235L859,236L858,238L858,243L861,246L863,251L868,256L869,256L872,263L861,265Z"/><path d="M836,260L839,260L838,262Z"/><path d="M343,560L348,554L347,549L359,554L363,558L363,560L369,565L365,568L359,570L355,573L351,578L347,575L347,569ZM330,535L332,533L335,536L338,534L344,538L343,541L336,542L335,538ZM330,543L330,543L330,543ZM323,535L328,537L325,539ZM318,531L319,529L330,530L327,532ZM299,521L305,518L307,523L311,527L302,527ZM268,511L273,507L276,507L278,510L277,513L272,514ZM259,515L259,515L259,515Z"/><path d="M519,192L600,190L600,193L603,195L601,198L603,206L609,208L610,211L614,217L618,219L618,226L616,230L611,233L605,235L604,239L607,242L607,245L604,251L601,253L600,258L595,253L569,254L548,255L530,255L528,252L529,248L527,240L527,236L524,234L525,229L521,223L519,214L516,209L518,202L517,198Z"/><path d="M642,329L643,324L646,323L653,326L653,319L659,317L658,313L659,310L661,308L666,305L670,306L675,309L680,304L685,304L684,302L687,299L688,301L694,301L695,296L698,295L701,289L700,286L705,286L711,283L709,277L710,276L716,275L720,281L727,282L730,284L732,282L736,284L742,280L744,283L748,286L748,292L756,301L761,303L756,310L750,314L748,320L744,323L735,328L735,328L705,331L686,332L665,335L661,334L661,338L638,340L642,336ZM637,340L636,340L637,340Z"/><path d="M859,277L858,277L859,277ZM856,273L856,273L856,273ZM848,261L848,261L848,261ZM795,250L854,239L861,265L872,263L871,272L864,276L860,277L860,271L857,269L854,271L851,266L852,263L855,264L848,259L849,248L852,243L846,252L847,256L846,259L847,266L850,269L850,274L844,273L840,270L837,272L835,270L837,266L838,262L839,260L836,260L829,257L829,255L825,253L821,249L816,247L812,252L806,250L804,255L802,254L796,261Z"/><path d="M695,131L700,132L698,133ZM684,134L684,134L684,134ZM682,133L682,133L682,133ZM681,138L682,135L683,138ZM680,135L680,135L680,135ZM678,142L678,142L678,142ZM676,149L676,149L676,149ZM675,152L675,152L675,152ZM665,139L665,139L665,139ZM671,222L674,219L679,207L679,201L678,194L672,181L673,178L671,173L674,166L674,159L676,157L676,154L680,152L682,147L684,156L686,152L686,145L692,141L689,138L693,133L698,135L702,135L705,138L714,139L718,146L716,148L719,153L719,161L716,163L716,167L712,169L711,175L716,178L721,169L726,166L731,170L735,183L737,187L737,196L732,196L731,202L729,204L728,210L725,217L703,220L703,219ZM624,95L632,88L635,87L632,91L625,95ZM608,124L614,121L617,118L622,117L634,107L640,102L645,101L647,103L640,108L637,113L637,117L640,114L648,115L653,121L659,120L660,122L665,121L671,116L681,115L688,112L688,118L695,119L700,116L703,125L706,127L707,124L710,124L711,128L703,127L699,129L695,127L692,131L689,128L682,127L680,130L676,132L672,131L670,135L665,138L667,134L663,135L661,138L660,135L653,152L650,150L651,147L648,147L648,147L649,140L643,137L644,135L637,133L633,134L629,131L613,128L609,124L609,124Z"/><path d="M664,474L664,474L664,474ZM659,473L659,473L659,473ZM655,474L655,474L655,474ZM652,474L652,474L652,474ZM612,417L613,414L612,407L610,405L614,400L612,396L616,393L618,387L621,386L620,380L622,377L626,375L625,373L662,370L664,372L663,394L662,438L666,470L665,471L657,470L653,471L646,476L639,466L640,458L606,460L605,455L608,454L607,449L609,448L610,444L615,436L613,434L617,431L614,428L616,425L613,425L614,419Z"/><path d="M242,44L411,69L406,134L404,154L298,141L297,153L293,146L291,150L278,148L276,150L271,148L269,151L267,148L267,141L262,138L263,134L260,128L260,122L258,119L251,123L249,120L249,116L252,115L251,111L256,99L248,92L249,91L245,83L240,78L241,72L237,65Z"/><path d="M893,112L893,106L897,104L902,117L909,140L910,144L916,149L915,154L912,155L909,159L891,163L889,161L890,157L888,145L889,140L890,133L889,128L892,127L895,123L893,118Z"/><path d="M905,192L905,192L905,192ZM904,196L904,196L904,196ZM903,194L903,194L903,194ZM877,213L874,217L877,213ZM826,153L826,153L826,153ZM825,153L825,153L825,153ZM781,197L789,189L793,183L790,179L788,174L796,170L802,168L808,168L811,170L820,167L823,165L827,160L830,159L829,154L829,151L825,149L826,146L831,141L832,137L838,129L844,124L854,122L866,119L867,127L870,130L869,139L872,145L872,149L875,149L878,165L879,166L878,180L879,181L882,197L883,199L880,202L881,204L881,207L884,204L897,200L901,196L906,198L902,202L890,210L879,215L877,212L878,205L863,200L856,196L855,191L850,189L782,202Z"/><path d="M736,218L736,218L736,218ZM734,217L734,217L734,217ZM703,220L725,217L733,220L735,219L741,222L748,218L752,218L756,214L763,209L770,205L775,233L772,235L774,240L773,246L773,254L768,262L764,262L760,268L758,275L756,272L753,277L755,281L753,285L748,286L744,283L742,280L736,284L732,282L730,284L727,282L720,281L716,275L710,276L707,250Z"/><path d="M122,74L125,77L127,77L130,83L129,89L136,94L143,92L147,93L152,97L162,96L167,98L171,97L183,98L186,97L216,104L217,108L220,110L221,114L212,125L210,129L208,130L204,135L203,139L208,142L204,149L195,188L150,177L150,177L150,177L134,172L102,163L85,158L84,156L85,148L86,146L86,139L96,124L98,119L109,95L112,84L113,78L116,74Z"/><path d="M633,351L636,344L636,340L637,340L638,340L661,338L661,334L665,335L686,332L705,331L735,328L735,328L769,323L769,327L765,334L762,334L755,339L755,337L749,344L745,345L742,349L737,350L733,354L733,356L729,358L729,364L707,366L661,370L662,370L625,373L629,370L627,364L632,359L630,357L635,353Z"/><path d="M242,197L288,205L285,227L317,232L310,276L305,317L221,304Z"/><path d="M859,279L859,279L859,279ZM864,276L871,272L867,280L866,286L865,293L863,294L861,292L861,284ZM859,277L858,277L859,277ZM761,303L763,307L767,310L772,306L775,308L780,306L786,301L789,300L789,296L792,289L793,284L796,278L796,275L802,278L806,267L808,269L814,259L814,252L824,258L825,253L829,255L829,257L836,260L838,262L837,266L835,270L836,273L840,271L842,274L848,275L850,277L855,279L854,285L857,290L854,290L858,296L856,299L849,296L855,301L858,299L863,299L867,306L850,310L793,320L769,323L735,328L744,323L748,320L750,314L756,310Z"/><path d="M143,55L144,52L145,55ZM148,30L148,30L148,30ZM148,26L148,26L148,26ZM147,29L147,29L147,29ZM144,36L148,33L149,36L145,37L149,42L147,44ZM145,24L145,24L145,24ZM143,26L143,26L143,26ZM145,19L145,19L145,19ZM141,27L145,26L147,28L145,32L142,31ZM141,25L141,25L141,25ZM228,41L224,59L216,95L216,104L186,97L183,98L171,97L167,98L162,96L152,97L147,93L143,92L136,94L129,89L130,83L127,77L125,77L122,74L119,72L114,71L120,63L117,61L117,58L121,58L118,55L118,48L118,38L117,36L117,30L119,25L127,33L131,34L140,38L144,38L144,44L138,49L141,48L146,44L146,48L141,58L145,56L145,51L147,47L151,43L148,37L150,37L150,33L151,27L149,25L149,21Z"/><path d="M662,146L662,146L662,146ZM656,149L656,149L656,149ZM607,114L607,114L607,114ZM606,117L606,117L606,117ZM604,116L604,116L604,116ZM603,118L603,118L603,118ZM603,115L603,115L603,115ZM602,114L602,114L602,114ZM602,119L602,119L602,119ZM599,115L599,115L599,115ZM585,122L592,120L600,116L603,117L600,123L603,121L608,124L609,124L609,124L613,128L629,131L633,134L637,133L644,135L643,137L649,140L648,147L648,147L651,147L650,150L653,152L648,160L648,164L651,162L653,157L656,156L658,150L660,147L661,151L659,154L656,163L656,171L654,173L653,178L654,182L651,192L655,208L610,211L609,208L603,206L601,198L603,195L600,193L600,190L598,183L596,179L589,175L588,173L583,170L582,168L578,168L574,164L575,152L576,149L572,146L575,140L581,135L580,123Z"/><path d="M400,197L438,200L487,202L494,207L497,205L505,205L515,210L516,213L519,214L521,223L525,229L524,234L527,236L527,240L529,248L528,252L530,255L532,261L534,262L537,267L427,264L429,243L396,240Z"/><path d="M750,361L763,354L785,352L790,356L790,359L810,356L833,372L830,374L825,382L824,388L822,393L819,393L818,396L812,403L804,408L805,411L802,413L798,418L794,417L793,414L790,408L787,407L784,399L779,397L775,393L775,391L770,388L769,385L763,382L759,378L755,371L753,372L747,368L747,366Z"/><path d="M216,104L216,95L224,59L228,41L242,44L237,65L241,72L240,78L245,83L249,91L248,92L256,99L251,111L252,115L249,116L249,120L251,123L258,119L260,122L260,128L263,134L262,138L267,141L267,148L269,151L271,148L276,150L278,148L291,150L293,146L297,153L288,205L242,197L195,188L204,149L208,142L203,139L204,135L208,130L210,129L212,125L221,114L220,110L217,108Z"/><path d="M150,177L150,177L195,188L242,197L221,304L218,321L215,324L212,321L205,321L204,334L205,341L203,344L181,311L161,280L148,261L133,239Z"/><path d="M866,119L893,112L893,118L895,123L892,127L889,128L890,133L889,140L888,145L890,157L889,161L891,163L879,166L878,165L875,149L872,149L872,145L869,139L870,130L867,127Z"/><path d="M658,478L658,478L658,478ZM649,478L649,478L649,478ZM645,490L645,490L645,490ZM631,500L631,500L631,500ZM628,500L628,500L628,500ZM624,501L624,501L624,501ZM600,491L606,492L604,493ZM561,418L612,417L614,419L613,425L616,425L614,428L617,431L613,434L615,436L610,444L609,448L607,449L608,454L605,455L606,460L640,458L639,466L646,476L640,479L644,483L647,478L649,481L648,487L644,488L647,493L653,493L655,497L655,501L652,497L650,498L645,495L641,495L634,500L630,495L627,496L623,502L620,499L613,497L612,492L611,493L607,488L603,488L602,486L598,488L598,491L594,493L589,492L578,488L573,488L566,490L564,487L568,482L567,476L571,465L571,458L565,449L566,447L561,441Z"/><path d="M916,180L918,183L915,184ZM913,181L913,181L913,181ZM914,185L914,185L914,185ZM912,193L912,193L912,193ZM908,190L908,188L905,176L911,174L913,178L915,179L912,179L913,188Z"/></g><g class="nw"><path d="M160,523L160,523L160,523ZM158,536L158,536L158,536ZM155,538L155,538L155,538ZM155,538L155,538L155,538ZM154,538L154,538L154,538ZM154,545L154,545L154,545ZM153,540L153,540L153,540ZM153,529L154,528L154,528ZM152,540L152,540L152,540ZM151,530L151,530L151,530ZM148,546L149,546L150,544L150,545L151,542L153,542L152,543L154,544L154,545L152,545L151,546L150,547ZM148,536L148,536L148,536ZM145,557L145,557L145,557ZM144,558L146,557L146,558ZM143,552L143,550L145,549L146,549L146,551L146,548L147,548L149,548L148,547L150,547L150,548L152,547L153,549L152,548L152,550L153,550L153,551L151,550L152,551L151,552L150,552L150,553L151,553L148,554L146,556L145,556L147,555L146,555L147,553L145,555L144,554L144,553ZM143,559L144,557L144,558L143,559ZM139,563L139,562L139,564ZM134,561L134,561L134,561ZM134,560L134,560L134,560ZM132,557L132,557L132,557ZM130,559L130,559L130,559ZM125,562L125,562L125,562ZM124,562L124,562L124,562ZM123,569L123,569L123,569ZM123,563L123,563L123,563ZM122,569L122,569L122,569ZM122,570L122,570L122,570ZM122,567L122,566L122,568ZM121,570L121,570L121,570ZM121,568L121,568L121,568ZM120,566L120,566L120,566ZM119,569L120,568L120,567L121,567L121,568ZM121,540L121,540L121,540ZM119,565L119,565L119,565ZM121,540L121,540L121,540ZM117,565L117,565L118,565L118,567L117,567ZM118,541L119,540L120,539L119,541ZM114,566L114,566L114,566ZM113,566L113,566L113,566ZM112,566L112,566L114,567ZM110,568L111,567L110,568ZM117,503L118,503L118,503ZM107,571L108,571L109,572L109,572ZM107,563L107,563L107,563ZM98,571L98,571L98,571ZM97,572L97,572L97,572ZM96,572L96,572L96,572ZM95,572L95,572L95,572ZM95,570L96,571L95,572ZM93,571L94,570L95,572L93,572ZM92,572L92,572L92,572ZM96,525L98,526L99,525L100,525L101,524L101,525L103,526L102,527L103,529L101,529L100,529L100,528L99,528L97,526ZM84,576L86,575L88,574L89,573L88,572L89,572L90,571L91,572L92,572L92,572L90,574L93,573L92,574L90,574L89,576L87,575L85,576ZM103,484L103,484L105,483L108,482L110,481L112,480L115,480L116,480L117,480L116,483L116,484L119,484L120,485L121,484L122,485L123,483L125,484L125,483L123,482L122,483L122,481L121,480L121,479L120,478L121,478L122,479L122,480L123,482L124,482L123,480L123,478L123,477L121,478L117,476L118,474L117,473L114,469L113,468L112,466L111,466L112,465L112,464L113,462L115,463L118,462L120,461L121,460L122,458L122,456L124,454L126,453L127,453L129,453L130,452L132,450L133,450L134,450L136,450L137,449L139,447L140,447L142,448L142,449L141,450L141,450L142,451L142,450L143,449L143,448L144,449L145,451L146,451L146,450L148,450L150,450L150,451L150,452L150,452L152,453L151,453L152,453L153,454L154,453L155,453L155,453L158,452L159,453L160,453L161,454L161,453L162,454L162,454L164,455L164,454L167,454L168,455L170,455L170,455L171,455L173,454L174,453L175,454L179,456L180,456L192,513L194,525L196,525L196,524L198,525L199,523L201,523L201,525L203,526L204,527L208,530L209,532L211,530L212,529L212,528L212,527L213,527L212,526L213,525L215,524L217,525L217,526L218,527L219,527L220,528L221,529L223,529L226,531L225,531L227,533L233,538L233,539L234,539L234,541L235,541L236,542L237,542L239,543L241,542L242,543L242,543L244,543L245,544L245,546L245,547L247,549L246,552L245,554L244,554L243,552L242,551L243,550L242,548L241,547L241,547L242,548L242,550L242,551L241,551L239,550L239,549L238,547L238,550L236,549L237,548L236,547L236,548L235,547L234,547L233,546L234,545L234,545L234,544L235,544L233,543L233,542L232,542L230,541L228,540L228,539L226,537L228,537L226,536L226,536L224,535L223,533L223,534L221,534L220,532L218,530L217,528L216,527L215,528L217,529L217,530L219,532L220,535L219,535L218,534L216,534L216,533L215,531L214,532L211,531L211,532L213,532L214,532L216,534L214,536L212,535L212,535L209,534L208,533L208,533L206,532L201,530L199,529L200,529L200,527L200,526L199,527L197,529L195,529L193,528L193,527L192,528L189,527L187,528L183,529L181,531L182,530L183,529L182,528L180,528L180,526L178,527L176,526L175,526L175,527L173,528L173,526L174,527L176,525L174,525L175,524L174,525L173,525L174,524L173,524L172,523L173,522L171,523L171,522L171,523L170,524L169,522L169,524L169,524L167,525L168,522L167,523L167,523L167,525L168,525L167,527L168,526L168,527L168,529L169,530L168,531L168,531L167,530L167,531L164,531L163,532L164,531L163,530L163,532L162,533L162,532L162,534L161,534L160,536L160,534L159,536L158,536L157,537L156,537L156,537L155,538L154,537L154,536L156,535L157,533L155,534L154,533L155,531L156,530L156,527L155,526L157,525L159,523L160,524L161,525L161,524L164,524L161,524L160,523L161,521L162,520L162,520L161,521L160,522L159,522L158,522L157,523L156,524L155,524L154,525L154,526L152,528L153,529L151,530L151,530L151,531L150,533L150,533L150,534L148,534L147,536L146,536L145,538L148,539L149,540L148,541L147,542L146,542L146,543L146,544L145,546L144,546L142,547L142,548L141,548L140,549L140,548L139,550L138,550L138,551L137,551L136,552L137,552L137,553L136,554L134,554L133,556L132,555L131,556L130,557L130,558L128,558L127,559L129,560L127,560L127,561L123,562L123,563L122,564L122,562L122,562L119,564L118,564L117,564L115,565L114,565L115,563L114,563L113,564L112,566L111,566L111,567L110,567L110,565L109,565L109,566L109,567L108,567L107,566L106,566L107,567L106,568L104,569L103,569L102,569L101,570L100,570L99,570L99,568L100,568L101,566L101,567L104,566L105,566L105,568L106,567L106,566L108,565L108,565L109,564L111,562L113,561L116,560L117,560L117,562L117,562L117,561L119,562L119,562L120,562L118,561L120,558L122,557L126,555L127,555L127,553L128,552L131,550L132,545L133,545L132,544L132,543L134,541L135,539L134,540L130,542L128,540L129,539L128,540L127,541L128,542L126,543L125,540L124,539L123,540L122,538L122,538L120,539L118,540L117,540L116,541L115,540L116,539L116,538L115,535L117,534L116,530L115,528L114,530L112,530L110,531L108,530L108,529L107,528L106,526L105,525L106,525L104,524L106,523L106,522L106,521L106,521L105,519L104,520L104,518L104,517L104,517L104,516L103,516L103,515L104,515L103,514L105,514L105,513L105,512L109,508L109,508L110,505L111,505L112,505L113,505L114,507L115,507L117,505L118,504L121,504L122,504L124,502L123,500L123,499L122,497L122,497L122,496L123,497L124,496L124,495L123,493L122,494L122,494L120,495L118,496L117,497L117,496L117,495L116,495L117,496L116,496L115,495L113,495L110,495L107,494L106,492L107,491L106,489L106,489L107,488L107,488L104,487L103,485ZM78,578L80,577L80,576L82,575L82,574L84,574L85,574L84,575L82,576L81,577ZM77,578L77,578L77,578ZM75,576L75,576L75,576ZM81,549L83,550L82,550ZM75,575L75,575L75,575ZM74,577L75,577L75,578ZM73,576L73,576L73,576ZM73,577L73,577L73,577ZM80,545L80,545L80,545ZM70,578L71,577L71,578ZM68,577L68,577L68,577ZM67,578L67,578L67,578ZM87,497L88,495L88,496L90,498L92,497L93,498L93,499L94,500L97,501L96,502L94,502L93,503L93,502L91,500L90,499L89,499L88,499L87,498ZM61,578L62,577L62,578ZM77,518L77,518L79,520L78,519ZM77,516L77,516L77,516ZM55,577L57,577L57,578L59,579L57,578L55,578ZM49,576L50,576L54,576L54,575L55,575L55,576L54,576L54,577L53,577L51,577ZM48,576L48,576L48,576ZM48,574L48,574L48,574ZM47,576L47,576L47,576ZM46,575L46,575L46,575ZM45,574L46,575L45,575ZM44,576L45,576L44,576ZM40,576L42,575L42,574L43,574L43,575L44,576L44,576L43,576L41,577ZM39,573L39,573L39,573ZM37,574L40,574L41,574L40,575ZM36,572L37,573L37,574L36,574ZM33,573L33,573L33,573ZM32,573L32,573L32,573ZM33,572L33,572L33,572ZM31,575L31,575L31,575ZM30,575L30,575L30,575ZM26,568L27,568L26,569ZM21,568L21,568L21,568ZM22,566L22,566L22,566ZM20,566L20,566L20,566ZM20,565L20,565L20,565ZM16,564L17,564L16,565ZM12,558L12,558L12,558ZM6,552L6,552L6,552ZM5,552L5,552L5,552ZM5,551L5,551L5,551ZM2,553L3,553L3,554ZM0,547L1,547L3,548L4,550L1,549L1,548ZM242,552L242,552L242,552ZM241,553L242,553L242,554ZM241,554L241,554L241,554ZM240,553L240,551L241,552L242,553ZM239,551L240,551L240,553ZM233,544L233,544L233,544ZM233,545L233,545L233,545ZM233,544L233,544L233,544ZM236,555L236,555L236,555ZM232,546L232,546L232,546ZM232,546L232,545L233,545L233,546L233,546ZM233,553L233,553L233,553ZM233,557L233,557L233,557ZM231,552L231,552L231,552ZM231,551L231,551L231,551ZM231,553L232,552L233,552L232,553L231,554L231,553ZM229,549L230,548L229,547L230,546L231,546L233,548L234,548L236,550L237,551L236,550L238,551L238,553L238,552L239,552L239,554L239,554L240,556L238,556L238,555L237,555L236,553L236,554L236,555L235,555L235,554L234,554L236,556L236,555L237,556L237,557L236,557L234,556L234,554L233,554L234,552L233,551L230,550L231,550L231,549L230,550ZM226,540L226,540L226,540ZM229,550L229,550L229,550ZM227,550L227,550L227,550ZM225,544L226,543L227,543L226,542L227,541L229,541L230,541L231,542L233,543L232,544L231,544L231,545L230,545L229,546L229,545L229,549L228,549L227,549L227,547L227,546L226,546ZM220,533L222,534L223,534L223,535L225,536L225,537L224,536L226,539L226,540L224,542L223,541L224,540L222,538L222,537L220,534ZM219,532L219,532L219,532ZM217,529L217,529L217,529ZM219,541L220,540L221,540L222,540L223,541L225,545L226,549L225,549L223,547L222,545L221,545L221,544L220,543L221,542L220,542ZM217,534L217,534L217,534ZM219,542L219,542L220,542L220,544L219,544L219,543ZM215,533L215,533L215,533ZM215,535L215,535L215,535ZM215,538L214,537L216,536L217,535L218,536L220,536L221,537L222,539L221,540L219,539L219,540L219,541L218,541L216,540L216,539ZM177,527L177,527L177,527ZM175,527L175,527L175,527ZM170,524L170,524L170,524ZM170,526L170,526L170,526ZM170,529L170,529L170,529ZM169,532L170,531L171,530L171,528L172,528L170,531L171,531ZM168,529L169,527L170,526L169,529ZM168,525L168,525L168,525Z"/><path d="M242,44L411,69L406,134L404,154L298,141L297,153L293,146L291,150L278,148L276,150L271,148L269,151L267,148L267,141L262,138L263,134L260,128L260,122L258,119L251,123L249,120L249,116L252,115L251,111L256,99L248,92L249,91L245,83L240,78L241,72L237,65Z"/><path d="M122,74L125,77L127,77L130,83L129,89L136,94L143,92L147,93L152,97L162,96L167,98L171,97L183,98L186,97L216,104L217,108L220,110L221,114L212,125L210,129L208,130L204,135L203,139L208,142L204,149L195,188L150,177L150,177L150,177L134,172L102,163L85,158L84,156L85,148L86,146L86,139L96,124L98,119L109,95L112,84L113,78L116,74Z"/><path d="M242,197L288,205L285,227L317,232L310,276L305,317L221,304Z"/><path d="M143,55L144,52L145,55ZM148,30L148,30L148,30ZM148,26L148,26L148,26ZM147,29L147,29L147,29ZM144,36L148,33L149,36L145,37L149,42L147,44ZM145,24L145,24L145,24ZM143,26L143,26L143,26ZM145,19L145,19L145,19ZM141,27L145,26L147,28L145,32L142,31ZM141,25L141,25L141,25ZM228,41L224,59L216,95L216,104L186,97L183,98L171,97L167,98L162,96L152,97L147,93L143,92L136,94L129,89L130,83L127,77L125,77L122,74L119,72L114,71L120,63L117,61L117,58L121,58L118,55L118,48L118,38L117,36L117,30L119,25L127,33L131,34L140,38L144,38L144,44L138,49L141,48L146,44L146,48L141,58L145,56L145,51L147,47L151,43L148,37L150,37L150,33L151,27L149,25L149,21Z"/><path d="M216,104L216,95L224,59L228,41L242,44L237,65L241,72L240,78L245,83L249,91L248,92L256,99L251,111L252,115L249,116L249,120L251,123L258,119L260,122L260,128L263,134L262,138L267,141L267,148L269,151L271,148L276,150L278,148L291,150L293,146L297,153L288,205L242,197L195,188L204,149L208,142L203,139L204,135L208,130L210,129L212,125L221,114L220,110L217,108Z"/><g clip-path="url(#nwclip)"><path d="M128,361L131,364L129,365ZM125,371L129,376L126,375ZM120,359L120,359L120,359ZM116,346L116,346L116,346ZM110,361L110,361L110,361ZM108,343L114,346L108,345ZM102,343L106,343L104,346ZM99,342L99,342L99,342ZM85,158L102,163L134,172L150,177L150,177L133,239L148,261L161,280L181,311L203,344L202,347L204,351L206,357L208,362L202,364L200,367L200,372L198,376L195,378L194,384L197,386L195,392L192,392L149,387L147,384L148,374L146,369L136,357L132,356L131,350L127,349L120,345L120,342L116,338L111,336L106,334L101,333L98,329L102,318L98,314L99,312L94,304L90,291L88,288L88,284L92,278L91,273L88,273L84,267L84,259L86,254L88,254L87,259L91,263L91,258L88,250L92,250L90,247L86,253L82,248L79,247L82,242L80,237L78,234L74,224L75,222L75,215L77,211L77,205L72,194L72,190L79,182L81,176L84,171L84,164L83,163Z"/><path d="M150,177L150,177L195,188L242,197L221,304L218,321L215,324L212,321L205,321L204,334L205,341L203,344L181,311L161,280L148,261L133,239Z"/></g></g></svg><figcaption class="maplegend"><i></i><span>NWADB region (based on the <a href="https://ndbo.us/ndbo-regions-map/">NDBO regions map</a>)</span></figcaption></figure>
+ </div></div>
+ <div class="band" style="background:var(--soft)"><div class="wrap">
+  <h2>Board of directors</h2>
+  <div class="board" id="board"></div>
+  <p class="muted" style="margin-top:18px">Officers serve two-year terms starting May 1. President and Treasurer are elected in odd years; Vice President and Secretary in even years (Bylaws 6.2).</p>
+ </div></div>
+ <div class="band" id="about-officers"><div class="wrap">
+  <h2>Past officers</h2>
+  <p class="muted" style="margin:0 0 12px">Every NWAAD/NWADB board since 1954. On May 1, 2026 the Secretary and Treasurer became separate offices, and the Information Director and Public Relations roles ended.</p>
+  <div class="scroll"><table class="offt"><thead><tr><th>Term</th><th>President</th><th>Vice President</th><th>Secretary-Treasurer</th><th>Recorder / Information Director</th><th>Public Relations</th></tr></thead><tbody id="offBody"></tbody></table></div>
+  <button type="button" class="btn ghost" id="offMore" style="margin-top:14px">Show all terms</button>
+  <p class="muted" style="font-size:14px;margin-top:12px">1989–93: Janice Logan served as Sports Coordinator. Karen Atwood was the first and only Women’s Sports Commissioner for a few years in the 1980s (exact years unknown). July 10, 2005: NWADB started with a new president and vice president.</p>
+ </div></div>
+</section>
+
+<!-- CONTACT -->
+<section class="view" id="v-contact">
+ <div class="band"><div class="wrap split">
+  <div>
+   <h1>Contact us</h1>
+   <p>General questions: <a href="mailto:info@nwadb.org">info@nwadb.org</a></p>
+   <p>Each officer has a role address that stays with the position. See the <a href="#about">board</a>.</p>
+   <p>Follow updates on <a href="https://www.facebook.com/nwadb/">Facebook</a>.</p>
+  </div>
+  <div>
+   <h2>National and regions</h2>
+   <div class="docs" style="grid-template-columns:1fr" id="regions"></div>
+  </div>
+ </div></div>
+</section>
+
+</main>
+
+<style>
+footer{background:var(--deep);color:#e8e8e8}
+footer .wrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+
+footer a{color:#fff}
+</style>
+<footer class="band"><div class="wrap">
+ <img src="logo.png" alt="" style="height:72px;width:auto">
+ <div><b style="color:#fff">Northwest Association of Deaf Basketball</b><br>Founded 1954 · <a href="mailto:info@nwadb.org">info@nwadb.org</a> · <a href="https://www.facebook.com/nwadb/">Facebook</a></div>
+ <div class="muted" style="margin-left:auto;color:#a8a8a8">© 2026 NWADB</div>
+</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const UP='files/',FP=f=>UP+f.split('/').pop();
+const DOCS={
+ brackets:[['2026','Men','2026/03/2026-Men-Bracket-Results.pdf'],['2026','Women','2026/03/2026-Women-Bracket-Results.pdf'],['2025','Men','2025/03/Men_Bracket_v1.pdf'],['2025','Women','2025/03/Women_Bracket_v1.pdf'],['2024','Men','2025/02/2024_Men_Bracket_results.jpg'],['2024','Women','2025/02/2024_Women_Bracket_results.jpg'],['2023','Both','2023/03/NWADB-Tournament-Bracket-2023-FINAL.pdf'],['2022','Men','2022/04/2022_brackets_results.pdf'],['2019','Men','2019/03/2019-NWADB-Mens-Bracket_results.jpeg'],['2019','Women','2019/03/2019-NWADB-Women-Bracket_results.jpeg']],
+ minutes:[['March 2026','2026/07/March-2026-Minutes-NWADB-Final.pdf'],['July 2025 Zoom','2025/09/2026-07-06_Minutes-NWADB.pdf'],['March 2025','2026/02/2025-03-06_Minutes-NWADB.pdf'],['February 2025 Zoom','2025/02/NWADB-Feb-2-2025-Zoom-Meeting-Minutes.pdf'],['April 2024 Zoom','2024/06/NWADB-April-14-2024-Zoom-Meeting-Minutes_Redacted.pdf'],['2024 delegate meeting','2024/03/NWADB-2024-Delegate-Meeting-Minutes.pdf'],['2023','2023/03/2023-Minutes-NWADB_Redacted.pdf'],['2022','2022/04/2022-Minutes-NWADB.pdf'],['2020','2020/04/2020-Minutes-NWADB.pdf'],['2019','2019/07/2019-Minutes-NWADB.pdf'],['2018','2018/03/2018-Minutes-NWADB.pdf'],['2017','2018/02/2017-Minutes.pdf'],['2016','2018/02/2016-Minutes.pdf'],['2015','2018/11/2015-minutes-3.12.15.pdf'],['2014','2018/04/2014-minutes.pdf'],['2013','2018/11/2013_minutes-3.10.pdf'],['2012','2018/11/2012-minutes-3.16.12.pdf'],['2011','2018/11/2011-minutes-3.3.11.pdf']]
+};
+const docRows=a=>a.map(([t,f])=>`<a href="${esc(FP(f))}">${esc(t)}<span>${f.endsWith('pdf')?'PDF':'Image'}</span></a>`).join('');
+{const g={};DOCS.minutes.forEach(([t,f])=>{const y=(t.match(/\d{4}/)||[''])[0];(g[y]=g[y]||[]).push([t.replace(y,'').trim()||'Minutes',f])});$('#ddMin').innerHTML=Object.keys(g).sort((a,b)=>b-a).map(y=>`<div><b>${y}</b><span>${g[y].map(([t,f])=>`<a href="${esc(FP(f))}" target="_blank" rel="noopener">${esc(t.charAt(0).toUpperCase()+t.slice(1))}</a>`).join('')}</span></div>`).join('')}
+$('#ddSusp').href=FP('NWADB-Suspension-List.pdf');
+$('#ddHist .ddt').addEventListener('click',e=>{if(matchMedia('(hover:none),(max-width:900px)').matches&&!$('#ddHist').classList.contains('open')){e.preventDefault();$('#ddHist').classList.add('open')}});
+$('#ddHist .ddt2').addEventListener('click',e=>{e.stopPropagation();e.currentTarget.parentNode.classList.toggle('open')});
+document.addEventListener('click',e=>{if(!e.target.closest('.dd'))document.querySelectorAll('.dd.open,.dd2.open').forEach(d=>d.classList.remove('open'))});
+
+$('#regions').innerHTML=[['National Deaf Basketball Organization (NDBO)','https://ndbo.us/'],['Central Athletic Association of the Deaf (CAAD)','https://caad1945.org/'],['Eastern Athletic Association of the Deaf (EAAD)','https://www.eaad1946.com/'],['Farwest Athletic Association of the Deaf (FAAD)','https://www.faad.org/home/'],['Midwest Athletic Association of the Deaf (MAAD)','https://www.maad.org/'],['Southeast Athletic Association of the Deaf (SEAAD)','http://seaad.us/'],['Southwest Basketball Association of the Deaf (SWBAD)','https://www.facebook.com/swbadeaf']].map(([t,u])=>`<a href="${u}">${esc(t)}<span>Site</span></a>`).join('');
+
+const OFF=[["2025-26", "Ben Daniel", "Matt Cerar", "Nathan Boyes", "Brandon Dopf", "M.K. Mischo"], ["2024-25", "Justin Anderson", "Matt Cerar", "Ben Daniel", "Brandon Dopf", "Craig Radford"], ["2023-24", "Justin Anderson", "Matt Cerar", "Ben Daniel", "Brandon Dopf", "Craig Radford"], ["2022-23", "Justin Anderson", "Matt Cerar", "Ben Daniel", "Brandon Dopf", "Craig Radford"], ["2021-22", "Justin Anderson", "Matt Cerar", "Ben Daniel", "Brandon Dopf", "Craig Radford"], ["2020-21", "Justin Anderson", "Matt Cerar", "Ben Daniel", "Brandon Dopf", "Craig Radford"], ["2019-20", "Nathan Boyes", "Scott Walburg", "Craig Radford", "Brandon Dopf", "Justin Anderson"], ["2018-19", "Nathan Boyes", "Scott Walburg", "Craig Radford", "Brandon Dopf", "Justin Anderson"], ["2017-18", "Nathan Boyes", "Scott Walburg", "Craig Radford", "Brandon Dopf", "Nemo Szpakowski"], ["2016-17", "Nathan Boyes", "Scott Walburg", "Craig Radford", "Brandon Dopf", "Nemo Szpakowski"], ["2015-16", "Craig Radford", "Nathan Boyes", "Interim", "Robert Belshe", ""], ["2014-15", "Justin Anderson", "Nathan Boyes", "Craig Radford", "Robert Belshe", ""], ["2013-14", "Justin Anderson", "Nathan Boyes", "Craig Radford", "Robert Belshe", ""], ["2012-13", "Justin Anderson", "Andy Campros", "Craig Radford", "Robert Belshe", ""], ["2011-12", "Justin Anderson", "Andy Campros", "Craig Radford", "Robert Belshe", ""], ["2010-11", "Justin Anderson", "Andy Campros", "Craig Radford", "Robert Belshe", ""], ["2009-10", "Justin Anderson", "Andy Campros", "Joan Drown", "Robert Belshe", ""], ["2008-09", "Keith Drown", "Justin Anderson", "Joan Drown", "Andy Campros", ""], ["2007-08", "Keith Drown", "Justin Anderson", "Joan Drown", "Andy Campros", ""], ["2006-07", "Keith Drown", "Justin Anderson", "Joan Drown", "Andy Campros", ""], ["2005-06", "Keith Drown", "Justin Anderson", "Joan Drown", "Andy Campros", ""], ["2004-05", "Ron Nelson", "Keith Drown", "Joan Drown", "Andy Campros", ""], ["2004", "Ron Nelson", "Keith Drown", "Joan Drown", "Scott Martin (May 28 to Sept. 1)", ""], ["2003-04", "Ron Nelson", "Keith Drown", "Joan Drown", "Dennis Catron", ""], ["2002-03", "Terry Gregersen", "Ron Nelson", "Joan Drown", "Dennis Catron", ""], ["2001-02", "Terry Gregersen", "Ron Nelson", "Joan Drown", "Tom Morrison", ""], ["2000-01", "Terry Gregersen", "Ron Nelson", "Joan Drown", "Tom Morrison", ""], ["1999-00", "Terry Gregersen", "Ron Nelson", "Joan Drown", "Tom Morrison", ""], ["1998-99", "Karen Atwood", "Terry Gregersen", "Ron Nelson", "Tom Morrison", ""], ["1997-98", "Karen Atwood", "Terry Gregersen", "Ron Nelson", "Tom Morrison", ""], ["1996-97", "Mark Bella", "Joey Baer", "Ron Nelson", "Richard Oscarson", ""], ["1995-96", "Mark Bella", "Joey Baer", "Ron Nelson", "Tom Morrison", ""], ["1994-95", "Craig Opheikens", "Terry Gregersen", "Ron Nelson", "Tom Morrison", ""], ["1993-94", "Craig Opheikens", "Janice Logan", "Ron Nelson", "Terry Gregersen", ""], ["1992-93", "Myron Greenstone", "Leslie Zinza (to 9/92)", "Nancy K. Opheikens", "Craig Opheikens", ""], ["1991-92", "Myron Greenstone", "Leslie Zinza", "Nancy K. Opheikens", "Craig Opheikens", ""], ["1990-91", "Myron Greenstone", "Robert Scheffel", "Nancy K. Opheikens", "Craig Opheikens", ""], ["1989-90", "Myron Greenstone", "Robert Scheffel", "Nancy K. Opheikens", "Craig Opheikens", ""], ["1988-89", "Dennis R. Platt", "Robert Scheffel", "Myron Greenstone", "Craig Opheikens", ""], ["1987-88", "Dennis R. Platt", "Robert Scheffel", "Myron Greenstone", "Craig Opheikens", ""], ["1986-87", "Dennis R. Platt", "Robert Scheffel", "Myron Greenstone", "Craig Opheikens", ""], ["1985-86", "Dennis R. Platt", "Robert Scheffel", "Myron Greenstone", "Craig Opheikens", ""], ["1984-85", "Fred J. Bass", "Robert Scheffel", "Myron Greenstone", "Dennis R. Platt", ""], ["1983-84", "Fred J. Bass", "Eugene Gehm", "Myron Greenstone", "Dennis R. Platt", ""], ["1982-83", "Fred J. Bass", "Eugene Gehm", "Myron Greenstone", "Dennis R. Platt", ""], ["1981-82", "Fred J. Bass", "Eugene Gehm", "Myron Greenstone", "Dennis R. Platt", ""], ["1980-81", "George D. Wilding", "Myron Greenstone", "Fred J. Bass", "Dennis R. Platt", ""], ["1979-80", "George D. Wilding", "Thomas C. Whittle", "Fred J. Bass", "Dennis R. Platt", ""], ["1978-79", "George D. Wilding", "Thomas C. Whittle", "Fred J. Bass", "Dennis R. Platt", ""], ["1977-78", "George D. Wilding", "Thomas C. Whittle", "Fred J. Bass", "", ""], ["1976-77", "George D. Wilding", "Thomas C. Whittle", "Fred J. Bass", "", ""], ["1975-76", "George D. Wilding", "Thomas C. Whittle", "Fred J. Bass", "", ""], ["1974-75", "George D. Wilding", "Thomas C. Whittle", "Fred J. Bass", "", ""], ["1973-74", "George D. Wilding", "Thomas C. Whittle", "John F. White", "", ""], ["1972-73", "G. Leon Curtis", "Henry Vlug (2nd VP: George D. Wilding)", "John F. White", "", ""], ["1971-72", "G. Leon Curtis", "Henry Vlug", "John F. White", "", ""], ["1970-71", "G. Leon Curtis", "Henry Vlug", "John F. White", "", ""], ["1969-70", "G. Leon Curtis", "Henry Vlug", "John F. White", "", ""], ["1968-69", "G. Leon Curtis", "William Davidson, then Clyde Ketchum", "John F. White", "", ""], ["1967-68", "Julian Singleton", "John F. White", "G. Leon Curtis", "", ""], ["1966-67", "Harry M. Jacobs", "Julian Singleton", "G. Leon Curtis", "", ""], ["1965-66", "Rodney W. Walker", "Julian Singleton", "G. Leon Curtis", "", ""], ["1964-65", "Rodney W. Walker", "Julian Singleton", "G. Leon Curtis", "", ""], ["1963-64", "Rodney W. Walker", "Julian Singleton", "G. Leon Curtis", "", ""], ["1962-63", "Harry M. Jacobs", "Julian Singleton", "Rodney Walker", "", ""], ["1961-62", "Harry M. Jacobs", "Don Pettingill", "William R. Bain", "", ""], ["1960-61", "Harry M. Jacobs", "Alex Brodie", "William R. Bain", "", ""], ["1959-60", "Harry M. Jacobs", "Alex Brodie", "William R. Bain", "", ""], ["1958-59", "Harry M. Jacobs", "Alex Brodie", "William R. Bain", "", ""], ["1957-58", "Harry M. Jacobs", "Alex Brodie", "William R. Bain", "", ""], ["1956-57", "Harry M. Jacobs", "Alex Brodie", "Tom Berg / William Bain", "", ""], ["1955-56", "Harry M. Jacobs", "William Zenovitch", "James F. McGuire", "", ""], ["1954-55", "Harry M. Jacobs", "William Zenovitch", "James F. McGuire", "Tom Berg, then James McGuire", ""]];
+let offAll=false;function offRender(){const L=offAll?OFF:OFF.slice(0,10);$('#offBody').innerHTML=L.map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<td><b>${esc(c.replace('-','–'))}</b></td>`).join('')}</tr>`).join('');$('#offMore').style.display=offAll?'none':''}
+offRender();$('#offMore').onclick=()=>{offAll=true;offRender()};
+const BOARD=[['President','Ben Daniel','president@nwadb.org'],['Vice President','Matt Bayarsky-Cerar','vp@nwadb.org'],['Treasurer','Nathan Boyes','treasurer@nwadb.org'],['Secretary','Johnny Hill','secretary@nwadb.org']];
+$('#board').innerHTML=BOARD.map(([r,n,e])=>`<div><span class="muted">${r}</span><b>${n}</b><a href="mailto:${e}">${e}</a></div>`).join('');
+
+const CHAIRS={"1954": "William Zenovitch", "1955": "Fred Tartarini", "1956": "Abe Rosenblatt", "1957": "Dick Cunningham", "1958": "John Sobie", "1959": "Neil Jones", "1960": "Willis Van Roekel", "1961": "Julian Singleton", "1962": "Leon Curtis", "1963": "Edward Woodruff", "1964": "Robert Miller", "1965": "Robert Jones", "1966": "Joe Velez", "1967": "Sid Brooker", "1968": "Willis Van Roekel", "1969": "William Grimm", "1970": "David Mortensen", "1971": "George Scheler", "1972": "Patricia Clifton", "1973": "Clare Hagerty / H. Sellner", "1974": "Robert Cayton", "1975": "Ronald Jones", "1976": "John White", "1977": "Patricia Clifton", "1978": "Robert Rewolinski", "1979": "John Gehm", "1980": "Dennis and Val Platt", "1981": "Robert Cayton", "1982": "William Lloyd", "1983": "John Cabbage", "1984": "Robert Scheffel", "1985": "Ken Gordon", "1986": "Myron Greenstone", "1987": "Leslie Zinza", "1988": "J. Glen Kerber", "1989": "J. Lévesque / P. Strefurak", "1990": "Bob Williams", "1991": "Janice Logan", "1992": "Fred Farrior", "1993": "D. Temullo / G. Healy", "1994": "Michelle Davis / Nancy Opheikens", "1995": "Leslie Zinza / Mark Bella", "1996": "Fred Eggers / Ricky Spencer", "1997": "Nancy Opheikens / Karen Atwood / Fred Eggers / Gary Holt", "1998": "Don Lee Hanaumi", "1999": "Joey Baer / Mark Bella", "2000": "Ricky Rose", "2001": "Don Lee Hanaumi / Sam Holden", "2002": "Gary Pickles", "2003": "Justin and Andrea Anderson", "2004": "Anthony Cordero", "2005": "Roddy Cabbage", "2006": "Craig Radford", "2007": "Don Lee Hanaumi", "2008": "Dorri Holzheimer / Jeff Richards / Brenda Lemieux", "2009": "Scott Walburg / Shanda Miller", "2010": "Craig Radford", "2011": "NWADB officers (Justin Anderson, Andrew Campros, Craig Radford, Robert Belshe)", "2012": "Nathan Boyes / Shane Yerkes", "2013": "Kevin Kovacs", "2014": "Scott Walburg / Reggie Scott", "2015": "Andrew Campros", "2016": "Andrew Helm", "2017": "Alan Wilding / Byron Jensen", "2018": "Nathan Boyes / Shane Yerkes", "2019": "Whitney James / Wade Hester", "2022": "Craig Radford", "2023": "Matthew Boyd", "2024": "Jace Lewandowski", "2025": "Justin Anderson", "2026": "Brittany Dike / Alexa Miller"};
+const PAST_OLD=[["2016", "Spokane, WA", "10 teams", "W 26th · M 63rd", "BACD", "Oregon", "Andrew Helm", ""], ["2015", "Sacramento, CA", "12 teams", "W 25th · M 62nd", "The City", "UT Mountaineers", "Andrew Campros", ""], ["2014", "Tacoma, WA", "11 teams", "W 24th · M 61st", "Spokane", "GSCD", "Scott Walburg / Reggie Scott", ""], ["2013", "Fremont, CA", "7 teams", "W 23rd · M 60th", "California Club", "", "Kevin Kovacs", ""], ["2012", "Vancouver, WA", "11 teams", "W 22nd · M 59th", "California Club", "VAD - Red", "Nathan Boyes / Shane Yerkes", ""], ["2011", "Reno, NV", "10 teams", "W 21st · M 58th", "CA Pacific Breakers", "", "NWADB officers (Justin Anderson, Andrew Campros, Craig Radford, Robert Belshe)", ""], ["2010", "Salt Lake City, UT", "8 teams", "W 20th · M 57th", "California Beavers", "Utah", "Craig Radford", ""], ["2009", "Seattle, WA", "13 teams", "W 19th · M 56th", "Utah Glaciers", "Utah", "Scott Walburg / Shanda Miller", "California Beavers were stripped of the 2009 men’s title in January 2011."], ["2008", "Great Falls, MT", "7 teams", "W 18th · M 55th", "Utah Glaciers", "Utah", "Dorri Holzheimer / Jeff Richards / Brenda Lemieux", ""], ["2007", "Sacramento, CA", "15 teams", "W 17th · M 54th", "BACD", "Utah", "Don Lee Hanaumi", ""], ["2006", "Salt Lake City, UT", "16 teams", "W 16th · M 53rd", "Utah Glaciers", "Utah", "Craig Radford", ""], ["2005", "Boise, ID", "13 teams", "W 15th · M 52nd", "BACD", "UACD", "Roddy Cabbage", ""], ["2004", "Fremont, CA", "18 teams", "W 14th · M 51st", "BACD", "Utah", "Anthony Cordero", ""], ["2003", "Salt Lake City, UT", "16 teams", "W 13th · M 50th", "BACD", "Utah Provo", "Justin and Andrea Anderson", ""], ["2002", "Salem, OR", "", "W 12th · M 49th", "BACD", "Fremont", "Gary Pickles", ""], ["2001", "Sacramento, CA", "", "W 11th · M 48th", "BACD", "Mid-Valley", "Don Lee Hanaumi / Sam Holden", ""], ["2000", "Salt Lake City, UT", "", "W 10th · M 47th", "BACD", "Mid-Valley", "Ricky Rose", ""], ["1999", "San Jose, CA", "18 teams", "W 9th · M 46th", "BACD", "Fremont", "Joey Baer / Mark Bella", ""], ["1998", "Anchorage, AK", "10 teams", "W 8th · M 45th", "BACD", "Fremont", "Don Lee Hanaumi", ""], ["1997", "SeaTac, WA", "19 teams", "W 7th · M 44th", "BACD", "Fremont", "Nancy Opheikens / Karen Atwood / Fred Eggers / Gary Holt", ""], ["1996", "SeaTac, WA", "15 teams", "W 6th · M 43rd", "Seattle ‘A’", "Fremont", "Fred Eggers / Ricky Spencer", ""], ["1995", "Fremont, CA", "12 teams", "W 5th · M 42nd", "East Bay", "Fremont", "Leslie Zinza / Mark Bella", ""], ["1994", "SeaTac, WA", "18 teams", "W 4th · M 41st", "Oakland", "Oakland", "Michelle Davis / Nancy Opheikens", ""], ["1993", "Fremont, CA", "17 teams", "W 3rd · M 40th", "Fremont", "Oakland", "D. Temullo / G. Healy", ""], ["1992", "Salem, OR", "16 teams", "W 2nd · M 39th", "Sacramento", "Oakland", "Fred Farrior", ""], ["1991", "Salem, OR", "16 teams", "W 1st · M 38th", "Oakland", "Oakland", "Janice Logan", ""], ["1990", "Newark, CA", "12 teams", "M 37th", "Oakland", "", "Bob Williams", ""], ["1989", "Reno, NV", "15 teams", "M 36th", "Oakland", "", "J. Lévesque / P. Strefurak", ""], ["1988", "Portland, OR", "13 teams", "M 35th", "Portland", "", "J. Glen Kerber", ""], ["1987", "Fremont, CA", "9 teams", "M 34th", "Fremont", "", "Leslie Zinza", ""], ["1986", "Sacramento, CA", "9 teams", "M 33rd", "Portland", "", "Myron Greenstone", ""], ["1985", "Seattle, WA", "10 teams", "M 32nd", "Seattle", "", "Ken Gordon", ""], ["1984", "Salem, OR", "10 teams", "M 31st", "Portland", "", "Robert Scheffel", ""], ["1983", "Twin Falls, ID", "8 teams", "M 30th", "Seattle", "", "John Cabbage", ""], ["1982", "Oakland, CA", "7 teams", "M 29th", "Oakland", "", "William Lloyd", ""], ["1981", "Portland, OR", "13 teams", "M 28th", "Oakland", "", "Robert Cayton", ""], ["1980", "Ogden, UT", "10 teams", "M 27th", "Seattle", "", "Dennis and Val Platt", ""], ["1979", "Salem, OR", "13 teams", "M 26th", "Oakland", "", "John Gehm", ""], ["1978", "San Francisco, CA", "10 teams", "M 25th", "Seattle", "", "Robert Rewolinski", ""], ["1977", "Vancouver, BC", "8 teams", "M 24th", "Seattle", "", "Patricia Clifton", ""], ["1976", "Salt Lake City, UT", "10 teams", "M 23rd", "Oakland", "", "John White", ""], ["1975", "Twin Falls, ID", "9 teams", "M 22nd", "Oakland", "", "Ronald Jones", ""], ["1974", "Portland, OR", "7 teams", "M 21st", "Oakland", "", "Robert Cayton", ""], ["1973", "Oakland, CA", "5 teams", "M 20th", "Oakland", "", "Clare Hagerty / H. Sellner", ""], ["1972", "Vancouver, BC", "8 teams", "M 19th", "Oakland", "", "Patricia Clifton", ""], ["1971", "Portland, OR", "5 teams", "M 18th", "Oakland", "", "George Scheler", ""], ["1970", "Salt Lake City, UT", "5 teams", "M 17th", "Portland", "", "David Mortensen", ""], ["1969", "Seattle, WA", "6 teams", "M 16th", "Oakland", "", "William Grimm", ""], ["1968", "Portland, OR", "7 teams", "M 15th", "Oakland", "", "Willis Van Roekel", ""], ["1967", "Vancouver, BC", "6 teams", "M 14th", "Oakland", "", "Sid Brooker", ""], ["1966", "Oakland, CA", "4 teams", "M 13th", "Oakland", "", "Joe Velez", ""], ["1965", "Boise, ID", "6 teams", "M 12th", "Oakland", "", "Robert Jones", ""], ["1964", "San Francisco, CA", "6 teams", "M 11th", "Utah", "", "Robert Miller", ""], ["1963", "Seattle, WA", "6 teams", "M 10th", "Oakland", "", "Edward Woodruff", ""], ["1962", "Salt Lake City, UT", "6 teams", "M 9th", "Seattle", "", "Leon Curtis", ""], ["1961", "Oakland, CA", "6 teams", "M 8th", "Oakland", "", "Julian Singleton", ""], ["1960", "Portland, OR", "8 teams", "M 7th", "Portland", "", "Willis Van Roekel", ""], ["1959", "Sacramento, CA", "8 teams", "M 6th", "Seattle", "", "Neil Jones", ""], ["1958", "Vancouver, BC", "5 teams", "M 5th", "Oakland", "", "John Sobie", ""], ["1957", "Seattle, WA", "5 teams", "M 4th", "Oakland", "", "Dick Cunningham", ""], ["1956", "Oakland, CA", "6 teams", "M 3rd", "Oakland", "", "Abe Rosenblatt", ""], ["1955", "Portland, OR", "6 teams", "M 2nd", "Portland", "", "Fred Tartarini", ""], ["1954", "Vancouver, BC", "5 teams", "M 1st", "Oakland", "", "William Zenovitch", ""]];
+const PAST=[['2026','Fremont, CA','California School for the Deaf','W 34th · M 71st','Northwest Yellow Jackets','The Bay'],['2025','Lehi and Salt Lake City, UT','Lehi High School, Karl Malone Training Center, Sanderson Center','W 33rd · M 70th','Northwest Yellow Jackets','Utah Mountaineers'],['2024','Auburn (Seattle area), WA','Auburn FieldHouse','W 32nd · M 69th','Northwest Yellow Jackets','The Bay'],['2023','Salem, OR','Capital FieldHouse and Oregon School for the Deaf','W 31st · M 68th','West Coast','Utah Mountaineers'],['2022','Pocatello, ID','Mountain View Event Center','W 30th · M 67th','SacTown','No women’s teams'],['2021','Not held','Canceled because of COVID-19','','',''],['2020','Pocatello, ID','Mountain View Event Center · No final scores recorded, cancelled because of COVID-19','','',''],['2019','Salt Lake City, UT','Jean Massieu School for the Deaf · March 21–23','W 29th · M 66th','Northwest','Utah Mountaineers'],['2018','Vancouver, WA','Heritage High School · March 9–11','W 28th · M 65th','Bandits','VAD'],['2017','Boise, ID','YMCA Homecourt · March 24–25','W 27th · M 64th','Northwest Yellow Jackets','VAD']];
+
+const deadlines=[['Early bird ends',new Date(2027,0,15)],['Regular registration ends',new Date(2027,1,6)],['Final cutoff',new Date(2027,1,10)],['Tournament begins',new Date(2027,2,18)]];
+const today=new Date();today.setHours(0,0,0,0);
+const fmt=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+const nxt=deadlines.find(([,d])=>d>=today);
+$('#homeDates').innerHTML=deadlines.map(([t,d])=>`<div class="${d<today?'past':(d===nxt?.[1]?'now':'')}"><b>${fmt(d).replace(', 2027','')}</b>${t}</div>`).join('');
+if(nxt){const days=Math.round((nxt[1]-today)/864e5);$('#nextDeadline').innerHTML=`<b>${days}</b><span>${days===1?'day':'days'} until ${nxt[0].toLowerCase()}, ${fmt(nxt[1])}</span>`}
+
+let D=null,C=null;
+const tn=id=>D.teams[id]||'Unknown team',pn=id=>D.players[id]||'Unknown player';
+
+function seg(el,cb){el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));cb()})}
+const segVal=(el,k)=>el.querySelector('button.on').dataset[k];
+
+/* RESULTS */
+function results(){
+ const y=$('#rYear').value,l=segVal($('#rLeague'),'l');
+ const g=D.games.filter(x=>x.y===y&&x.l===l);
+ {const l=segVal($('#rLeague'),'l'),b=DOCS.brackets.filter(r=>r[0]===y&&(r[1]===l||r[1]==='Both'));$('#rBr').innerHTML=b.map(r=>`<a href="${esc(FP(r[2]))}" target="_blank" rel="noopener">View ${y} ${r[1]==='Both'?'':l.toLowerCase()+'’s '}bracket ${r[2].match(/pdf$/)?'(PDF)':'(image)'} ›</a>`).join('')}
+ $('#rNote').innerHTML=y==='2020'?'<p class="note">The 2020 tournament started March 13, 2020. No final scores were recorded.</p>':'';
+ if(!g.length){$('#rList').innerHTML=`<div class="empty">No ${l.toLowerCase()}'s games on record for ${esc(y)}.</div>`;return}
+ $('#rList').innerHTML=g.map((x,i)=>{
+  const [a,b]=x.tm;const sa=a?.[1],sb=b?.[1];const wa=sa!=null&&sb!=null&&sa>sb,wb=sa!=null&&sb!=null&&sb>sa;
+  const d=new Date(x.d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+(x.g?`<br>Game ${x.g}`:'');
+  const fin=/Semifinal|Championship|bracket final/.test(x.lbl||'');const prev=g[i-1];const dayHd=!fin&&(!prev||prev.d!==x.d)?`<h3 class="rhead day">${new Date(x.d+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}</h3>`:'';const hd=dayHd+(fin&&!g.slice(0,i).some(z=>/Semifinal|Championship|bracket final/.test(z.lbl||''))?`<h3 class="rhead">${g.some(z=>/Semifinal/.test(z.lbl||''))?'Semifinals &amp; Championship':'Championship'}</h3>`:'');
+  const row=(t,s,w)=>t?`<span class="${w?'w':''}">${esc(tn(t[0]))}</span><span class="s ${w?'w':''}">${s??'–'}</span>`:'';
+  return `${hd}<div class="game${fin?' fin':''}" data-i="${D.games.indexOf(x)}"><button aria-expanded="false"><span class="d">${d}</span><span class="tm">${x.lbl?`<span class="lbl">${esc(x.lbl)}</span>`:''}${row(a,sa,wa)}${row(b,sb,wb)}</span><span></span><span class="chev">›</span></button><div class="box"></div></div>`}).join('');
+}
+function box(x){
+ const by={};x.box.forEach(r=>(by[r[1]]=by[r[1]]||[]).push(r));
+ const H=['Player','PTS','REB','AST','STL','BLK','3PM','FT'];
+ return x.tm.map(([t,s])=>{const rows=(by[t]||[]).sort((a,b)=>b[2]-a[2]);if(!rows.length)return '';
+  return `<h4>${esc(tn(t))}${s!=null?' · '+s:''}</h4><div class="scroll"><table><thead><tr>${H.map((h,i)=>`<th class="${i?'n':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td><button class="pn" data-pn="${esc(pn(r[0]))}">${esc(pn(r[0]))}</button></td>${[r[2],r[3],r[4],r[5],r[6],r[7]].map(v=>`<td class="n">${v}</td>`).join('')}<td class="n">${r[8]}-${r[9]}</td></tr>`).join('')}</tbody></table></div>`}).join('')||'<p class="muted">No box score recorded.</p>';
+}
+$('#rList').addEventListener('click',e=>{const b=e.target.closest('.game>button');if(!b)return;const g=b.parentElement;const o=g.classList.toggle('open');b.setAttribute('aria-expanded',o);if(o&&!g.querySelector('.box').innerHTML)g.querySelector('.box').innerHTML=box(D.games[g.dataset.i])});
+
+/* STATS */
+let sKey='pts';
+const COLS=[['Player','n'],['Team','t'],['GP','gp'],['PTS','pts'],['PPG','ppg'],['REB','reb'],['RPG','rpg'],['AST','ast'],['STL','stl'],['BLK','blk'],['3PM','tpm'],['FTM','ftm'],['FTA','fta']];
+function statRows(){
+ const y=$('#sYear').value,l=segVal($('#sLeague'),'l');
+ let rows;
+ if(y==='all'){const m={};Object.entries(D.rank).filter(([k])=>k.endsWith('-'+l)).forEach(([k,rs])=>rs.forEach(r=>{const o=m[r[0]]||(m[r[0]]={p:r[0],t:new Set(),gp:0,pts:0,reb:0,ast:0,stl:0,blk:0,tpm:0,ftm:0,fta:0,yrs:new Set()});o.t.add(tn(r[1]));o.yrs.add(k.slice(0,4));['gp','pts','reb','ast','stl','blk','tpm','ftm','fta'].forEach((f,i)=>o[f]+=r[i+2])}));
+  rows=Object.values(m).map(o=>({...o,t:[...o.t].join(', '),yrs:o.yrs.size}))}
+ else if(D.rank[y+'-'+l]) rows=D.rank[y+'-'+l].map(r=>({p:r[0],t:tn(r[1]),gp:r[2],pts:r[3],reb:r[4],ast:r[5],stl:r[6],blk:r[7],tpm:r[8],ftm:r[9],fta:r[10]}));
+ else rows=(OLD[y+'-'+l]||[]).map(r=>({n:r[0],t:r[1],gp:r[2],pts:r[3],reb:r[4],ast:r[5],stl:r[6],blk:r[7],tpm:r[8],ftm:r[9],fta:r[10]}));
+ rows.forEach(r=>{if(r.n==null)r.n=pn(r.p);r.ppg=r.gp&&r.pts!=null?r.pts/r.gp:null;r.rpg=r.gp&&r.reb!=null?r.reb/r.gp:null});
+ return rows;
+}
+let sPage=0;
+function stats(){
+ const all=statRows(),q=$('#sFind').value.trim().toLowerCase();
+ const lead=[['Points','pts'],['Rebounds','reb'],['Assists','ast'],['Steals','stl']].map(([t,k])=>{const r=[...all].filter(x=>x[k]!=null).sort((a,b)=>b[k]-a[k])[0];return r?`<div><span class="muted">${t}</span><b>${r[k]}</b>${esc(r.n)}<br><span class="muted">${esc(r.t)}</span></div>`:''}).join('');
+ $('#sLead').innerHTML=lead;
+ let rows=all.filter(r=>!q||r.n.toLowerCase().includes(q)||r.t.toLowerCase().includes(q));
+ rows.sort((a,b)=>typeof a[sKey]==='string'?a[sKey].localeCompare(b[sKey]):(b[sKey]??-1)-(a[sKey]??-1));
+ const PG=20,pages=Math.max(1,Math.ceil(rows.length/PG));if(sPage>=pages)sPage=pages-1;const off=sPage*PG;const all2=rows;rows=rows.slice(off,off+PG);
+ $('#sPager').innerHTML=pages>1?`<span class="muted">Showing ${off+1}–${off+rows.length} of ${all2.length}</span>${Array.from({length:pages},(_,p)=>`<button data-p="${p}" class="${p===sPage?'on':''}" aria-label="Page ${p+1}">${p+1}</button>`).join('')}`:'';
+ $('#sTable').innerHTML=`<thead><tr><th class="n">#</th>${COLS.map(([h,k])=>`<th class="${k==='n'||k==='t'?'':'n'} ${k===sKey?'sorted':''}"><button data-k="${k}">${h}${k===sKey?' ▾':''}</button></th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr><td class="n">${off+i+1}</td><td>${esc(r.n)}</td><td>${esc(r.t)}</td>${['gp','pts','ppg','reb','rpg','ast','stl','blk','tpm','ftm','fta'].map(k=>`<td class="n">${r[k]==null?'—':k.endsWith('pg')?r[k].toFixed(1):r[k]}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="14">${$('#sFind').value.trim()?'No players match.':(segVal($('#sLeague'),'l')==='Women'&&['2011','2013','2022'].includes($('#sYear').value)?'No women’s teams played in '+esc($('#sYear').value)+'.':'No '+segVal($('#sLeague'),'l').toLowerCase()+'’s stats on file for '+esc($('#sYear').value)+'.')}</td></tr>`}</tbody>`;
+}
+$('#sTable').addEventListener('click',e=>{const b=e.target.closest('th button');if(b){sKey=b.dataset.k;sPage=0;stats()}});
+$('#sPager').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(b){sPage=+b.dataset.p;stats();$('#sTable').scrollIntoView({behavior:'smooth',block:'start'})}});
+
+/* ROSTERS */
+function rosters(){
+ const y=$('#tYear').value,l=segVal($('#tLeague'),'l');
+ let r=D.rosters.filter(x=>x.y===y&&x.l===l);
+ if(!r.length&&OLD[y+'-'+l]){const g={};OLD[y+'-'+l].forEach(row=>{(g[row[1]]=g[row[1]]||[]).push(row[0])});r=Object.keys(g).sort().map(t=>({name:t,pl:g[t].sort((a,b)=>a.split(' ').pop().localeCompare(b.split(' ').pop())),c:[]}))}
+ $('#tList').innerHTML=r.length?r.map(x=>`<div><h3>${esc(x.name)}</h3><ul>${x.pl.map(p=>`<li><button class="pn" data-pn="${esc(typeof p==='string'?p:pn(p))}">${esc(typeof p==='string'?p:pn(p))}</button></li>`).join('')}</ul>${x.c.length?`<div class="c">${x.c.map(esc).join('<br>')}</div>`:''}</div>`).join(''):`<div class="empty">No ${l.toLowerCase()}'s rosters on record for ${esc(y)}.</div>`;
+}
+
+/* HOF */
+let HX={};fetch('hofx.json').then(r=>r.json()).then(j=>{HX=j;if(C)hof()}).catch(()=>{});
+const AWO=['MVP','Most Outstanding Player','1st Team All-Star','2nd Team All-Star','Best Defense','Top scorer','Top rebounder','Assists leader','Steals leader','Blocks leader','6th Man Award','Coach of the Tournament','Individual Sportsmanship'];
+function hx(n){const x=HX[n];if(!x)return Object.keys(HX).length?'<p class="muted hxn">No stats or awards on file. The stat books begin in 1956 (men) and 1986 (women).</p>':'';const p=[];
+ if(x.c)p.push(`<p class="hxl"><b>Career (${x.lg}):</b> ${x.c.t} tournament${x.c.t>1?'s':''} with stats on file, ${x.c.y} · ${x.c.gp} GP · ${x.c.pts} PTS · ${x.c.reb} REB · ${x.c.ast} AST · ${x.c.stl} STL · ${x.c.blk} BLK</p>`);
+ if(x.r)p.push(`<p class="top10">All-time top 10: ${x.r.map(r=>`<span>#${r[1]} ${esc(r[0])} <small>(${r[2]})</small></span>`).join('')}</p>`);
+ if(x.ch)p.push(`<p class="hxl"><b>🏆 Championships (${x.ch.length}):</b> ${x.ch.join(', ')}</p>`);
+ if(x.aw)p.push('<ul class="hxa">'+AWO.filter(k=>x.aw[k]).map(k=>`<li><b>${k}${x.aw[k].length>1?' ×'+x.aw[k].length:''}:</b> ${x.aw[k].join(', ')}</li>`).join('')+'</ul>');
+ if(x.c)p.push(`<button class="recall" onclick="goPlayer(${esc(JSON.stringify(n))})">Full year-by-year stats ›</button>`);
+ return `<details class="hxd"><summary>Career stats &amp; honors</summary>${p.join('')}</details>`}
+document.addEventListener('click',e=>{const b=e.target.closest('.pn');if(b){e.preventDefault();e.stopPropagation();goPlayer(b.dataset.pn)}},true);
+function goPlayer(n){location.hash='#stats-lookup';plLoad().then(P=>{const lg=s=>s.toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();const k=lg(n);let i=P.findIndex(o=>lg(o.n)===k);const f=$('#pFind');if(i>=0){f.value=P[i].n;$('#pList').innerHTML='';plShow(i)}else{const L=n.split(' ');f.value=(L[0]+' '+L[L.length-1]).replace(/"/g,'');plSearch()}setTimeout(()=>$('#stats-lookup').scrollIntoView({behavior:'smooth'}),250)})}
+
+function hof(){
+ const c=segVal($('#hCat'),'c'),q=$('#hFind').value.trim().toLowerCase();
+ const list=C.hof.filter(h=>(!c||h.c.startsWith(c))&&(!q||(h.n+' '+h.p).toLowerCase().includes(q)));
+ const ys=[...new Set(list.map(h=>h.y))].sort((a,b)=>b-a);
+ const tags=m=>(m.includes('**')?'<span class="tag">USADB</span>':(m.includes('*')?'<span class="tag">AAAD</span>':''))+(m.includes('+')?'<span class="tag">Posthumous</span>':'');
+ $('#hList').innerHTML=ys.map(y=>`<div class="yr"><b>${y}</b><div class="ind">${list.filter(h=>h.y===y).map(h=>`<div><b>${esc(h.n)}</b><span>${esc(h.c)} · ${esc(h.p)}${h.note?' ('+esc(h.note)+')':''}</span><div>${tags(h.m)}</div>${hx(h.n)}</div>`).join('')}</div></div>`).join('')||'<div class="empty">No members match.</div>';
+}
+
+/* BYLAWS */
+const slug=t=>'bylaws-'+(t.match(/Article (\d+)/)?.[1]||'appendix');
+function law(){
+ const q=$('#lFind').value.trim();
+ let n=0;const re=q?new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'):null;
+ $('#lBody').innerHTML=C.bylaws.map(a=>{let h=a.h;if(re){const tmp=document.createElement('div');tmp.innerHTML=h;const txt=tmp.textContent;if(!re.test(txt)&&!re.test(a.t))return '';re.lastIndex=0;
+  const w=document.createTreeWalker(tmp,NodeFilter.SHOW_TEXT);const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+  nodes.forEach(t=>{if(!re.test(t.data)){re.lastIndex=0;return}re.lastIndex=0;const s=document.createElement('span');s.innerHTML=esc(t.data).replace(re,m=>{n++;return `<mark>${m}</mark>`});t.replaceWith(s)});h=tmp.innerHTML}
+  return `<div class="art" id="${slug(a.t)}"><h2>${esc(a.t)}</h2>${h}</div>`}).join('')||'<div class="empty">No matches.</div>';
+ $('#lCount').textContent=q?`${n} match${n===1?'':'es'}`:'';
+}
+
+/* ROUTER */
+const VIEWS=['home','tournament','register','results','stats','rosters','hall-of-fame','history','bylaws','about','contact'];
+function route(){
+ let h=location.hash.slice(1)||'home';let sub=null;
+ if(h.startsWith('bylaws-')){sub=h;h='bylaws'}
+ if(h.startsWith('p-')){const nm=decodeURIComponent(h.slice(2)).replace(/-\d+$/,'').replace(/-/g,' ');h='stats';setTimeout(()=>goPlayer(nm),60)}
+ {const m=h.match(/^(history|stats|about)-(.+)$/);if(m&&document.getElementById(h)){sub=h;h=m[1]}}
+ if(!VIEWS.includes(h))h='home';
+ document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+h));
+ document.querySelectorAll('#nav>a,#nav .ddt').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h));document.querySelectorAll('.dd.open,.dd2.open').forEach(d=>d.classList.remove('open'));
+ if(sub){setTimeout(()=>document.getElementById(sub)?.scrollIntoView({behavior:'smooth'}),30)}else window.scrollTo(0,0);
+}
+addEventListener('hashchange',route);route();
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&a.getAttribute('href')===location.hash&&/-/.test(location.hash))route()});
+
+const PALL=PAST.map(([y,c,v,e,m,w])=>[y,c,v,e,m,w,CHAIRS[y]||'',''].concat()).concat(PAST_OLD.map(([y,c,t,e,m,w,ch,nt])=>[y,c,t,e,m,w,ch,nt]));
+let ptAll=false;
+function pastRender(){const q=($('#ptFind').value||'').trim().toLowerCase();let L=PALL.filter(r=>!q||r.join(' ').toLowerCase().includes(q));const more=!q&&!ptAll&&L.length>12;if(more)L=L.slice(0,12);
+ $('#ptMore').style.display=!q&&!ptAll?'':'none';
+ $('#pastList').innerHTML=L.map(([y,c,v,e,m,w,ch,nt])=>`<div><b>${y}</b><span><strong>${esc(c)}</strong><br><span class="muted">${esc([v,e].filter(Boolean).join(' · '))}</span>${m||w?`<br><span class="champs">🏆 Men: <strong>${esc(m||'—')}</strong>${+y>=1991?` · Women: <strong>${esc(w||(['2011','2013'].includes(y)?'No women’s teams':'—'))}</strong>`:''}</span>`:''}${ch?`<br><span class="muted">Site chair: ${esc(ch)}</span>`:''}${nt?`<br><span class="muted">${esc(nt)}</span>`:''}</span>${['2018','2019','2020','2022','2023','2024','2025','2026'].includes(y)?`<a href="#results" data-y="${y}">Results</a>`:''}</div>`).join('')||'<div class="empty">Nothing matches.</div>'}
+pastRender();$('#ptFind').oninput=pastRender;$('#ptMore').onclick=()=>{ptAll=true;pastRender()};
+$('#pastList').addEventListener('click',e=>{const a=e.target.closest('a[data-y]');if(a&&D){$('#rYear').value=a.dataset.y;results()}});
+
+/* PLAYER LOOKUP */
+let PL=null;fetch('players.json').then(r=>r.json()).then(j=>{PL=PL||j;window.PLN=j.length.toLocaleString('en-US');const f=[...document.querySelectorAll('#homeFigs div')].find(d=>d.textContent.includes('Players in the archive'));if(f)f.querySelector('b').textContent=window.PLN});
+const PH=['Year','Team','GP','PTS','REB','OREB','DREB','AST','STL','BLK','3PM','FTM','FTA'];
+function plLoad(){if(PL)return Promise.resolve(PL);return fetch('players.json').then(r=>r.json()).then(j=>PL=j)}
+const tags=o=>(o.a?'<em class="tag act">Active</em>':'')+(o.h?'<em class="tag hof">HOF</em>':'');
+function plSearch(){const q=$('#pFind').value.trim().toLowerCase();if(q.length<2){$('#pList').innerHTML='';return}
+ plLoad().then(L=>{const words=q.split(/\s+/);const m=L.filter(o=>words.every(w=>o.n.toLowerCase().includes(w))).slice(0,24);
+  $('#pList').innerHTML=m.length?m.map((o,i)=>`<button data-i="${L.indexOf(o)}">${esc(o.n)}${tags(o)}<small>${o.l==='M'?'Men':'Women'} · ${o.s.length?`${o.s[0][0]}${o.s.length>1?'–'+o.s[o.s.length-1][0]:''} · ${o.s.length} tournament${o.s.length>1?'s':''}`:'awards only'}</small></button>`).join(''):'<p class="muted">No player found by that name.</p>';
+  if(m.length===1)plShow(L.indexOf(m[0]))})}
+const AWS={'MVP':'MVP','Most Outstanding Player':'MOP','1st Team All-Star':'1st Team','2nd Team All-Star':'2nd Team','Best Defense':'Best Defense','Coach of the Tournament':'Coach of the Tournament','Top scorer':'Top scorer','Top rebounder':'Top rebounder','Assists leader':'Assists leader','Steals leader':'Steals leader','Blocks leader':'Blocks leader','6th Man Award':'6th Man','Individual Sportsmanship':'Sportsmanship'};
+function awBox(o){if(!o.w)return '';const ks=Object.keys(AWS).filter(k=>o.w[k]);const ev=[];ks.forEach(k=>o.w[k].forEach(y=>ev.push([y,k])));ev.sort((a,b)=>a[0]-b[0]||ks.indexOf(a[1])-ks.indexOf(b[1]));
+ return `<div class="plaw"><p class="plsum"><b>Awards:</b> ${ks.map(k=>`<span>${AWS[k]} ${o.w[k].length}x</span>`).join('')}</p><ul>${ev.map(([y,k])=>`<li><b>${y}</b> ${k==='1st Team All-Star'||k==='2nd Team All-Star'?k:AWS[k]===k?k:k}</li>`).join('')}</ul></div>`}
+function plShow(i){const o=PL[i];const tot=PH.slice(2).map((h,j)=>{const v=o.s.map(r=>r[j+2]).filter(v=>v!=null);return v.length?v.reduce((a,b)=>a+b,0):null});
+ const cell=v=>v==null?'<td class="n dash">—</td>':`<td class="n">${v}</td>`;
+ $('#pCard').innerHTML=`<h3>${esc(o.n)}${tags(o)}</h3>${o.r&&o.r.length?`<p class="top10">All-time top 10: ${o.r.map(x=>`<span>#${x[1]} ${esc(x[0])} <small>(${x[2]})</small></span>`).join('')}</p>`:''}${awBox(o)}${o.s.length?`<p class="muted" style="margin:0 0 10px">${o.l==='M'?'Men':'Women'} · ${o.s.length} tournament${o.s.length>1?'s':''} with stats on file · — means not recorded that year</p><div class="scroll"><table><thead><tr>${PH.map((h,j)=>`<th class="${j>1?'n':''}">${h}</th>`).join('')}</tr></thead><tbody>${o.s.map(r=>`<tr><td>${r[0]}</td><td>${esc(r[1])}</td>${r.slice(2).map(cell).join('')}</tr>`).join('')}<tr class="tot"><td>Total</td><td></td>${tot.map(cell).join('')}</tr></tbody></table></div>`:`<p class="muted">${o.l==='M'?'Men':'Women'} · No stats on file. The stat books begin in 1956 (men) and 1986 (women).</p>`}`;
+ $('#pCard').scrollIntoView({behavior:'smooth',block:'nearest'})}
+let pT;$('#pFind').addEventListener('input',()=>{clearTimeout(pT);pT=setTimeout(plSearch,150)});
+$('#pFind').addEventListener('focus',plLoad,{once:true});
+$('#toAll').addEventListener('click',e=>{e.preventDefault();location.hash='#stats-lookup';setTimeout(()=>$('#pFind').focus({preventScroll:true}),400)});
+$('#pList').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)plShow(+b.dataset.i)});
+/* AWARDS */
+function awName(k,x){if(k==='Team Sportsmanship'||k==='Traveling Trophy')return '';const t=x.replace(/^(Points|Rebounds|Assists|Steals|Blocks|3-Pointers?|Free Throws?): /,'');const n=t.split(' – ')[0].replace(/\s*\(.*$/,'').trim();return n.split(' ').length>=2&&x.includes(n)?n:''}
+let AW=null;fetch('awards.json').then(r=>r.json()).then(j=>{AW=j;awards()}).catch(()=>{});
+function awards(){if(!AW)return;const l=segVal($('#awLeague'),'l'),q=$('#awFind').value.trim().toLowerCase();
+ const list=AW[l].filter(y=>!q||String(y.y).includes(q)||y.site.toLowerCase().includes(q)||y.a.some(([k,v])=>v.some(x=>x.toLowerCase().includes(q))));
+ const hl=t=>{const e=esc(t);if(!q)return e;const i=t.toLowerCase().indexOf(q);return i<0?e:esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))};
+ $('#awList').innerHTML=list.map((y,i)=>{const mvp=(y.a.find(a=>a[0]==='MVP')||[0,[]])[1][0];
+  return `<details${i===0||q?' open':''}><summary>${y.y}<small>${esc(y.site)}${mvp?' · MVP: '+esc(mvp):''}</small></summary>${y.a.length?'':'<p class="muted" style="margin:8px 0">No women’s teams attended this year.</p>'}<dl>${y.a.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${v.map(x=>{const nm=awName(k,x);return `<div>${nm?`<button class="pn" data-pn="${esc(nm)}">${hl(x.slice(0,x.indexOf(nm)+nm.length))}</button>${hl(x.slice(x.indexOf(nm)+nm.length))}`:hl(x)}</div>`}).join('')}</dd>`).join('')}</dl></details>`}).join('')||'<div class="empty">Nothing matches.</div>'}
+seg($('#awLeague'),awards);$('#awFind').oninput=awards;
+/* FULL RANKINGS */
+const RCOL={'Points':3,'Rebounds':4,'Offensive rebounds':5,'Defensive rebounds':6,'Assists':7,'Steals':8,'Blocks':9,'3-pointers':10,'Free throws made':11,'Games played':2,'Tournaments played':'yrs'};
+let RFULL=[],RPG=0;
+function recFull(t){const l=segVal($('#recLeague'),'l'),sc=segVal($('#recScope'),'s');const card=REC[l][sc].find(c=>c.t===t);
+ $('#recDlgT').textContent=`${l==='Men'?'Men':'Women'} · ${t} · ${{career:'Career',season:'Single tournament',game:'Single game'}[sc]}`;$('#recDlgS').textContent=card.s||'';
+ const done=list=>{list.sort((a,b)=>b.v-a.v);list.forEach(x=>x.r=1+list.filter(z=>z.v>x.v).length);RFULL=list;RPG=0;recPage();if(!$('#recDlg').open)$('#recDlg').showModal()};
+ if(sc==='game'){done(card.full.map(r=>({n:r[0],v:r[1],m:r[2],a:r[3],h:r[4]})));$('#recDlgS').textContent=(card.s||'')+' · Top 25';return}
+ plLoad().then(L=>{const col=RCOL[t],lg=l[0],out=[];
+  L.filter(o=>o.l===lg&&!o.c).forEach(o=>{
+   if(sc==='career'){const v=col==='yrs'?o.s.length:o.s.reduce((a,r)=>a+(r[col]||0),0);if(v>0)out.push({n:o.n,v,m:o.s[0][0]+(o.s.length>1?'–'+o.s[o.s.length-1][0]:''),a:o.a,h:o.h})}
+   else o.s.forEach(r=>{if(col!=='yrs'&&r[col]>0)out.push({n:o.n,v:r[col],m:r[0]+' · '+r[1],a:o.a,h:o.h})})});
+  done(out)})}
+function recPage(){const PG=25,pages=Math.max(1,Math.ceil(RFULL.length/PG)),off=RPG*PG,rows=RFULL.slice(off,off+PG);
+ $('#recDlgTb').innerHTML=`<thead><tr><th class="n">#</th><th>Player</th><th class="n">Total</th><th>${segVal($('#recScope'),'s')==='career'?'Years':'Tournament'}</th></tr></thead><tbody>${rows.map(x=>`<tr><td class="n">${x.r}</td><td>${esc(x.n)}${tags(x)}</td><td class="n"><b>${x.v}</b></td><td><small>${esc(String(x.m))}</small></td></tr>`).join('')}</tbody>`;
+ $('#recDlgP').innerHTML=pages>1?`<span class="muted">${off+1}–${off+rows.length} of ${RFULL.length}</span>${(()=>{let h='',last=-1;for(let p=0;p<pages;p++){if(p<2||p>pages-3||Math.abs(p-RPG)<2){if(last>=0&&p-last>1)h+='<span class="muted">…</span>';h+=`<button data-p="${p}" class="${p===RPG?'on':''}">${p+1}</button>`;last=p}}return h})()}`:'';
+ $('#recDlg').scrollTop=0}
+$('#recGrid').addEventListener('click',e=>{const b=e.target.closest('.recall');if(b)recFull(b.dataset.t)});
+$('#recDlgP').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(b){RPG=+b.dataset.p;recPage()}});
+$('#recDlgX').onclick=()=>$('#recDlg').close();
+$('#recDlg').addEventListener('click',e=>{if(e.target===$('#recDlg'))$('#recDlg').close()});
+/* RECORDS */
+let REC=null;
+const RECNOTE={career:'Totals from every tournament with stats on file. No tournament in 2020–2021 (COVID-19) and no women’s teams in 2011, 2013 or 2022.',season:'Best totals in a single tournament.',game:'Best single games from the game-by-game box scores we have. Years on file are listed under each stat.'};
+function recs(){if(!REC)return;const l=segVal($('#recLeague'),'l'),sc=segVal($('#recScope'),'s');
+ $('#recNote').innerHTML=esc(RECNOTE[sc])+'<br><em class="tag act" style="margin-left:0">Active</em> played in the most recent tournament &nbsp; <em class="tag hof">HOF</em> NWADB Hall of Fame member';
+ $('#recGrid').innerHTML=REC[l][sc].map(c=>`<section><h3>${esc(c.t)}</h3>${c.s?`<p class="since">${esc(c.s)}</p>`:''}<ol>${c.rows.map((r,i)=>`<li><i>${i+1}</i><span>${esc(r[0])}${r[3]?'<em class="tag act">Active</em>':''}${r[4]?'<em class="tag hof">HOF</em>':''}<small>${esc(r[2])}</small></span><b>${r[1]}</b></li>`).join('')}</ol><button class="recall" data-t="${esc(c.t)}">See full ranking ›</button>${c.nx?`<p class="recnext">Closest active player: <b class="recnm">${esc(c.nx[0])}</b>, ${c.nx[1]} (#${c.nx[2]}, ${c.nx[3]} behind 5th)</p>`:''}</section>`).join('');}
+seg($('#recLeague'),recs);seg($('#recScope'),recs);
+fetch('records.json').then(r=>r.json()).then(j=>{REC=j;recs()}).catch(()=>{});
+let OLD={};fetch('seasons.json').then(r=>r.json()).then(j=>{OLD=j;if($('#sYear').value<'2018')stats();if($('#tYear').value<'2018')rosters()}).catch(()=>{});
+Promise.all([fetch('data.json').then(r=>r.json()),fetch('content.json').then(r=>r.json())]).then(([d,c])=>{
+ D=d;C=c;
+ const yrs=[...new Set(D.games.map(g=>g.y))].sort((a,b)=>b-a);
+ $('#rYear').innerHTML=yrs.map(y=>`<option>${y}</option>`).join('');
+ const sy=[...new Set(Object.keys(D.rank).map(k=>k.slice(0,4)).concat(Array.from({length:2018-1956},(_,i)=>String(1956+i))))].sort((a,b)=>b-a);
+ $('#sYear').innerHTML=sy.map(y=>`<option>${y}</option>`).join('');
+ const ty=[...new Set(D.rosters.map(r=>r.y).concat(Array.from({length:2018-1956},(_,i)=>String(1956+i))))].sort((a,b)=>b-a);
+ $('#tYear').innerHTML=ty.map(y=>`<option>${y}</option>`).join('');
+ $('#rYear').onchange=results;seg($('#rLeague'),results);
+ const sRe=()=>{sPage=0;stats()};$('#sYear').onchange=sRe;$('#sFind').oninput=sRe;seg($('#sLeague'),sRe);
+ $('#tYear').onchange=rosters;seg($('#tLeague'),rosters);
+ seg($('#hCat'),hof);$('#hFind').oninput=hof;
+ $('#lFind').oninput=law;
+ $('#lToc').innerHTML=C.bylaws.map(a=>`<a href="#${slug(a.t)}">${esc(a.t.replace(/^Article (\d+): /,'$1. '))}</a>`).join('');
+
+ const ind=C.hof.length,scored=D.games.filter(g=>g.tm.every(t=>t[1]!=null)).length;
+ $('#homeFigs').innerHTML=[[1954,'Founded'],[8,'States'],[ind,'Hall of Fame members'],[(window.PLN||'…'),'Players in the archive']].map(([n,t])=>`<div><b>${n}</b>${t}</div>`).join('');
+ $('#hofFigs').innerHTML=[[ind,'Members'],[C.hof[0].y,'First class'],[C.hof.filter(h=>h.y==='2026').map(h=>h.n).join(', '),'2026 inductee']].map(([n,t])=>`<div><b>${esc(n)}</b>${t}</div>`).join('');
+ results();stats();rosters();hof();law();route();
+}).catch(()=>{document.querySelectorAll('#rList,#sLead,#tList,#hList,#lBody').forEach(e=>e.innerHTML='<div class="empty">The records could not load. Refresh the page to try again.</div>')});
+}
+</script>
+</body>
+</html>
