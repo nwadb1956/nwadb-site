@@ -37,6 +37,30 @@ select,input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 
 
 <style>
 header{position:sticky;top:0;z-index:20;background:var(--deep);color:#fff}
+#navBtn{display:none;margin-left:auto;width:46px;height:46px;border:0;border-radius:10px;background:#ffffff14;cursor:pointer;flex-direction:column;justify-content:center;align-items:center;gap:5px}
+#navBtn span{display:block;width:22px;height:2px;background:#fff;border-radius:2px}
+@media(max-width:900px){
+ header .wrap{flex-wrap:wrap}
+ #navBtn{display:flex}
+ header #nav{display:none;width:100%;margin-left:0;flex-direction:column;align-items:stretch;padding:4px 0 12px;max-height:calc(100vh - 70px);overflow:auto}
+ header.open #nav{display:flex}
+ header #nav a.on{box-shadow:inset 3px 0 0 var(--or)}
+ header nav>a,header nav .dd>a{padding:12px 10px;font-size:17px}
+ header nav a.reg{margin:8px 0 0;text-align:center}
+ header #nav .ddm{position:static!important;display:block;box-shadow:none;border:0;background:transparent;padding:0 0 0 14px;min-width:0;max-height:none}
+ header #nav .ddm a,header #nav .ddt2{font-size:15px;color:#cfcfcf}
+ .swipe{display:block!important}
+}
+@media(max-width:640px){
+ th,td{padding:7px 7px}td{font-size:14px}
+ #sTable th:nth-child(2),#sTable td:nth-child(2),#pCard table th:first-child,#pCard table td:first-child,#recDlgTb th:nth-child(2),#recDlgTb td:nth-child(2){position:sticky;left:0;background:var(--bg);z-index:1;box-shadow:1px 0 0 var(--line)}
+ #recDlgTb th:nth-child(2),#recDlgTb td:nth-child(2){background:#fff}
+ #sTable td:nth-child(3),#sTable th:nth-child(3){display:none}
+ #sTable .mteam{display:block;font-size:12px;color:var(--mute);line-height:1.2;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+ #recDlg .scroll{padding:0 10px}#recDlg .dlghead{padding:14px 14px 6px}#recDlg h3{font-size:19px}
+ #recNote{line-height:1.9}
+}
+
 header .wrap{display:flex;align-items:center;gap:16px;padding:8px max(5vw,16px);max-width:none}
 header .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 24px Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 header .brand img{height:46px;width:auto;display:block}
@@ -58,6 +82,7 @@ header nav a.reg{background:var(--or);color:#fff;margin-left:6px}
 <header>
  <div class="wrap">
   <a class="brand" href="#home"><img src="logo.png" alt="NWADB"></a>
+  <button id="navBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
   <nav id="nav">
    <a href="#home">Home</a><a href="#tournament">2027 Tournament</a><a href="#results">Results</a><a href="#rosters">Rosters</a><a href="#stats">Stats</a><a href="#hall-of-fame">Hall of Fame</a><div class="dd" id="ddHist"><a href="#history" class="ddt" aria-haspopup="true">History ▾</a><div class="ddm" role="menu">
     <a href="#history" role="menuitem">History and records</a>
@@ -146,7 +171,7 @@ header nav a.reg{background:var(--or);color:#fff;margin-left:6px}
 .champs{display:inline-block;margin-top:4px;font-size:15px}
 .pager{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:14px}.pager .muted{margin-right:8px;font-size:14px}.pager button{font:inherit;font-weight:700;min-width:42px;min-height:42px;border:2px solid var(--line);background:#fff;border-radius:10px;cursor:pointer}.pager button.on{background:var(--deep);color:#fff;border-color:var(--deep)}.recall{all:unset;cursor:pointer;display:inline-block;margin-top:8px;font-size:14px;font-weight:700;color:var(--or2)}.recall:hover,.recall:focus-visible{text-decoration:underline}#recDlg{border:0;border-radius:16px;padding:0;width:min(760px,94vw);max-height:88vh;box-shadow:0 20px 60px rgba(0,0,0,.35)}#recDlg::backdrop{background:rgba(0,0,0,.5)}#recDlg .dlghead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 20px 6px;position:sticky;top:0;background:#fff;z-index:1}#recDlg h3{margin:0;font-size:22px}#recDlg .muted{margin:2px 0 0;font-size:13px}#recDlgX{font:inherit;font-size:20px;border:0;background:#f2f2f2;border-radius:999px;width:40px;height:40px;cursor:pointer}#recDlg .scroll{padding:0 20px}#recDlg .pager{padding:0 20px 18px}#recDlg td small{color:var(--mute)}.hxd{margin-top:8px;font-size:14px}.plaw{margin:0 0 14px;font-size:15px}.plsum{margin:0 0 6px}.plsum span{display:inline-block;margin:0 12px 2px 0}.plaw ul{list-style:none;padding:0;margin:0;columns:2 220px;column-gap:24px}.plaw li{padding:2px 0;break-inside:avoid}.plaw li b{display:inline-block;width:44px}.hxn{font-size:13px;margin:8px 0 0}.ind .top10 span{color:var(--or2);display:inline-block;font-size:13px}.ind .hxd b{display:inline;font-size:inherit;font-weight:700;margin:0;color:var(--ink)}.hxd .hxl,.hxd li{line-height:1.45}.hxd summary{cursor:pointer;font-weight:700;color:var(--or2)}.hxd .hxl{margin:6px 0}.hxa{margin:6px 0;padding-left:18px}.hxa li{margin:2px 0}.awlist{margin-top:14px}.awlist details{border-top:1px solid var(--line);padding:10px 0}.awlist summary{cursor:pointer;font-weight:700;font-size:17px}.awlist summary small{font-weight:500;color:var(--mute);font-size:14px;margin-left:6px}.awlist dl{display:grid;grid-template-columns:200px minmax(0,1fr);gap:6px 16px;margin:10px 0 4px;font-size:15px}.awlist dt{font-weight:700}.awlist dd{margin:0}.awlist dd div{padding:1px 0}@media(max-width:640px){.awlist dl{grid-template-columns:1fr}.awlist dd{margin-bottom:8px}}.recgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:22px;margin-top:12px}.recgrid section{border-top:4px solid var(--deep);padding-top:10px}.recgrid h3{margin:0;font-size:17px}.recgrid p.recnext{display:block;margin:6px 0 0;font-size:13px;color:var(--mute)}.recgrid p.recnext b.recnm{display:inline;font-size:13px;color:var(--ink);font-weight:700}.recgrid .since{margin:2px 0 6px;font-size:13px;color:var(--mute)}.recgrid ol{list-style:none;margin:0;padding:0}.recgrid li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);align-items:baseline}.recgrid li i{font-style:normal;color:var(--mute);font-size:14px}.recgrid li b{font-size:18px;color:var(--or2)}.recgrid li small{display:block;color:var(--mute);font-size:13px}#recNote{margin:10px 0 0;font-size:14px}.plist{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.plist button{font:inherit;font-size:15px;border:2px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;text-align:left}.plist button small{display:block;color:var(--mute);font-size:13px}.plist button:hover,.plist button:focus-visible{border-color:var(--deep)}.top10{margin:6px 0 8px;font-size:14px;font-weight:700}.top10 span{display:inline-block;background:#fff3e8;color:var(--or2);border:1px solid #f6c9a3;border-radius:999px;padding:3px 10px;margin:4px 6px 0 0;font-weight:700}.top10 small{color:var(--mute);font-weight:600}#pCard h3{margin:22px 0 2px;font-size:24px}#pCard td.dash{color:var(--mute)}#pCard tr.tot td{font-weight:800;border-top:2px solid var(--deep)}.tag{font-style:normal;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;padding:2px 6px;border-radius:999px;margin-left:6px;vertical-align:2px;white-space:nowrap}.tag.act{background:#e3f4e6;color:#1d6b2f}.tag.hof{background:var(--deep);color:#fff}.past-list{display:grid;gap:0}
 .past-list div{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);align-items:baseline}
-#ptFind{width:min(100%,420px)}.offt td,.offt th{white-space:nowrap;font-size:14px}
+#ptFind{width:min(100%,420px)}.mteam{display:none}.offt td,.offt th{white-space:nowrap;font-size:14px}
 [id^=history-],[id^=stats-],[id^=about-]{scroll-margin-top:90px}
 .jump{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:14px 0 0;font-size:15px}.jump span{color:var(--mute)}.jump a{font-weight:700;padding:6px 12px;border:2px solid var(--line);border-radius:999px;text-decoration:none}.jump a:hover{border-color:var(--or)}
 .pn{all:unset;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.pn:hover{color:var(--or2);text-decoration-color:currentColor}
@@ -277,6 +302,7 @@ th button{all:unset;cursor:pointer}th button:focus-visible{outline:2px solid var
   <nav class="jump" aria-label="On this page"><span>Jump to:</span><a href="#stats-lookup">Player lookup</a><a href="#stats-leaders">All-time leaders</a></nav>
   <div class="bar"><select id="sYear" aria-label="Season"></select><div class="seg" id="sLeague"><button data-l="Men" class="on">Men</button><button data-l="Women">Women</button></div><input type="search" id="sFind" placeholder="Find a player" aria-label="Find a player"></div>
   <div class="lead" id="sLead"></div>
+  <p class="muted swipe" style="display:none;font-size:13px;margin:0 0 4px">Swipe the table sideways to see all stats →</p>
   <div class="scroll"><table id="sTable"></table></div>
   <div class="pager" id="sPager"></div>
   <p class="muted" style="margin-top:14px">From 2018, totals come from the official box scores; GP counts games with at least one recorded stat. Before 2018, totals come from the NWADB stat books; — means not recorded that year. For career totals back to 1956, see <a href="#pFind" id="toAll">Player lookup and All-time leaders</a> below.</p>
@@ -491,7 +517,7 @@ const DOCS={
 const docRows=a=>a.map(([t,f])=>`<a href="${esc(FP(f))}">${esc(t)}<span>${f.endsWith('pdf')?'PDF':'Image'}</span></a>`).join('');
 {const g={};DOCS.minutes.forEach(([t,f])=>{const y=(t.match(/\d{4}/)||[''])[0];(g[y]=g[y]||[]).push([t.replace(y,'').trim()||'Minutes',f])});$('#ddMin').innerHTML=Object.keys(g).sort((a,b)=>b-a).map(y=>`<div><b>${y}</b><span>${g[y].map(([t,f])=>`<a href="${esc(FP(f))}" target="_blank" rel="noopener">${esc(t.charAt(0).toUpperCase()+t.slice(1))}</a>`).join('')}</span></div>`).join('')}
 $('#ddSusp').href=FP('NWADB-Suspension-List.pdf');
-$('#ddHist .ddt').addEventListener('click',e=>{if(matchMedia('(hover:none),(max-width:900px)').matches&&!$('#ddHist').classList.contains('open')){e.preventDefault();$('#ddHist').classList.add('open')}});
+$('#ddHist .ddt').addEventListener('click',e=>{if(matchMedia('(hover:none) and (min-width:901px)').matches&&!$('#ddHist').classList.contains('open')){e.preventDefault();$('#ddHist').classList.add('open')}});
 $('#ddHist .ddt2').addEventListener('click',e=>{e.stopPropagation();e.currentTarget.parentNode.classList.toggle('open')});
 document.addEventListener('click',e=>{if(!e.target.closest('.dd'))document.querySelectorAll('.dd.open,.dd2.open').forEach(d=>d.classList.remove('open'))});
 
@@ -564,7 +590,7 @@ function stats(){
  rows.sort((a,b)=>typeof a[sKey]==='string'?a[sKey].localeCompare(b[sKey]):(b[sKey]??-1)-(a[sKey]??-1));
  const PG=20,pages=Math.max(1,Math.ceil(rows.length/PG));if(sPage>=pages)sPage=pages-1;const off=sPage*PG;const all2=rows;rows=rows.slice(off,off+PG);
  $('#sPager').innerHTML=pages>1?`<span class="muted">Showing ${off+1}–${off+rows.length} of ${all2.length}</span>${Array.from({length:pages},(_,p)=>`<button data-p="${p}" class="${p===sPage?'on':''}" aria-label="Page ${p+1}">${p+1}</button>`).join('')}`:'';
- $('#sTable').innerHTML=`<thead><tr><th class="n">#</th>${COLS.map(([h,k])=>`<th class="${k==='n'||k==='t'?'':'n'} ${k===sKey?'sorted':''}"><button data-k="${k}">${h}${k===sKey?' ▾':''}</button></th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr><td class="n">${off+i+1}</td><td>${esc(r.n)}</td><td>${esc(r.t)}</td>${['gp','pts','ppg','reb','rpg','ast','stl','blk','tpm','ftm','fta'].map(k=>`<td class="n">${r[k]==null?'—':k.endsWith('pg')?r[k].toFixed(1):r[k]}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="14">${$('#sFind').value.trim()?'No players match.':(segVal($('#sLeague'),'l')==='Women'&&['2011','2013','2022'].includes($('#sYear').value)?'No women’s teams played in '+esc($('#sYear').value)+'.':'No '+segVal($('#sLeague'),'l').toLowerCase()+'’s stats on file for '+esc($('#sYear').value)+'.')}</td></tr>`}</tbody>`;
+ $('#sTable').innerHTML=`<thead><tr><th class="n">#</th>${COLS.map(([h,k])=>`<th class="${k==='n'||k==='t'?'':'n'} ${k===sKey?'sorted':''}"><button data-k="${k}">${h}${k===sKey?' ▾':''}</button></th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr><td class="n">${off+i+1}</td><td><button class="pn" data-pn="${esc(r.n)}">${esc(r.n)}</button><small class="mteam">${esc(r.t)}</small></td><td>${esc(r.t)}</td>${['gp','pts','ppg','reb','rpg','ast','stl','blk','tpm','ftm','fta'].map(k=>`<td class="n">${r[k]==null?'—':k.endsWith('pg')?r[k].toFixed(1):r[k]}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="14">${$('#sFind').value.trim()?'No players match.':(segVal($('#sLeague'),'l')==='Women'&&['2011','2013','2022'].includes($('#sYear').value)?'No women’s teams played in '+esc($('#sYear').value)+'.':'No '+segVal($('#sLeague'),'l').toLowerCase()+'’s stats on file for '+esc($('#sYear').value)+'.')}</td></tr>`}</tbody>`;
 }
 $('#sTable').addEventListener('click',e=>{const b=e.target.closest('th button');if(b){sKey=b.dataset.k;sPage=0;stats()}});
 $('#sPager').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(b){sPage=+b.dataset.p;stats();$('#sTable').scrollIntoView({behavior:'smooth',block:'start'})}});
@@ -623,6 +649,8 @@ function route(){
  if(sub){setTimeout(()=>document.getElementById(sub)?.scrollIntoView({behavior:'smooth'}),30)}else window.scrollTo(0,0);
 }
 addEventListener('hashchange',route);route();
+$('#navBtn').addEventListener('click',()=>{const h=document.querySelector('header');const o=h.classList.toggle('open');$('#navBtn').setAttribute('aria-expanded',o)});
+document.querySelectorAll('#nav a').forEach(a=>a.addEventListener('click',()=>{document.querySelector('header').classList.remove('open');$('#navBtn').setAttribute('aria-expanded',false)}));
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&a.getAttribute('href')===location.hash&&/-/.test(location.hash))route()});
 
 const PALL=PAST.map(([y,c,v,e,m,w])=>[y,c,v,e,m,w,CHAIRS[y]||'',''].concat()).concat(PAST_OLD.map(([y,c,t,e,m,w,ch,nt])=>[y,c,t,e,m,w,ch,nt]));
