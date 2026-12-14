@@ -130,11 +130,11 @@
     const G = o.games.slice().sort((x, y) => x.gno - y.gno), byNo = {}; G.forEach(g => (byNo[g.gno] = g));
     const days = [...new Set(G.map(g => g.d).filter(Boolean))].sort();
     const dayCol = d => (d ? DAYC[days.indexOf(d) % DAYC.length] : '#eeeeee');
-    const BW = 262, BH = 48, NH = 29, NODE = BH + NH * 2, CW = 302, GAP = 14, PLW = 180, M = 18;
+    const BW = 270, BH = 66, NH = 50, NODE = BH + NH * 2, CW = 312, GAP = 16, PLW = 210, M = 18;
     const nodes = []; const pos = {};
     const place = (g, x, y) => { pos[g.gno] = { x, y }; nodes.push(g); };
     const sideLbl = s => (s[0] === 'S' ? '#' + s.slice(1) : s[0] === 'L' ? 'L' + s.slice(1) : '');
-    const top = 62, secH = 28;
+    const top = 74, secH = 34;
     let W = 0, H = 0, gbox = null; const heads = []; let standY = 0, standW = 0, standH = 0, standRows = null;
     if (o.fmt === 'rr') {
       const rr = G.filter(g => g.stage === 'R'), cols = Math.max(...rr.map(g => g.col));
@@ -151,7 +151,7 @@
       if (R.length) {
         heads.push([M, H + 4, 'Round robin standings']);
         standY = H + secH + 8; standW = W - 2 * M;
-        standH = 46 + R.length * 46;
+        standH = 56 + R.length * 56;
         standRows = R;
         H = standY + standH + 14;
       }
@@ -191,7 +191,7 @@
       // 3-game guarantee games: put the box in the first empty spot (fewest extra pixels), checking games, place labels and lines
       const pl = G.filter(g => g.stage === 'P');
       if (pl.length) {
-        const bw = 38 + BW + 14 + PLW, bh = pl.length * (NODE + GAP) + 12;
+        const bw = 44 + BW + 14 + PLW, bh = pl.length * (NODE + GAP) + 12;
         const occ = nodes.map(g => [pos[g.gno].x - 6, pos[g.gno].y - 6, BW + 12, NODE + 12]);
         occ.push([fx + BW, fy - 6, 14 + PLW + 6, NODE + 12]);
         nodes.forEach(g => ['a', 'b'].forEach(sd => { const sx = g[sd]; if (sx[0] !== 'W') return; const src = byNo[+sx.slice(1)]; if (!src || !pos[src.gno]) return;
@@ -207,7 +207,7 @@
           break;
         }
         gbox = { x: best.x, y: best.y, w: bw, h: bh };
-        pl.forEach((g, i) => place(g, best.x + 38, best.y + 8 + i * (NODE + GAP)));
+        pl.forEach((g, i) => place(g, best.x + 44, best.y + 8 + i * (NODE + GAP)));
         W = Math.max(W, best.x + bw + M); H = Math.max(H, best.y + bh + 10);
       }
     }
@@ -251,7 +251,7 @@
         (g.place.l ? `<div class="pl" style="left:${x}px;top:${y + NODE / 2 + 2}px"><b>${esc(l || ' ')}</b><span>${ord(g.place.l)} place</span></div>` : '');
     };
     const lplace = g => { if (!g.place || g.place.w || !g.place.l) return ''; const fin = g.status === 'final' && g.sa != null; const l = fin ? nm(g.sa > g.sb ? g.tb : g.ta) : ''; return `<span class="lp">${l ? esc(l) + ': ' : 'Loser: '}${ord(g.place.l)} place</span>`; };
-    const box = g => `<div class="bg" style="left:${pos[g.gno].x}px;top:${pos[g.gno].y}px">${team(g, 'a')}<div class="bb${g.status === 'live' ? ' live' : ''}" style="background:${dayCol(g.d)}"><b>Game ${g.gno}${g.time ? ' · ' + esc(t12(g.time)) : ''}${g.court ? ' · ' + esc(g.court) : ''}${g.status === 'live' ? ' · LIVE' : ''}</b>${lplace(g)}</div>${team(g, 'b')}</div>`;
+    const box = g => `<div class="bg" style="left:${pos[g.gno].x}px;top:${pos[g.gno].y}px">${team(g, 'a')}<div class="bb${g.status === 'live' ? ' live' : ''}" style="background:${dayCol(g.d)}"><b>Game ${g.gno}${g.time ? ' · ' + esc(t12(g.time)) : ''}${g.status === 'live' ? ' · LIVE' : ''}</b>${g.court ? `<span class="ct">${esc(g.court)}</span>` : ''}${lplace(g)}</div>${team(g, 'b')}</div>`;
     let extra = heads.map(([x, y, t]) => `<div class="hd" style="left:${x}px;top:${y}px">${esc(t)}</div>`).join('');
     if (gbox) extra += `<div class="gbox" style="left:${gbox.x}px;top:${gbox.y}px;width:${gbox.w}px;height:${gbox.h}px"><span>3-game guarantee</span></div>`;
     if (standRows) {
@@ -266,24 +266,24 @@
     return `<div class="nwbk" style="width:${W}px;height:${H}px">${head}<svg width="${W}" height="${H}" aria-hidden="true"><path d="${lines.join('')}" /></svg>${extra}${nodes.map(box).join('')}${nodes.map(res).join('')}</div>`;
   }
   const CSS = `.nwbk{position:relative;font-family:Archivo,Inter,Arial,sans-serif;color:#111;background:#fff}
-.nwbk svg{position:absolute;left:0;top:0}.nwbk path{fill:none;stroke:#111;stroke-width:2.5}
-.nwbk .bg{position:absolute;width:262px}
-.nwbk .bt{height:29px;display:flex;align-items:flex-end;gap:6px;border-bottom:2.5px solid #111;font-weight:800;font-size:17px;line-height:1.05;padding:0 3px 3px}
-.nwbk .bt .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nwbk .bt .nm i{font-weight:600;font-style:normal;color:#6f6f6f;font-size:15px}
-.nwbk .bt .tg{font-weight:800;color:#111;font-size:15px}.nwbk .bt .tg.sd{color:#e2620f}
-.nwbk .bt .sc{color:#e03131;font-weight:800;font-size:18px}.nwbk .bt .sc.lv{color:#e2620f}
+.nwbk svg{position:absolute;left:0;top:0}.nwbk path{fill:none;stroke:#111;stroke-width:3}
+.nwbk .bg{position:absolute;width:270px}
+.nwbk .bt{height:50px;display:flex;align-items:flex-end;gap:6px;border-bottom:3px solid #111;font-weight:800;font-size:22px;line-height:1;padding:0 3px 4px}
+.nwbk .bt .nm{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}.nwbk .bt .nm i{font-weight:700;font-style:normal;color:#6f6f6f;font-size:19px}
+.nwbk .bt .tg{font-weight:800;color:#111;font-size:20px}.nwbk .bt .tg.sd{color:#e2620f}
+.nwbk .bt .sc{color:#e03131;font-weight:800;font-size:25px}.nwbk .bt .sc.lv{color:#e2620f}
 .nwbk .bt.lose .nm{color:#8a8a8a}
-.nwbk .bb{height:48px;border-left:2.5px solid #111;border-right:2.5px solid #111;display:grid;place-content:center;text-align:center;font:600 14px/1.3 Inter,Arial,sans-serif;padding:0 6px}
-.nwbk .bb b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:248px}.nwbk .bb .lp{font-weight:800;font-size:13px;color:#c2410c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:248px}.nwbk .bb.live{outline:4px solid #f2661c}
-.nwbk .hd{position:absolute;font-weight:800;font-size:21px;color:#e2620f;text-transform:uppercase;letter-spacing:.03em}
-.nwbk .pl{position:absolute;width:180px;text-align:center;font-weight:800;font-size:17px;line-height:1.15}
-.nwbk .pl b{display:block;border-bottom:2.5px solid #111;min-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nwbk .pl span{display:block;font-size:15px;padding-top:2px}
-.nwbk .gbox{position:absolute;border:2.5px solid #111;background:#f6f6f6}.nwbk .gbox span{position:absolute;left:14px;top:50%;transform:translate(-50%,-50%) rotate(-90deg);font-weight:800;font-size:16px;color:#e2620f;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em}
-.nwbk .tt{position:absolute;left:0;right:0;top:0;height:50px;background:#111;color:#fff;display:flex;align-items:center;gap:16px;padding:0 18px;font:600 16px Inter,Arial,sans-serif;white-space:nowrap;overflow:hidden}
-.nwbk .tt b{font:800 26px Archivo,Inter,Arial,sans-serif;color:#f2661c}.nwbk .tt span{flex:1;overflow:hidden;text-overflow:ellipsis}
-.nwbk .tt em{font-style:normal;display:flex;gap:8px}.nwbk .tt em span{flex:none;color:#111;font:800 14px Inter,Arial,sans-serif;padding:5px 12px;border-radius:5px}
-.nwbk .st{position:absolute;border-collapse:collapse;font:600 20px Inter,Arial,sans-serif}.nwbk .st th{font-size:16px;color:#555;text-align:right;padding:8px 14px;border-bottom:2.5px solid #111}.nwbk .st td{padding:9px 14px;text-align:right;border-bottom:1px solid #ddd}.nwbk .st td:nth-child(2),.nwbk .st th:nth-child(2){text-align:left;font-weight:800}.nwbk .st td:first-child{color:#e2620f;font-weight:800;text-align:left}
-.nwbk .rule{position:absolute;font:600 16px Inter,Arial,sans-serif;color:#555}`;
+.nwbk .bb{height:66px;border-left:3px solid #111;border-right:3px solid #111;display:grid;place-content:center;text-align:center;font:600 17px/1.25 Inter,Arial,sans-serif;padding:0 6px}
+.nwbk .bb .ct{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:256px}.nwbk .bb b{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:256px}.nwbk .bb .lp{font-weight:800;font-size:15px;color:#c2410c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:256px}.nwbk .bb.live{outline:5px solid #f2661c}
+.nwbk .hd{position:absolute;font-weight:800;font-size:26px;color:#e2620f;text-transform:uppercase;letter-spacing:.03em}
+.nwbk .pl{position:absolute;width:210px;text-align:center;font-weight:800;font-size:22px;line-height:1.05}
+.nwbk .pl b{display:block;border-bottom:3px solid #111;min-height:26px;padding-bottom:2px}.nwbk .pl span{display:block;font-size:18px;padding-top:3px}
+.nwbk .gbox{position:absolute;border:3px solid #111;background:#f6f6f6}.nwbk .gbox span{position:absolute;left:16px;top:50%;transform:translate(-50%,-50%) rotate(-90deg);font-weight:800;font-size:20px;color:#e2620f;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em}
+.nwbk .tt{position:absolute;left:0;right:0;top:0;height:60px;background:#111;color:#fff;display:flex;align-items:center;gap:18px;padding:0 20px;font:600 19px Inter,Arial,sans-serif;white-space:nowrap;overflow:hidden}
+.nwbk .tt b{font:800 32px Archivo,Inter,Arial,sans-serif;color:#f2661c}.nwbk .tt span{flex:1;white-space:normal;line-height:1.15;overflow:hidden;max-height:46px}
+.nwbk .tt em{font-style:normal;display:flex;gap:8px}.nwbk .tt em span{flex:none;color:#111;font:800 17px Inter,Arial,sans-serif;padding:6px 14px;border-radius:6px}
+.nwbk .st{position:absolute;border-collapse:collapse;font:600 24px Inter,Arial,sans-serif}.nwbk .st th{font-size:18px;color:#555;text-align:right;padding:10px 16px;border-bottom:3px solid #111}.nwbk .st td{padding:11px 16px;text-align:right;border-bottom:1px solid #ddd}.nwbk .st td:nth-child(2),.nwbk .st th:nth-child(2){text-align:left;font-weight:800}.nwbk .st td:first-child{color:#e2620f;font-weight:800;text-align:left}
+.nwbk .rule{position:absolute;font:600 19px Inter,Arial,sans-serif;color:#555}`;
   // Build draw() options from an /api/live answer.
   function fromLive(L, y, l, test, name) {
     const b = (L.brackets || []).find(x => x.y === y && x.l === l && !!x.test === !!test); if (!b) return null;
