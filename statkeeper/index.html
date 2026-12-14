@@ -472,27 +472,27 @@ function gameFacts(){
   leadChanges:lc,ties,longestRun:['A','B'].filter(t=>best[t].p>=6).map(t=>({team:N(t),run:best[t].p+'-0',period:perName(best[t].per)})),
   teams:[tt('A'),tt('B')],players:P.slice(0,8)}}
 function templateRecap(F){
- if(!F.winner)return '';const n=F.margin,ot=F.overtime;
- const v=ot?'outlasted':n<=3?'edged':n>=20?'rolled past':n>=12?'pulled away from':'beat';
- const out=[`${F.winner} ${v} ${F.loser} ${F.final[F.winner]}–${F.final[F.loser]}${ot?' in '+(ot>1?ot+' overtimes':'overtime'):''}.`];
- const wr=F.longestRun.find(r=>r.team===F.winner),lr=F.longestRun.find(r=>r.team===F.loser);
- if(F.comeback)out.push(`${F.winner} came back from ${F.comeback.deficit} down${wr?`, sparked by a ${wr.run} run in the ${wr.period}`:''}.`);
- else if(wr&&+wr.run.split('-')[0]>=8)out.push(`A ${wr.run} run in the ${wr.period} ${n>=10?'broke it open':'made the difference'}.`);
- else if(F.leadChanges>=5)out.push(`The lead changed hands ${F.leadChanges} times.`);
- else if(lr&&+lr.run.split('-')[0]>=8)out.push(`${F.loser} made it interesting with a ${lr.run} run in the ${lr.period}.`);
+ if(!F.winner)return '';const n=F.margin,ot=F.overtime,W=F.winner,L=F.loser,sc=`${F.final[W]}–${F.final[L]}`;
+ const v=ot?RND(['outlasted','survived','held off']):n<=3?RND(['edged','squeaked past','held off','got past']):n>=20?RND(['rolled past','cruised past','ran away from','dominated']):n>=12?RND(['pulled away from','took control against','handled']):RND(['beat','topped','took down','knocked off']);
+ const out=[`${W} ${v} ${L} ${sc}${ot?' in '+(ot>1?ot+' overtimes':'overtime'):''}.`];
+ const wr=F.longestRun.find(r=>r.team===W),lr=F.longestRun.find(r=>r.team===L),rn=r=>+r.run.split('-')[0];
+ if(F.comeback)out.push(RND([`${W} came back from ${F.comeback.deficit} down`,`${W} erased a ${F.comeback.deficit}-point deficit`,`Down ${F.comeback.deficit}, ${W} rallied`])+(wr?RND([`, sparked by a ${wr.run} run in the ${wr.period}`,` behind a ${wr.run} run in the ${wr.period}`]):'')+'.');
+ else if(wr&&rn(wr)>=8)out.push(RND([`A ${wr.run} run in the ${wr.period} ${n>=10?'broke it open':'made the difference'}.`,`${W} took over with a ${wr.run} run in the ${wr.period}.`,`The turning point: a ${wr.run} ${W} run in the ${wr.period}.`]));
+ else if(F.leadChanges>=5)out.push(RND([`The lead changed hands ${F.leadChanges} times.`,`A back-and-forth game saw ${F.leadChanges} lead changes.`]));
+ else if(lr&&rn(lr)>=8)out.push(RND([`${L} made it interesting with a ${lr.run} run in the ${lr.period}.`,`${L} pushed back with a ${lr.run} run in the ${lr.period}.`]));
  const used=new Set(),P=F.players;const top=P[0];
- if(top&&top.pts){out.push(`${top.name} led all scorers with ${top.pts} points${top.threes>=3?`, including ${top.threes} threes`:''}${top.double?` and a ${top.double} (${top.reb} rebounds${top.ast>=10?', '+top.ast+' assists':''})`:''}.`);used.add(top.name)}
- const glass=P.filter(p=>!used.has(p.name)&&p.reb>=10).sort((x,y)=>y.reb-x.reb)[0];if(glass){out.push(`${glass.name} was a monster on the glass with ${glass.reb} rebounds${glass.pts>=10?' and '+glass.pts+' points':''}.`);used.add(glass.name)}
- const dish=P.filter(p=>!used.has(p.name)&&p.ast>=6).sort((x,y)=>y.ast-x.ast)[0];if(dish&&out.length<5){out.push(`${dish.name} ran the offense with ${dish.ast} assists.`);used.add(dish.name)}
- const def=P.filter(p=>!used.has(p.name)&&(p.stl>=4||p.blk>=4))[0];if(def&&out.length<5){out.push(`${def.name} wrecked things on defense with ${def.stl>=4?def.stl+' steals':def.blk+' blocks'}.`);used.add(def.name)}
- const lt=P.find(p=>p.team===F.loser&&!used.has(p.name));if(lt&&lt.pts>=10&&out.length<5)out.push(`${lt.name} had ${lt.pts} for ${F.loser}.`);
+ if(top&&top.pts){out.push(RND([`${top.name} led all scorers with ${top.pts} points`,`${top.name} poured in ${top.pts} points`,`${top.name} paced everyone with ${top.pts} points`,`${top.name} lit it up for ${top.pts} points`])+`${top.threes>=3?`, including ${top.threes} threes`:''}${top.double?` and a ${top.double} (${top.reb} rebounds${top.ast>=10?', '+top.ast+' assists':''})`:''}.`);used.add(top.name)}
+ const glass=P.filter(p=>!used.has(p.name)&&p.reb>=10).sort((x,y)=>y.reb-x.reb)[0];if(glass){out.push(RND([`${glass.name} owned the glass with ${glass.reb} rebounds`,`${glass.name} cleaned up the boards with ${glass.reb} rebounds`,`${glass.name} was a force inside with ${glass.reb} rebounds`,`${glass.name} grabbed ${glass.reb} rebounds`])+`${glass.pts>=10?' and '+glass.pts+' points':''}.`);used.add(glass.name)}
+ const dish=P.filter(p=>!used.has(p.name)&&p.ast>=6).sort((x,y)=>y.ast-x.ast)[0];if(dish&&out.length<5){out.push(RND([`${dish.name} ran the offense with ${dish.ast} assists.`,`${dish.name} kept everyone involved with ${dish.ast} assists.`,`${dish.name} dished out ${dish.ast} assists.`]));used.add(dish.name)}
+ const def=P.filter(p=>!used.has(p.name)&&(p.stl>=4||p.blk>=4))[0];if(def&&out.length<5){const d=def.stl>=4?def.stl+' steals':def.blk+' blocks';out.push(RND([`${def.name} locked in on defense with ${d}.`,`${def.name} made life hard on defense with ${d}.`,`${def.name} added ${d}.`]));used.add(def.name)}
+ const lt=P.find(p=>p.team===L&&!used.has(p.name));if(lt&&lt.pts>=10&&out.length<5)out.push(RND([`${lt.name} had ${lt.pts} for ${L}.`,`${lt.name} led ${L} with ${lt.pts}.`,`${lt.name} scored ${lt.pts} in the loss.`]));
  return out.join(' ')}
 function fbText(recap){
  const E=events(),ta=tname(G.tm[0][0]),tb=tname(G.tm[1][0]),sa=score('A',E),sb=score('B',E);
  const [w,l,ws,ls,wt,lt]=sa>=sb?[ta,tb,sa,sb,'A','B']:[tb,ta,sb,sa,'B','A'];
  const ot=isOT(half())?(+half().slice(2)>1?' ('+half().slice(2)+'OT)':' (OT)'):'';
  const head=G.y==='TEST'?'Test game':isLg(G.y)?lgName(G.y):`${G.y} NWADB ${G.l==='Women'?'Women’s':'Men’s'} Tournament`;
- return [`🏀 FINAL${ot} · ${head}${G.g?', Game '+G.g:''}${G.lbl?' · '+G.lbl:''}`,`${w} ${ws}, ${l} ${ls}`,...(recap?['',recap]:[]),'',`${w}: ${leaders(wt,E)}`,`${l}: ${leaders(lt,E)}`,'',isLg(G.y)?'':'Full box score and stats: nwadb.org/#results'].join('\n').trim()}
+ return [`🏀 FINAL${ot} · ${head}${G.g?', Game '+G.g:''}${G.lbl&&G.y!=='TEST'?' · '+G.lbl:''}`,`${w} ${ws}, ${l} ${ls}`,...(recap?['',recap]:[]),'',`${w}: ${leaders(wt,E)}`,`${l}: ${leaders(lt,E)}`,'',isLg(G.y)?'':'Full box score and stats: nwadb.org/#results'].join('\n').trim()}
 function boxPng(){
  const E=events(),W=1200,rowH=34,pad=36,cols=[['PTS',L=>L.pts],['REB',L=>L.reb],['AST',L=>L.as],['STL',L=>L.st],['BLK',L=>L.bl],['FG',L=>(L.m2+L.m3)+'-'+(L.m2+L.x2+L.m3+L.x3)],['3PT',L=>L.m3+'-'+(L.m3+L.x3)],['FT',L=>L.mf+'-'+(L.mf+L.xf)],['PF',L=>L.pf]];
  const T=['A','B'].map(t=>({t,n:tname(G.tm[t==='A'?0:1][0]),s:score(t,E),rows:sortPl(t).map(p=>[p,line(t,p,E)]).filter(([,L])=>Object.keys(L).some(k=>L[k]))}));
