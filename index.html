@@ -621,7 +621,7 @@ function hx(n){const x=HX[n];if(!x)return Object.keys(HX).length?'<p class="mute
  if(x.c)p.push(`<button class="recall" onclick="goPlayer(${esc(JSON.stringify(n))})">Full year-by-year stats ›</button>`);
  return `<details class="hxd"><summary>Career stats &amp; honors</summary>${p.join('')}</details>`}
 document.addEventListener('click',e=>{const b=e.target.closest('.pn');if(b){e.preventDefault();e.stopPropagation();const d=$('#recDlg');if(d&&d.open)d.close();goPlayer(b.dataset.pn)}},true);
-function goPlayer(n){location.hash='#stats-lookup';plLoad().then(P=>{const lg=s=>s.toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();const k=lg(n);let i=P.findIndex(o=>lg(o.n)===k);const f=$('#pFind');if(i>=0){f.value=P[i].n;$('#pList').innerHTML='';plShow(i)}else{const L=n.split(' ');f.value=(L[0]+' '+L[L.length-1]).replace(/"/g,'');plSearch()}setTimeout(()=>$('#stats-lookup').scrollIntoView({behavior:'smooth'}),250)})}
+function goPlayer(n){location.hash='#stats-lookup';plLoad().then(P=>{const lg=s=>s.toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();const k=lg(n);const mm=P.map((o,j)=>lg(o.n)===k?j:-1).filter(j=>j>=0);let i=mm.length===1?mm[0]:-1;const f=$('#pFind');if(mm.length>1){f.value=P[mm[0]].n;plSearch()}else if(i>=0){f.value=P[i].n;$('#pList').innerHTML='';plShow(i)}else{const L=n.split(' ');f.value=(L[0]+' '+L[L.length-1]).replace(/"/g,'');plSearch()}setTimeout(()=>$('#stats-lookup').scrollIntoView({behavior:'smooth'}),250)})}
 
 function hof(){
  const c=segVal($('#hCat'),'c'),q=$('#hFind').value.trim().toLowerCase();
