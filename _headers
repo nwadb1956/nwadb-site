@@ -1,0 +1,6 @@
+/bracket.js
+  Cache-Control: no-cache
+/statkeeper/*
+  Cache-Control: no-cache
+/bracket/*
+  Cache-Control: no-cache
