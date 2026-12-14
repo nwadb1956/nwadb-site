@@ -1,0 +1,206 @@
+// NWADB live stats API (Cloudflare Pages Functions + D1, binding name: DB)
+// Reads are public. Writes need header x-pin matching the STAT_PIN environment variable.
+
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS teams (id INTEGER PRIMARY KEY, name TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS players (id INTEGER PRIMARY KEY, name TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS rosters (year TEXT, league TEXT, team_id INTEGER, team_name TEXT, players TEXT, nums TEXT, coach TEXT, PRIMARY KEY (year, league, team_id))`,
+  `CREATE TABLE IF NOT EXISTS games (id INTEGER PRIMARY KEY AUTOINCREMENT, year TEXT, league TEXT, gno TEXT, label TEXT, date TEXT, team_a INTEGER, team_b INTEGER, status TEXT DEFAULT 'scheduled', test INTEGER DEFAULT 0, off_a INTEGER, off_b INTEGER, updated INTEGER, period TEXT DEFAULT '1', tos INTEGER DEFAULT 4, half_a INTEGER, half_b INTEGER, time TEXT)`,
+  `CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, game_id INTEGER, team TEXT, pid INTEGER, stat TEXT, half TEXT, ts INTEGER, cid TEXT UNIQUE, del INTEGER DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS ev_game ON events (game_id)`
+];
+const NEW_ID_BASE = 900000;
+const STATS = ['m2', 'x2', 'm3', 'x3', 'mf', 'xf', 'or', 'dr', 'as', 'st', 'bl', 'to', 'pf', 'tf', 'tm', 'bt'];
+const TEAM_STATS = ['tm', 'bt']; // timeout, bench/coach technical (pid 0)
+let ready = false;
+
+const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+const err = (m, s = 400) => json({ error: m }, s);
+
+async function init(db) {
+  if (ready) return;
+  await db.batch(SCHEMA.map(q => db.prepare(q)));
+  ready = true;
+}
+
+async function nextId(db, table) {
+  const r = await db.prepare(`SELECT MAX(id) AS m FROM ${table}`).first();
+  return Math.max(NEW_ID_BASE, (r && r.m) || 0) + 1;
+}
+
+function boxFrom(events, g) {
+  const L = {};
+  const team = { A: { tm: 0, bt: 0 }, B: { tm: 0, bt: 0 } };
+  for (const e of events) {
+    if (TEAM_STATS.includes(e.stat)) { team[e.team][e.stat]++; continue; }
+    const tid = e.team === 'A' ? g.team_a : g.team_b;
+    const o = L[e.pid] || (L[e.pid] = { tid, ...Object.fromEntries(STATS.map(s => [s, 0])) });
+    if (o[e.stat] != null) o[e.stat]++;
+  }
+  const box = [], ext = {};
+  for (const [pid, o] of Object.entries(L)) {
+    const pts = o.m2 * 2 + o.m3 * 3 + o.mf;
+    box.push([+pid, o.tid, pts, o.or + o.dr, o.as, o.st, o.bl, o.m3, o.mf, o.mf + o.xf, 0]);
+    ext[pid] = { or: o.or, dr: o.dr, to: o.to, pf: o.pf, tf: o.tf, fgm: o.m2 + o.m3, fga: o.m2 + o.x2 + o.m3 + o.x3, tpa: o.m3 + o.x3 };
+  }
+  const score = t => box.filter(r => r[1] === t).reduce((s, r) => s + r[2], 0);
+  return { box, ext, team, sa: score(g.team_a), sb: score(g.team_b) };
+}
+
+async function gameOut(db, g, withEvents) {
+  const ev = (await db.prepare('SELECT id, team, pid, stat, half, ts, cid FROM events WHERE game_id = ? AND del = 0 ORDER BY id').bind(g.id).all()).results;
+  const b = boxFrom(ev, g);
+  const o = { id: g.id, y: g.year, l: g.league, g: g.gno, lbl: g.label, d: g.date, status: g.status, test: !!g.test,
+    tm: [[g.team_a, b.sa], [g.team_b, b.sb]], box: b.box, ext: b.ext, team: b.team, off: [g.off_a, g.off_b], half: [g.half_a, g.half_b], period: g.period || '1', tos: g.tos ?? 4, time: g.time, updated: g.updated };
+  if (withEvents) o.events = ev;
+  return o;
+}
+
+async function rosterFor(db, year, league, tid) {
+  const r = await db.prepare('SELECT * FROM rosters WHERE year = ? AND league = ? AND team_id = ?').bind(year, league, tid).first();
+  return r ? { t: r.team_id, name: r.team_name, pl: JSON.parse(r.players || '[]'), nums: JSON.parse(r.nums || '{}'), c: r.coach ? [r.coach] : [] } : null;
+}
+
+export async function onRequest(ctx) {
+  const { request, env, params } = ctx;
+  if (!env.DB) return err('The stats database is not connected yet.', 503);
+  const db = env.DB;
+  await init(db);
+  const path = (params.path || []).join('/');
+  const url = new URL(request.url);
+  const m = request.method;
+  const write = m !== 'GET';
+  if (write) {
+    if (!env.STAT_PIN) return err('No stat-keeper PIN has been set up yet.', 503);
+    if (request.headers.get('x-pin') !== String(env.STAT_PIN)) return err('Wrong PIN.', 401);
+  }
+  const body = write ? await request.json().catch(() => ({})) : {};
+  const now = Date.now();
+  try {
+    // ---------- reads ----------
+    if (m === 'GET' && path === 'live') {
+      const test = url.searchParams.get('test') === '1';
+      const year = url.searchParams.get('year');
+      let q = 'SELECT * FROM games WHERE test = ?';const a = [test ? 1 : 0];
+      if (year) { q += ' AND year = ?'; a.push(year); }
+      const games = (await db.prepare(q + ' ORDER BY date, id').bind(...a).all()).results;
+      const out = [];
+      for (const g of games) out.push(await gameOut(db, g, false));
+      const teams = Object.fromEntries((await db.prepare('SELECT id, name FROM teams').all()).results.map(r => [r.id, r.name]));
+      const players = Object.fromEntries((await db.prepare('SELECT id, name FROM players').all()).results.map(r => [r.id, r.name]));
+      let rq = 'SELECT * FROM rosters';const ra = [];
+      if (year) { rq += ' WHERE year = ?'; ra.push(year); }
+      const rosters = (await db.prepare(rq).bind(...ra).all()).results.map(r => ({ y: r.year, l: r.league, t: r.team_id, name: r.team_name, pl: JSON.parse(r.players || '[]'), nums: JSON.parse(r.nums || '{}'), c: r.coach ? [r.coach] : [] }));
+      return json({ games: out, teams, players, rosters });
+    }
+    let mm;
+    if (m === 'GET' && (mm = path.match(/^game\/(\d+)$/))) {
+      const g = await db.prepare('SELECT * FROM games WHERE id = ?').bind(+mm[1]).first();
+      if (!g) return err('Game not found.', 404);
+      const o = await gameOut(db, g, true);
+      o.rosters = { A: await rosterFor(db, g.year, g.league, g.team_a), B: await rosterFor(db, g.year, g.league, g.team_b) };
+      return json(o);
+    }
+    // ---------- writes ----------
+    if (m === 'POST' && path === 'check') return json({ ok: true });
+    if (m === 'POST' && path === 'roster') {
+      // body: {year, league, team_id?, team_name, coach, players:[[pid|null, name, num?]]}
+      const { year, league, team_name, coach } = body;
+      if (!year || !league || !team_name || !Array.isArray(body.players)) return err('Missing roster details.');
+      let tid = body.team_id;
+      const stmts = [];
+      if (!tid) { tid = await nextId(db, 'teams'); }
+      stmts.push(db.prepare('INSERT OR REPLACE INTO teams (id, name) VALUES (?, ?)').bind(tid, team_name));
+      let pidNext = await nextId(db, 'players');
+      const pl = [], nums = {};
+      for (const [pid0, name, num] of body.players) {
+        if (!name) continue;
+        let pid = pid0;
+        if (!pid) { pid = pidNext++; }
+        stmts.push(db.prepare('INSERT OR REPLACE INTO players (id, name) VALUES (?, ?)').bind(pid, String(name).trim()));
+        pl.push(pid);
+        if (num !== undefined && num !== null && num !== '') nums[pid] = String(num);
+      }
+      stmts.push(db.prepare('INSERT OR REPLACE INTO rosters (year, league, team_id, team_name, players, nums, coach) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .bind(String(year), league, tid, team_name, JSON.stringify(pl), JSON.stringify(nums), coach || null));
+      await db.batch(stmts);
+      return json({ ok: true, team_id: tid, players: pl });
+    }
+    if (m === 'POST' && path === 'games') {
+      const { year, league, gno, label, date, time, team_a, team_b, test, tos } = body;
+      if (!year || !league || !team_a || !team_b) return err('Missing game details.');
+      const r = await db.prepare('INSERT INTO games (year, league, gno, label, date, time, team_a, team_b, status, test, tos, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(String(year), league, gno ? String(gno) : null, label || null, date || null, time || null, team_a, team_b, 'scheduled', test ? 1 : 0, Number.isFinite(+tos) && tos !== '' ? +tos : 4, now).run();
+      return json({ ok: true, id: r.meta.last_row_id });
+    }
+    if (m === 'POST' && path === 'schedule') {
+      // body: {year, test, games:[{league, gno, label, date, time, team_a, team_b, tos}]}
+      const L = (body.games || []).filter(x => x && x.league && x.team_a && x.team_b);
+      if (!L.length) return err('No games to add.');
+      await db.batch(L.map(x => db.prepare('INSERT INTO games (year, league, gno, label, date, time, team_a, team_b, status, test, tos, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(String(body.year), x.league, x.gno ? String(x.gno) : null, x.label || null, x.date || null, x.time || null, +x.team_a, +x.team_b, 'scheduled', body.test ? 1 : 0, x.tos != null && x.tos !== '' ? +x.tos : 4, now)));
+      return json({ ok: true, added: L.length });
+    }
+    if ((mm = path.match(/^game\/(\d+)\/(events|undo|nums|final|reopen|delete|period|settings)$/))) {
+      const id = +mm[1], act = mm[2];
+      const g = await db.prepare('SELECT * FROM games WHERE id = ?').bind(id).first();
+      if (!g) return err('Game not found.', 404);
+      if (act === 'events') {
+        if (g.status === 'final') return err('This game has already been submitted. Reopen it to make changes.', 409);
+        const evs = (body.events || []).filter(e => e && e.cid && STATS.includes(e.stat) && (e.team === 'A' || e.team === 'B') && (TEAM_STATS.includes(e.stat) || +e.pid > 0));
+        if (evs.length) await db.batch(evs.map(e => db.prepare('INSERT OR IGNORE INTO events (game_id, team, pid, stat, half, ts, cid) VALUES (?, ?, ?, ?, ?, ?, ?)')
+          .bind(id, e.team, +e.pid, e.stat, String(e.half || '1'), +e.ts || now, String(e.cid))));
+        await db.prepare("UPDATE games SET status = CASE WHEN status = 'scheduled' THEN 'live' ELSE status END, updated = ? WHERE id = ?").bind(now, id).run();
+        return json({ ok: true, saved: evs.map(e => e.cid) });
+      }
+      if (act === 'undo') {
+        if (g.status === 'final') return err('This game has already been submitted. Reopen it to make changes.', 409);
+        await db.prepare('UPDATE events SET del = 1 WHERE game_id = ? AND cid = ?').bind(id, String(body.cid)).run();
+        await db.prepare('UPDATE games SET updated = ? WHERE id = ?').bind(now, id).run();
+        return json({ ok: true });
+      }
+      if (act === 'nums') {
+        const tid = body.team === 'A' ? g.team_a : g.team_b;
+        const r = await db.prepare('SELECT nums FROM rosters WHERE year = ? AND league = ? AND team_id = ?').bind(g.year, g.league, tid).first();
+        if (!r) return err('Roster not found.', 404);
+        const nums = JSON.parse(r.nums || '{}');
+        const v = String(body.num || '').replace(/\D/g, '').slice(0, 2);
+        if (v) nums[body.pid] = v; else delete nums[body.pid];
+        await db.prepare('UPDATE rosters SET nums = ? WHERE year = ? AND league = ? AND team_id = ?').bind(JSON.stringify(nums), g.year, g.league, tid).run();
+        await db.prepare('UPDATE games SET updated = ? WHERE id = ?').bind(now, id).run();
+        return json({ ok: true });
+      }
+      if (act === 'final') {
+        const o = await gameOut(db, g, false);
+        const offA = parseInt(body.off_a, 10), offB = parseInt(body.off_b, 10);
+        if (isNaN(offA) || isNaN(offB)) return err('Enter both official final scores.');
+        if (o.tm[0][1] !== offA || o.tm[1][1] !== offB) return err(`Player points add up to ${o.tm[0][1]}–${o.tm[1][1]}, but the official score is ${offA}–${offB}. Fix the play log first.`, 409);
+        await db.prepare("UPDATE games SET status = 'final', off_a = ?, off_b = ?, updated = ? WHERE id = ?").bind(offA, offB, now, id).run();
+        return json({ ok: true });
+      }
+      if (act === 'period') {
+        // body: {period:'2'|'OT'|..., half_a?, half_b?}  (half_* = scoreboard score at halftime)
+        const p = String(body.period || '1');
+        if (body.half_a != null && body.half_b != null) await db.prepare('UPDATE games SET half_a = ?, half_b = ? WHERE id = ?').bind(+body.half_a, +body.half_b, id).run();
+        await db.prepare('UPDATE games SET period = ?, updated = ? WHERE id = ?').bind(p, now, id).run();
+        return json({ ok: true });
+      }
+      if (act === 'settings') {
+        if (body.tos != null) await db.prepare('UPDATE games SET tos = ?, updated = ? WHERE id = ?').bind(Math.max(0, +body.tos || 0), now, id).run();
+        return json({ ok: true });
+      }
+      if (act === 'reopen') {
+        await db.prepare("UPDATE games SET status = 'live', updated = ? WHERE id = ?").bind(now, id).run();
+        return json({ ok: true });
+      }
+      if (act === 'delete') {
+        if (!g.test && g.status === 'final') return err('Submitted games can’t be deleted. Reopen it first.', 409);
+        await db.batch([db.prepare('DELETE FROM events WHERE game_id = ?').bind(id), db.prepare('DELETE FROM games WHERE id = ?').bind(id)]);
+        return json({ ok: true });
+      }
+    }
+    return err('Not found.', 404);
+  } catch (e) {
+    return err('Server error: ' + (e && e.message || e), 500);
+  }
+}

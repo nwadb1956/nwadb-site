@@ -295,6 +295,7 @@ header nav a.reg{background:var(--or);color:#fff;margin-left:6px}
 .lead div{padding:14px 0;border-top:4px solid var(--strong)}
 .lead b{display:block;font:800 38px Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--or2);line-height:1}
 th button{all:unset;cursor:pointer}th button:focus-visible{outline:2px solid var(--or)}th.sorted{color:var(--ink)}
+table.stand{margin-bottom:18px}
 .ostand{margin:0 0 18px;padding-left:0;list-style:none}.ostand li{padding:6px 0;border-bottom:1px solid var(--line,#ddd)}.ostand b{display:inline-block;min-width:110px}.ogame{display:grid;grid-template-columns:120px 1fr;gap:12px;padding:10px 4px;align-items:center}
 </style>
 <section class="view" id="v-stats">
@@ -543,12 +544,36 @@ $('#homeDates').innerHTML=deadlines.map(([t,d])=>`<div class="${d<today?'past':(
 if(nxt){const days=Math.round((nxt[1]-today)/864e5);$('#nextDeadline').innerHTML=`<b>${days}</b><span>${days===1?'day':'days'} until ${nxt[0].toLowerCase()}, ${fmt(nxt[1])}</span>`}
 
 let D=null,C=null;
+setInterval(()=>{if(!D||!D.games.some(g=>g.live&&g.st==='live'))return;fetch('/api/live',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(lv=>{if(!lv)return;mergeLive(lv);PL=null;if(location.hash.startsWith('#results'))results()}).catch(()=>{})},20000);
 const tn=id=>D.teams[id]||'Unknown team',pn=id=>D.players[id]||'Unknown player';
 
 function seg(el,cb){el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));cb()})}
 const segVal=(el,k)=>el.querySelector('button.on').dataset[k];
 
 /* RESULTS */
+
+/* LIVE (stat keeper) */
+let LIVEX={},LIVEKEYS=[],DREADYres;const DREADY=new Promise(r=>DREADYres=r);
+function mergeLive(L){
+ if(!L||!L.games)return;
+ D.games=D.games.filter(g=>!g.live);LIVEKEYS.forEach(k=>delete D.rank[k]);LIVEKEYS=[];D.rosters=D.rosters.filter(r=>!r.live);
+ Object.entries(L.teams||{}).forEach(([k,v])=>{if(!D.teams[k])D.teams[k]=v});
+ Object.entries(L.players||{}).forEach(([k,v])=>{if(!D.players[k])D.players[k]=v});
+ (L.rosters||[]).forEach(r=>{if(!D.rosters.some(q=>q.y===r.y&&q.l===r.l&&q.t===r.t))D.rosters.push({y:r.y,l:r.l,t:r.t,name:r.name,pl:r.pl,c:r.c,live:1})});
+ LIVEX={};const agg={};
+ L.games.forEach(g=>{
+  const sched=g.status==='scheduled';
+  D.games.push({live:1,id:'L'+g.id,y:g.y,l:g.l,d:g.d||'',g:g.g,lbl:[g.lbl,g.status==='live'?'LIVE':'',sched&&g.time?new Date('2000-01-01T'+g.time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):''].filter(Boolean).join(' · '),tm:g.tm.map(([t,sc])=>[t,sched?null:sc]),box:g.box,st:g.status});
+  if(g.status!=='final')return;
+  const k=g.y+'-'+g.l;g.box.forEach(r=>{const A=(agg[k]=agg[k]||{});const o=A[r[0]]||(A[r[0]]=[r[0],r[1],0,0,0,0,0,0,0,0,0,0,0]);o[1]=r[1];o[2]++;for(let i=2;i<10;i++)o[i+1]+=r[i];const x=(g.ext||{})[r[0]]||{};o[11]+=x.or||0;o[12]+=x.dr||0})});
+ Object.entries(agg).forEach(([k,A])=>{if(D.rank[k]&&!LIVEKEYS.includes(k))return;D.rank[k]=Object.values(A).map(o=>o.slice(0,11));LIVEKEYS.push(k);LIVEX[k]=A});
+ D.games.sort((a,b)=>(a.y===b.y?0:a.y<b.y?-1:1)||(a.d||'').localeCompare(b.d||'')||((+a.g||0)-(+b.g||0)));
+}
+function standings(g){
+ const T={};g.filter(x=>!x.st||x.st==='final').forEach(x=>{const[a,b]=x.tm;if(!a||!b||a[1]==null||b[1]==null)return;[[a,b],[b,a]].forEach(([m,o])=>{const t=T[m[0]]||(T[m[0]]={t:m[0],w:0,l:0,pf:0,pa:0});t.pf+=m[1];t.pa+=o[1];if(m[1]>o[1])t.w++;else if(m[1]<o[1])t.l++})});
+ const R=Object.values(T).sort((a,b)=>(b.w-a.w)||(a.l-b.l)||((b.pf-b.pa)-(a.pf-a.pa)));if(!R.length)return '';
+ return `<h3 class="rhead">Standings</h3><div class="scroll"><table class="stand"><thead><tr><th>Team</th><th class="n">W</th><th class="n">L</th><th class="n">PF</th><th class="n">PA</th><th class="n">+/−</th></tr></thead><tbody>${R.map(t=>`<tr><td>${esc(tn(t.t))}</td><td class="n">${t.w}</td><td class="n">${t.l}</td><td class="n">${t.pf}</td><td class="n">${t.pa}</td><td class="n">${t.pf-t.pa>0?'+':''}${t.pf-t.pa}</td></tr>`).join('')}</tbody></table></div>`;
+}
 function results(){
  const y=$('#rYear').value,l=segVal($('#rLeague'),'l');
  if(OLDRES[y]){const o=OLDRES[y][l]||{};$('#rBr').innerHTML='';
@@ -560,10 +585,11 @@ function results(){
  {const l=segVal($('#rLeague'),'l'),b=DOCS.brackets.filter(r=>r[0]===y&&(r[1]===l||r[1]==='Both'));$('#rBr').innerHTML=b.map(r=>`<a href="${esc(FP(r[2]))}" target="_blank" rel="noopener">View ${y} ${r[1]==='Both'?'':l.toLowerCase()+'’s '}bracket ${r[2].match(/pdf$/)?'(PDF)':'(image)'} ›</a>`).join('')}
  $('#rNote').innerHTML=y==='2020'?'<p class="note">The 2020 tournament started March 13, 2020. No final scores were recorded.</p>':'';
  if(!g.length){$('#rList').innerHTML=`<div class="empty">No ${l.toLowerCase()}'s games on record for ${esc(y)}.</div>`;return}
- $('#rList').innerHTML=g.map((x,i)=>{
+ const STD=standings(g);
+ $('#rList').innerHTML=STD+g.map((x,i)=>{
   const [a,b]=x.tm;const sa=a?.[1],sb=b?.[1];const wa=sa!=null&&sb!=null&&sa>sb,wb=sa!=null&&sb!=null&&sb>sa;
-  const d=new Date(x.d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+(x.g?`<br>Game ${x.g}`:'');
-  const fin=/Semifinal|Championship|bracket final/.test(x.lbl||'');const prev=g[i-1];const dayHd=!fin&&(!prev||prev.d!==x.d)?`<h3 class="rhead day">${new Date(x.d+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}</h3>`:'';const hd=dayHd+(fin&&!g.slice(0,i).some(z=>/Semifinal|Championship|bracket final/.test(z.lbl||''))?`<h3 class="rhead">${g.some(z=>/Semifinal/.test(z.lbl||''))?'Semifinals &amp; Championship':'Championship'}</h3>`:'');
+  const d=(x.d?new Date(x.d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):'')+(x.g?`<br>Game ${x.g}`:'');
+  const fin=/Semifinal|Championship|bracket final/.test(x.lbl||'');const prev=g[i-1];const dayHd=!fin&&(!prev||prev.d!==x.d)&&x.d?`<h3 class="rhead day">${new Date(x.d+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}</h3>`:'';const hd=dayHd+(fin&&!g.slice(0,i).some(z=>/Semifinal|Championship|bracket final/.test(z.lbl||''))?`<h3 class="rhead">${g.some(z=>/Semifinal/.test(z.lbl||''))?'Semifinals &amp; Championship':'Championship'}</h3>`:'');
   const row=(t,s,w)=>t?`<span class="${w?'w':''}">${esc(tn(t[0]))}</span><span class="s ${w?'w':''}">${s??'–'}</span>`:'';
   return `${hd}<div class="game${fin?' fin':''}" data-i="${D.games.indexOf(x)}"><button aria-expanded="false"><span class="d">${d}</span><span class="tm">${x.lbl?`<span class="lbl">${esc(x.lbl)}</span>`:''}${row(a,sa,wa)}${row(b,sb,wb)}</span><span></span><span class="chev">›</span></button><div class="box"></div></div>`}).join('');
 }
@@ -669,9 +695,12 @@ pastRender();$('#ptFind').oninput=pastRender;$('#ptMore').onclick=()=>{ptAll=tru
 $('#pastList').addEventListener('click',e=>{const a=e.target.closest('a[data-y]');if(a&&D){$('#rYear').value=a.dataset.y;results()}});
 
 /* PLAYER LOOKUP */
-let PL=null;fetch('players.json').then(r=>r.json()).then(j=>{PL=PL||j;window.PLN=j.length.toLocaleString('en-US');const f=[...document.querySelectorAll('#homeFigs div')].find(d=>d.textContent.includes('Players in the archive'));if(f)f.querySelector('b').textContent=window.PLN});
+let PL=null;fetch('players.json').then(r=>r.json()).then(j=>{window.PLN=j.length.toLocaleString('en-US');const f=[...document.querySelectorAll('#homeFigs div')].find(d=>d.textContent.includes('Players in the archive'));if(f)f.querySelector('b').textContent=window.PLN});
 const PH=['Year','Team','GP','PTS','REB','OREB','DREB','AST','STL','BLK','3PM','FTM','FTA'];
-function plLoad(){if(PL)return Promise.resolve(PL);return fetch('players.json').then(r=>r.json()).then(j=>PL=j)}
+function plLoad(){if(PL)return Promise.resolve(PL);return Promise.all([fetch('players.json').then(r=>r.json()),DREADY]).then(([j])=>{PL=j;plMergeLive();return PL})}
+function plMergeLive(){const nk=s=>s.toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
+ Object.entries(LIVEX).forEach(([k,A])=>{const y=+k.slice(0,4),lg=k.endsWith('Women')?'W':'M';Object.values(A).forEach(o=>{const n=pn(o[0]);const row=[y,tn(o[1]),o[2],o[3],o[4],o[11],o[12],o[5],o[6],o[7],o[8],o[9],o[10]];
+  let p=PL.find(x=>x.l===lg&&nk(x.n)===nk(n));if(!p){p={n,l:lg,a:1,h:0,c:0,s:[]};PL.push(p)}p.a=1;p.s=p.s.filter(r=>r[0]!==y);p.s.push(row);p.s.sort((a,b)=>a[0]-b[0])})})}
 const tags=o=>(o.a?'<em class="tag act">Active</em>':'')+(o.h?'<em class="tag hof">HOF</em>':'');
 function plSearch(){const q=$('#pFind').value.trim().toLowerCase();if(q.length<2){$('#pList').innerHTML='';return}
  plLoad().then(L=>{const words=q.split(/\s+/);const m=L.filter(o=>words.every(w=>o.n.toLowerCase().includes(w))).slice(0,24);
@@ -728,8 +757,8 @@ function recs(){if(!REC)return;const l=segVal($('#recLeague'),'l'),sc=segVal($('
 seg($('#recLeague'),recs);seg($('#recScope'),recs);
 fetch('records.json').then(r=>r.json()).then(j=>{REC=j;recs()}).catch(()=>{});
 let OLD={};fetch('seasons.json').then(r=>r.json()).then(j=>{OLD=j;if($('#sYear').value<'2018')stats();if($('#tYear').value<'2018')rosters()}).catch(()=>{});
-Promise.all([fetch('data.json').then(r=>r.json()),fetch('content.json').then(r=>r.json())]).then(([d,c])=>{
- D=d;C=c;
+Promise.all([fetch('data.json').then(r=>r.json()),fetch('content.json').then(r=>r.json()),fetch('/api/live',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([d,c,lv])=>{
+ D=d;C=c;mergeLive(lv);DREADYres();
  const yrs=[...new Set(D.games.map(g=>g.y))].sort((a,b)=>b-a);
  $('#rYear').innerHTML=yrs.concat(Object.keys(OLDRES).sort((a,b)=>b-a)).map(y=>`<option>${y}</option>`).join('');
  const sy=[...new Set(Object.keys(D.rank).map(k=>k.slice(0,4)).concat(Array.from({length:2018-1956},(_,i)=>String(1956+i))))].sort((a,b)=>b-a);
