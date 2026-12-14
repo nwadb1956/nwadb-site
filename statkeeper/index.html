@@ -246,6 +246,7 @@ const isLg=y=>/^L\d+$/.test(String(y||''));
 const lgOf=y=>LEAGUES.find(l=>l.key===y);
 const lgName=y=>{const l=lgOf(y);return l?l.name+(l.season?' · '+l.season:''):'League'};
 const fmtName=f=>f==='q'?'four quarters':'two halves';
+let ast=null; // {t,p} after a made 2 or 3: ask who assisted
 let gid=null, sel=null, editNums=false, mode='both', tab='enter';
 const half=()=>(G&&G.period)||'1';
 const ORD=['1st','2nd','3rd','4th'];
@@ -416,6 +417,9 @@ function teamsV(E){
  $('#teams').innerHTML=show.map(t=>{const tl=tosLeft(t,E),tf=teamFouls(t,E),bon=bonus(tf);return `<div class="team ${t==='B'?'b':''}"><h2>${esc(tname(G.tm[t==='A'?0:1][0]))}<span>${score(t,E)} pts</span></h2><div class="tbar"><button data-tmo="${t}" ${locked()||tl<=0?'disabled':''}>Timeout · ${tl} left</button><button data-bt="${t}" ${locked()?'disabled':''}>Bench/coach tech${tb(t,E)?' · '+tb(t,E):''}</button><span class="tf">Team fouls this ${G.fmt==='q'?'quarter':'half'}: <b>${tf}</b>${bon?` · <b class="bon">Opponent shoots ${bon}</b>`:''}</span></div><div class="pl">${sortPl(t).map(p=>{const n=pname(p);const L=line(t,p,E);const isSel=sel&&sel.t===t&&+sel.p===+p;const n0=num(t,p);return `<button class="p ${isSel?'sel':''} ${L.pf>=5||L.tf>=2?'out':''}" data-t="${t}" data-p="${p}" aria-pressed="${isSel}">${editNums?`<input inputmode="numeric" maxlength="2" aria-label="Jersey number for ${esc(n)}" data-num="${p}" data-nt="${t}" value="${esc(n0)}">`:`<span class="n">${esc(n0||initials(n))}</span>`}<span class="nm">${esc(n)}</span><span class="ln">${L.pts} pts · ${L.reb} reb${L.pf?` · <span class="fl">${L.pf} PF${L.pf>=5?' (out)':''}</span>`:''}${L.tf?` · <span class="fl">${L.tf} T${L.tf>=2?' (ejected)':''}</span>`:''}</span></button>`}).join('')}</div></div>`}).join('');
 }
 function keysV(){
+ if(ast&&!locked()){const mates=sortPl(ast.t).filter(p=>+p!==+ast.p);
+  $('#keys').innerHTML=mates.map(p=>`<button data-ast="${p}">${esc((num(ast.t,p)?'#'+num(ast.t,p)+' ':'')+pname(p))}</button>`).join('')+'<button data-ast="0" class="m">No assist</button>';
+  $('#who').innerHTML=`<span><b>Assist?</b> ${esc(pname(ast.p))} scored · tap who passed, or No assist</span>`;return}
  const dis=!sel||locked();
  $('#keys').innerHTML=KEYS.map(([k,l,c])=>`<button data-k="${k}" class="${c}" ${dis?'disabled':''}>${l}</button>`).join('');
  $('#who').innerHTML=locked()?'Game submitted. Reopen it to make changes.':sel?`<span><b>${esc((num(sel.t,sel.p)?'#'+num(sel.t,sel.p)+' ':'')+pname(sel.p))}</b> · ${esc(tname(G.tm[sel.t==='A'?0:1][0]))}</span>`:'Tap a player, then tap a stat';
@@ -525,7 +529,7 @@ async function flush(){if(flushing||!queue.length||!gid)return;flushing=true;
   online=true;await pull()}catch(e){if(e.status===401){location.hash='';PIN='';LS.set('nwadb-pin','');route();return}if(e.status===409)toast(e.message);online=e.status?true:false}
  flushing=false;all()}
 let timer;
-async function openGame(id){gid=id;queue=LS.get(qKey(),[]);mine=LS.get(mineKey(),[]);sel=null;tab='enter';mode='both';
+async function openGame(id){gid=id;queue=LS.get(qKey(),[]);mine=LS.get(mineKey(),[]);sel=null;ast=null;tab='enter';mode='both';
  if(!STATIC)STATIC=await fetch('/data.json').then(r=>r.json());
  try{const g=await api('game/'+id);if(isLg(g.y)&&!lgOf(g.y))await loadLeagues();G=g;const l=await api('live?year='+g.y+(g.test?'&test=1':''));LIVE={teams:l.teams,players:l.players,rosters:l.rosters,games:l.games}}catch(e){toast(e.message);location.hash='';return}
  show('gameV');all();clearInterval(timer);timer=setInterval(()=>{flush();pull()},3000)}
@@ -539,16 +543,20 @@ document.addEventListener('click',e=>{
  const md=e.target.closest('#mode [data-v]');if(md){mode=md.dataset.v;sel=null;all();return}
  const tb=e.target.closest('[data-tab]');if(tb){tab=tb.dataset.tab;all();return}
 });
-$('#teams').addEventListener('click',e=>{if(e.target.closest('input'))return;const b=e.target.closest('.p');if(!b||locked())return;const t=b.dataset.t,p=+b.dataset.p;sel=(sel&&sel.t===t&&+sel.p===p)?null:{t,p};all()});
+$('#teams').addEventListener('click',e=>{if(e.target.closest('input'))return;const b=e.target.closest('.p');if(!b||locked())return;ast=null;const t=b.dataset.t,p=+b.dataset.p;sel=(sel&&sel.t===t&&+sel.p===p)?null:{t,p};all()});
 let numT;
 $('#teams').addEventListener('input',e=>{const i=e.target.closest('[data-num]');if(!i)return;const t=i.dataset.nt,p=i.dataset.num,v=i.value.replace(/\D/g,'').slice(0,2);const R=roster(t);R.nums=R.nums||{};if(v)R.nums[p]=v;else delete R.nums[p];clearTimeout(numT[p]);numT=numT||{};numT[p]=setTimeout(()=>api('game/'+gid+'/nums',{body:{team:t,pid:+p,num:v}}).catch(x=>toast(x.message)),600)});
 numT={};
-$('#keys').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||!sel||locked())return;const k=b.dataset.k;
- const ev={cid:dev+'-'+(++seq),team:sel.t,pid:sel.p,stat:k,half:half(),ts:Date.now()};LS.set('nwadb-seq',seq);
- queue.push(ev);mine.push(ev.cid);LS.set(qKey(),queue);LS.set(mineKey(),mine);
- const L=line(sel.t,sel.p,events());toast(`${pname(sel.p)}: ${LBL[k]}${PTS[k]?' (+'+PTS[k]+')':''}${k==='pf'?' · '+L.pf+' fouls':''}`);sel=null;all();flush()});
+function addEv(t,p,k){const ev={cid:dev+'-'+(++seq),team:t,pid:p,stat:k,half:half(),ts:Date.now()};LS.set('nwadb-seq',seq);
+ queue.push(ev);mine.push(ev.cid);LS.set(qKey(),queue);LS.set(mineKey(),mine)}
+$('#keys').addEventListener('click',e=>{
+ const a=e.target.closest('[data-ast]');if(a&&ast){const p=+a.dataset.ast;if(p){addEv(ast.t,p,'as');toast(pname(p)+': Assist')}ast=null;all();flush();return}
+ const b=e.target.closest('[data-k]');if(!b||!sel||locked())return;const k=b.dataset.k;
+ addEv(sel.t,sel.p,k);
+ const L=line(sel.t,sel.p,events());toast(`${pname(sel.p)}: ${LBL[k]}${PTS[k]?' (+'+PTS[k]+')':''}${k==='pf'?' · '+L.pf+' fouls':''}`);
+ ast=(k==='m2'||k==='m3')&&sortPl(sel.t).length>1?{t:sel.t,p:sel.p}:null;sel=null;all();flush()});
 function removeCid(cid){const i=queue.findIndex(q=>q.cid===cid&&!q.undo);if(i>=0){queue.splice(i,1)}else{queue.push({cid,undo:1})}LS.set(qKey(),queue);all();flush()}
-$('#undo').onclick=()=>{if(locked())return;const E=events();for(let i=mine.length-1;i>=0;i--){const c=mine[i];const e=E.find(x=>x.cid===c);mine.splice(i,1);LS.set(mineKey(),mine);if(e){removeCid(c);toast('Removed: '+LBL[e.stat]+' · '+pname(e.pid));return}}toast('Nothing to undo on this tablet')};
+$('#undo').onclick=()=>{if(locked())return;ast=null;const E=events();for(let i=mine.length-1;i>=0;i--){const c=mine[i];const e=E.find(x=>x.cid===c);mine.splice(i,1);LS.set(mineKey(),mine);if(e){removeCid(c);toast('Removed: '+LBL[e.stat]+' · '+pname(e.pid));return}}toast('Nothing to undo on this tablet')};
 $('#log').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b&&!locked())removeCid(b.dataset.del)});
 $('#tosIn').onchange=async e=>{try{await api('game/'+gid+'/settings',{body:{tos:e.target.value}});await pull()}catch(x){toast(x.message)}};
 $('#carIn').onchange=async e=>{try{await api('game/'+gid+'/settings',{body:{carry:e.target.value}});await pull()}catch(x){toast(x.message)}};
