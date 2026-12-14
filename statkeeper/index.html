@@ -475,21 +475,57 @@ function boxPng(){
   y+=24});
  x.fillStyle='#5a5a5a';x.font='600 16px '+F;x.fillText(isLg(G.y)?'NWADB stat keeper':'nwadb.org',pad,H-pad+10);
  return c.toDataURL('image/png')}
+let LOGO=null;
+function loadLogo(){return LOGO?Promise.resolve(LOGO):new Promise(r=>{const i=new Image();i.onload=()=>{LOGO=i;r(i)};i.onerror=()=>r(null);i.src='/logo.png'})}
+async function summaryPng(){
+ const E=events(),S=1080,c=document.createElement('canvas');c.width=S;c.height=S;const x=c.getContext('2d');const F='Archivo, Inter, Arial, sans-serif';const OR='#f2661c';
+ const fit=(t,w,px,wt)=>{let z=px;do{x.font=`${wt} ${z}px ${F}`;z-=2}while(x.measureText(t).width>w&&z>16);return x.font};
+ const T=['A','B'].map(t=>{const R=sortPl(t).map(p=>[p,line(t,p,E)]);const tot=line(t,-1,E);R.forEach(([,L])=>{for(const k in tot)tot[k]+=L[k]});
+  const top=k=>{const b=R.filter(r=>r[1][k]>0).sort((a,b)=>b[1][k]-a[1][k])[0];return b?[pname(b[0]),b[1][k]]:null};
+  return {n:tname(G.tm[t==='A'?0:1][0]),s:score(t,E),tot,lead:[['PTS',top('pts')],['REB',top('reb')],['AST',top('as')]]}});
+ const win=T[0].s===T[1].s?-1:T[0].s>T[1].s?0:1;
+ x.fillStyle='#0d0d0d';x.fillRect(0,0,S,S);
+ const g=x.createLinearGradient(0,0,S,S);g.addColorStop(0,'rgba(242,102,28,.22)');g.addColorStop(.55,'rgba(242,102,28,0)');x.fillStyle=g;x.fillRect(0,0,S,S);
+ x.fillStyle=OR;x.fillRect(0,0,S,12);
+ const logo=await loadLogo();if(logo)x.drawImage(logo,56,44,120,120*logo.height/logo.width);
+ x.fillStyle='#fff';x.font=`800 30px ${F}`;x.fillText(isLg(G.y)?lgName(G.y).toUpperCase():`NWADB ${G.y} ${G.l==='Women'?'WOMEN’S':'MEN’S'} TOURNAMENT`,200,92);
+ x.fillStyle='rgba(255,255,255,.7)';x.font=`600 26px ${F}`;x.fillText([G.g?'Game '+G.g:'',G.lbl||''].filter(Boolean).join(' · '),200,132);
+ const ot=isOT(half())?(+half().slice(2)>1?' / '+half().slice(2)+'OT':' / OT'):'';
+ x.font=`800 26px ${F}`;const fw=x.measureText('FINAL'+ot).width+40;x.fillStyle=OR;x.beginPath();x.roundRect(S-56-fw,62,fw,48,24);x.fill();x.fillStyle='#fff';x.textAlign='center';x.fillText('FINAL'+ot,S-56-fw/2,95);
+ // scores
+ const cxs=[S*0.27,S*0.73];
+ T.forEach((t,i)=>{x.textAlign='center';x.fillStyle='#fff';x.font=fit(t.n,440,46,800);x.fillText(t.n,cxs[i],250);
+  x.fillStyle=win===i||win<0?(win===i?OR:'#fff'):'rgba(255,255,255,.55)';x.font=`800 200px ${F}`;x.fillText(String(t.s),cxs[i],440)});
+ x.fillStyle='rgba(255,255,255,.4)';x.font=`800 80px ${F}`;x.fillText('–',S/2,400);
+ // leaders
+ x.fillStyle='rgba(255,255,255,.12)';x.fillRect(56,500,S-112,2);
+ x.textAlign='left';x.fillStyle=OR;x.font=`800 24px ${F}`;x.fillText('TEAM LEADERS',56,548);
+ T.forEach((t,i)=>{const x0=i?S/2+20:56,w=S/2-96;t.lead.forEach(([lb,v],j)=>{const y=600+j*58;x.textAlign='left';x.fillStyle='rgba(255,255,255,.55)';x.font=`800 22px ${F}`;x.fillText(lb,x0,y);
+  if(!v)return;x.fillStyle='#fff';x.font=fit(v[0],w-150,30,600);x.fillText(v[0],x0+70,y);x.textAlign='right';x.fillStyle=OR;x.font=`800 34px ${F}`;x.fillText(String(v[1]),x0+w,y+2)})});
+ // team comparison
+ x.fillStyle='rgba(255,255,255,.12)';x.fillRect(56,780,S-112,2);
+ const pct=(m,a)=>a?Math.round(100*m/a)+'%':'—';
+ const CMP=[['FG%',L=>pct(L.m2+L.m3,L.m2+L.x2+L.m3+L.x3)],['3PT',L=>L.m3+'-'+(L.m3+L.x3)],['FT',L=>L.mf+'-'+(L.mf+L.xf)],['REB',L=>L.reb],['AST',L=>L.as],['TO',L=>L.to]];
+ const L0=300,cw=(S-56-L0)/CMP.length;CMP.forEach(([lb,f],i)=>{const cx=L0+cw*i+cw/2;x.textAlign='center';x.fillStyle='rgba(255,255,255,.55)';x.font=`800 22px ${F}`;x.fillText(lb,cx,830);
+  x.font=`700 32px ${F}`;x.fillStyle='#fff';x.fillText(String(f(T[0].tot)),cx,884);x.fillText(String(f(T[1].tot)),cx,938)});
+ x.textAlign='left';x.fillStyle='#fff';T.forEach((t,i)=>{x.font=fit(t.n,L0-80,28,700);x.fillText(t.n,56,884+i*54)});
+ x.fillStyle=OR;x.fillRect(0,S-70,S,70);x.fillStyle='#fff';x.textAlign='left';x.font=`800 26px ${F}`;x.fillText(isLg(G.y)?'NWADB stat keeper':'nwadb.org',56,S-25);x.textAlign='right';x.font=`600 22px ${F}`;x.fillText('Full box score in the next photo',S-56,S-27);
+ return c.toDataURL('image/png')}
 let FBOK=null;
 async function fbDlg(){
  if(FBOK===null)FBOK=await api('fb/status').then(r=>!!r.connected).catch(()=>false);
  const canPost=!G.test&&!isLg(G.y)&&G.y!=='TEST'&&locked();
- const why=!locked()?'Send the game first.':!canPost?'Only tournament games are posted to the NWADB Facebook Page. You can still copy the post and download the image.':!FBOK?'Facebook isn’t connected yet. Copy the post and download the image to post it by hand.':G.fb?'This game is already on Facebook.':'';
- const img=boxPng(),d=$('#dlg');
+ const why=!locked()?'Send the game first.':!canPost?'Only tournament games are posted to the NWADB Facebook Page. You can still copy the post and download the images.':!FBOK?'Facebook isn’t connected yet. Copy the post and download the images to post them by hand.':G.fb?'This game is already on Facebook.':'';
+ const imgs=[await summaryPng(),boxPng()],d=$('#dlg');
  d.innerHTML=`<form method="dialog" class="dl"><h2>Facebook post</h2><p class="note">Check the post, edit it if needed, then approve it.</p>
  <textarea id="fbT" aria-label="Post text" style="min-height:190px;margin-top:8px">${esc(fbText())}</textarea>
- <img src="${img}" alt="Box score image" style="width:100%;border:1px solid var(--line);border-radius:10px;margin-top:10px">
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;align-items:start">${imgs.map((m,i)=>`<img src="${m}" alt="${i?'Box score image':'Score graphic'}" style="width:100%;border:1px solid var(--line);border-radius:10px">`).join('')}</div>
  <p class="res" id="fbR">${G.fb?`Already posted: <a href="https://www.facebook.com/${esc(G.fb)}" target="_blank" rel="noopener">view on Facebook</a>`:esc(why)}</p>
- <div class="out2">${canPost&&FBOK?`<button type="button" class="btn" id="fbGo">${G.fb?'Post again':'Approve and post'}</button>`:''}<button type="button" class="btn s" id="fbCp">Copy text</button><a class="btn s" id="fbDl" href="${img}" download="box-score.png" style="display:inline-flex;align-items:center;text-decoration:none">Download image</a></div>
+ <div class="out2">${canPost&&FBOK?`<button type="button" class="btn" id="fbGo">${G.fb?'Post again':'Approve and post'}</button>`:''}<button type="button" class="btn s" id="fbCp">Copy text</button>${imgs.map((m,i)=>`<a class="btn s" href="${m}" download="${i?'box-score':'score'}.png" style="display:inline-flex;align-items:center;text-decoration:none">Download ${i?'box score':'score graphic'}</a>`).join('')}</div>
  <button value="x" class="btn s" style="margin-top:10px">Close</button></form>`;
  d.querySelector('#fbCp').onclick=async()=>{try{await navigator.clipboard.writeText($('#fbT').value);toast('Post copied')}catch(e){$('#fbT').select();toast('Select all and copy')}};
  const go=d.querySelector('#fbGo');if(go)go.onclick=async()=>{go.disabled=true;$('#fbR').className='res';$('#fbR').textContent='Posting…';
-  try{const r=await api('game/'+gid+'/facebook',{body:{message:$('#fbT').value,image:img,again:!!G.fb}});G.fb=r.url.split('/').pop();$('#fbR').className='res ok';$('#fbR').innerHTML=`Posted. <a href="${esc(r.url)}" target="_blank" rel="noopener">View on Facebook</a>`;go.remove()}
+  try{const r=await api('game/'+gid+'/facebook',{body:{message:$('#fbT').value,images:imgs,again:!!G.fb}});G.fb=r.url.split('/').pop();$('#fbR').className='res ok';$('#fbR').innerHTML=`Posted. <a href="${esc(r.url)}" target="_blank" rel="noopener">View on Facebook</a>`;go.remove()}
   catch(x){$('#fbR').className='res bad';$('#fbR').textContent=x.message;go.disabled=false}};
  d.showModal()}
 $('#fbOpen').onclick=()=>fbDlg();

@@ -259,22 +259,31 @@ export async function onRequest(ctx) {
         if (g.fb_post && !body.again) return json({ error: 'This game is already on Facebook.', url: 'https://www.facebook.com/' + g.fb_post }, 409);
         const msg = String(body.message || '').trim();
         if (!msg) return err('The post is empty.');
-        const mt = String(body.image || '').match(/^data:image\/png;base64,([A-Za-z0-9+/=]+)$/);
-        const fd = new FormData();
-        fd.append('access_token', env.FB_PAGE_TOKEN);
-        let url;
-        if (mt) {
-          const bin = Uint8Array.from(atob(mt[1]), c => c.charCodeAt(0));
-          fd.append('source', new Blob([bin], { type: 'image/png' }), 'box-score.png');
-          fd.append('caption', msg);
-          url = `${env.FB_GRAPH_URL || 'https://graph.facebook.com'}/${env.FB_PAGE_ID}/photos`;
-        } else {
+        const G = env.FB_GRAPH_URL || 'https://graph.facebook.com';
+        const imgs = (Array.isArray(body.images) ? body.images : body.image ? [body.image] : []).slice(0, 4)
+          .map(u => String(u || '').match(/^data:image\/png;base64,([A-Za-z0-9+/=]+)$/)).filter(Boolean);
+        const call = async (url, fd) => {
+          fd.append('access_token', env.FB_PAGE_TOKEN);
+          const r = await fetch(url, { method: 'POST', body: fd });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok || j.error) throw new Error('Facebook said: ' + ((j.error && j.error.message) || ('error ' + r.status)));
+          return j;
+        };
+        let j;
+        try {
+          // Each photo is uploaded unpublished, then one post carries the text and all the photos.
+          const ids = [];
+          for (const [i, mt] of imgs.entries()) {
+            const fd = new FormData();
+            fd.append('source', new Blob([Uint8Array.from(atob(mt[1]), c => c.charCodeAt(0))], { type: 'image/png' }), `nwadb-${id}-${i + 1}.png`);
+            fd.append('published', 'false');
+            ids.push((await call(`${G}/${env.FB_PAGE_ID}/photos`, fd)).id);
+          }
+          const fd = new FormData();
           fd.append('message', msg);
-          url = `${env.FB_GRAPH_URL || 'https://graph.facebook.com'}/${env.FB_PAGE_ID}/feed`;
-        }
-        const r = await fetch(url, { method: 'POST', body: fd });
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok || j.error) return err('Facebook said: ' + ((j.error && j.error.message) || ('error ' + r.status)), 502);
+          ids.forEach((m, i) => fd.append(`attached_media[${i}]`, JSON.stringify({ media_fbid: m })));
+          j = await call(`${G}/${env.FB_PAGE_ID}/feed`, fd);
+        } catch (e) { return err(e.message, 502); }
         const pid = j.post_id || j.id;
         await db.prepare('UPDATE games SET fb_post = ? WHERE id = ?').bind(String(pid), id).run();
         return json({ ok: true, url: 'https://www.facebook.com/' + pid });
