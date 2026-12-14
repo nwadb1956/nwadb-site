@@ -39,11 +39,10 @@ function show(){
  const sh=document.getElementById('sheet');
  if(!o){sh.innerHTML=`<p class="msg">No ${y} ${l.toLowerCase()}’s bracket yet.</p>`;sh.style.width='';sh.style.height='';return}
  sh.innerHTML=NWBracket.draw(o);const b=sh.querySelector('.nwbk');W=b.offsetWidth;H=b.offsetHeight;
- const tt=b.querySelector('.tt');if(tt){const lg=document.createElement('img');lg.src='/logo.png';lg.className='logo';lg.alt='';lg.style.width='300px';lg.style.left=(tt.offsetLeft+tt.offsetWidth/2-150)+'px';lg.style.top='0px';b.insertBefore(lg,b.firstChild)}
  document.getElementById('sub').textContent=`${y} ${l==='Women'?'Women’s':'Men’s'} tournament${test?' · Practice':''}`;
  document.title=`NWADB ${y} ${l} bracket`;fit(false);
  const pk=Math.min(10.3*96/W,7.8*96/H);let ps=document.getElementById('ps');if(!ps){ps=document.createElement('style');ps.id='ps';document.head.appendChild(ps)}
- ps.textContent=`@media print{#sheet{width:${W*pk}px!important;height:${H*pk}px!important;overflow:hidden;page-break-inside:avoid}#sheet .nwbk{transform:scale(${pk})!important}}`}
+ ps.textContent=`@media print{#sheet{width:auto!important;height:auto!important;page-break-inside:avoid}#sheet .nwbk{transform:none!important;zoom:${pk.toFixed(4)}}}`}
 document.querySelectorAll('.bar [data-l]').forEach(b=>b.onclick=()=>{l=b.dataset.l;history.replaceState(null,'','?y='+y+'&l='+l+(test?'&test=1':''));show()});
 document.getElementById('pr').onclick=()=>window.print();
 window.addEventListener('resize',()=>fit(false));
