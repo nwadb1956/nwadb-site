@@ -279,8 +279,15 @@ export async function onRequest(ctx) {
         const G = env.FB_GRAPH_URL || 'https://graph.facebook.com';
         const imgs = (Array.isArray(body.images) ? body.images : body.image ? [body.image] : []).slice(0, 4)
           .map(u => String(u || '').match(/^data:image\/png;base64,([A-Za-z0-9+/=]+)$/)).filter(Boolean);
+        // FB_PAGE_TOKEN may be a Page token or a system-user token. A system-user token is swapped for the Page's own token first.
+        let tok = env.FB_PAGE_TOKEN;
+        try {
+          const pr = await fetch(`${G}/${env.FB_PAGE_ID}?fields=access_token&access_token=${encodeURIComponent(env.FB_PAGE_TOKEN)}`);
+          const pj = await pr.json().catch(() => ({}));
+          if (pr.ok && pj.access_token) tok = pj.access_token;
+        } catch (e) { /* use the token as given */ }
         const call = async (url, fd) => {
-          fd.append('access_token', env.FB_PAGE_TOKEN);
+          fd.append('access_token', tok);
           const r = await fetch(url, { method: 'POST', body: fd });
           const j = await r.json().catch(() => ({}));
           if (!r.ok || j.error) throw new Error('Facebook said: ' + ((j.error && j.error.message) || ('error ' + r.status)));
