@@ -23,7 +23,7 @@ html,body{margin:0;background:#f2f2f2;font-family:Inter,Arial,sans-serif;-webkit
 <body>
 <div class="bar"><b>NWADB bracket</b><span id="sub"></span><button data-l="Men">Men</button><button data-l="Women">Women</button><button data-p="letter">Letter</button><button data-p="tabloid">11×17</button><button class="pr" id="pr">Print / Save as PDF</button><a href="/#results">nwadb.org</a></div>
 <div id="wrap"><div id="sheet"></div></div>
-<script src="/bracket.js?v=202612141056"></script>
+<script src="/bracket.js?v=202612141122"></script>
 <script>
 const q=new URLSearchParams(location.search);const y=q.get('y')||String(new Date().getFullYear());let l=q.get('l')||'Men';const test=q.get('test')==='1';
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:NWBracket.CSS}));

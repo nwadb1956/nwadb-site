@@ -235,6 +235,30 @@ export async function onRequest(ctx) {
       return json({ ok: true });
     }
     // Test games (made-up teams from the stat keeper's "Start test game") are stored with year = 'TEST'
+    if (m === 'POST' && path === 'reset') {
+      // Clears testing data: practice games and brackets (every year) and test games with made-up teams.
+      // body.year + body.all: also clears that tournament year's real games and brackets (rosters stay).
+      const y = body.all && body.year && !isLg(body.year) && body.year !== 'TEST' ? String(body.year) : null;
+      const W = "(test = 1 OR year = 'TEST'" + (y ? ' OR year = ?' : '') + ')';
+      const bind = st => (y ? st.bind(y) : st);
+      const c = await bind(db.prepare(`SELECT COUNT(*) AS g, SUM(year = 'TEST') AS t FROM games WHERE ${W}`)).first();
+      const b = await bind(db.prepare(`SELECT COUNT(*) AS n FROM brackets WHERE (test = 1${y ? ' OR year = ?' : ''})`)).first();
+      const counts = { games: c.g || 0, testGames: c.t || 0, brackets: b.n || 0 };
+      if (body.dry) return json({ ok: true, counts });
+      const R = (await db.prepare("SELECT team_id, players FROM rosters WHERE year = 'TEST'").all()).results;
+      const st = [
+        bind(db.prepare(`DELETE FROM events WHERE game_id IN (SELECT id FROM games WHERE ${W})`)),
+        bind(db.prepare(`DELETE FROM games WHERE ${W}`)),
+        bind(db.prepare(`DELETE FROM brackets WHERE (test = 1${y ? ' OR year = ?' : ''})`)),
+        db.prepare("DELETE FROM rosters WHERE year = 'TEST'")
+      ];
+      for (const r of R) {
+        st.push(db.prepare("DELETE FROM teams WHERE id = ? AND NOT EXISTS (SELECT 1 FROM rosters WHERE team_id = ? AND year <> 'TEST')").bind(r.team_id, r.team_id));
+        for (const p of JSON.parse(r.players || '[]')) if (p >= NEW_ID_BASE) st.push(db.prepare('DELETE FROM players WHERE id = ?').bind(p));
+      }
+      await db.batch(st);
+      return json({ ok: true, counts });
+    }
     if (m === 'POST' && path === 'test/clear') {
       const R = (await db.prepare("SELECT team_id, players FROM rosters WHERE year = 'TEST'").all()).results;
       const tids = R.map(r => r.team_id), pids = R.flatMap(r => JSON.parse(r.players || '[]')).filter(p => p >= NEW_ID_BASE);

@@ -83,7 +83,7 @@ textarea{width:100%;min-height:180px}
  <div class="card" id="testC">
   <h2>Test game</h2>
   <p class="note">Try the app with two made-up teams and random players. Test games never appear on nwadb.org.</p>
-  <div class="row"><label>Rules <select id="tgR"><option value="Men">Men (two halves)</option><option value="Women">Women (four quarters)</option></select></label><button class="btn" id="tgGo">Start test game</button><button class="btn d hide" id="tgClr">Delete test games</button></div>
+  <div class="row"><label>Rules <select id="tgR"><option value="Men">Men (two halves)</option><option value="Women">Women (four quarters)</option></select></label><button class="btn" id="tgGo">Start test game</button><button class="btn d hide" id="tgClr">Delete test games</button><button class="btn d" id="rsGo">Reset testing</button></div>
   <p class="err" id="tgErr"></p>
  </div>
  <div class="card">
@@ -248,7 +248,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <dialog id="dlg"></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="/bracket.js?v=202612141056"></script>
+<script src="/bracket.js?v=202612141122"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -449,6 +449,21 @@ $('#tgGo').onclick=async()=>{$('#tgErr').textContent='';const L=$('#tgR').value;
 $('#tgClr').onclick=()=>{const d=$('#dlg');
  d.innerHTML=`<form method="dialog" class="dl"><h2>Delete all test games?</h2><p class="note">This removes every test game and its made-up teams and players. Tournament games, practice games and leagues aren’t touched.</p><p class="err" id="tcErr"></p><div class="out2"><button type="button" class="btn d" id="tcGo">Delete test games</button><button value="x" class="btn s">Keep them</button></div></form>`;
  d.querySelector('#tcGo').onclick=async()=>{try{await api('test/clear',{body:{}});d.close();await loadList();toast('Test games deleted')}catch(x){$('#tcErr').textContent=x.message}};
+ d.showModal()};
+$('#rsGo').onclick=async()=>{const y=$('#yr').value,LG=isLg(y),d=$('#dlg');
+ const cnt=async all=>(await api('reset',{body:{dry:true,year:y,all}})).counts;
+ let c;try{c=await cnt(false)}catch(x){toast(x.message);return}
+ const txt=c=>`${c.games} game${c.games===1?'':'s'} (${c.testGames} with made-up teams) and ${c.brackets} bracket${c.brackets===1?'':'s'}`;
+ d.innerHTML=`<form method="dialog" class="dl"><h2>Reset testing?</h2>
+ <p class="note">This deletes every practice game, practice bracket and test game, in all years, with their stats: <b id="rsC">${txt(c)}</b>. Saved team rosters stay.</p>
+ ${LG?'':`<label class="ck"><input type="checkbox" id="rsAll"><span>Also delete all ${esc(y)} games and brackets that are <b>not</b> practice <small>Only before the tournament starts. They come off nwadb.org.</small></span></label>`}
+ <p class="err" id="rsE"></p>
+ <div class="out2"><button type="button" class="btn d" id="rsOk">Delete and reset</button><button value="x" class="btn s">Cancel</button></div></form>`;
+ const all=()=>!!(d.querySelector('#rsAll')&&d.querySelector('#rsAll').checked);
+ if(d.querySelector('#rsAll'))d.querySelector('#rsAll').onchange=async()=>{try{$('#rsC').textContent=txt(await cnt(all()))}catch(x){}};
+ $('#rsOk').onclick=async()=>{const b=$('#rsOk');b.disabled=true;try{const r=await api('reset',{body:{year:y,all:all()}});d.close();
+  Object.keys(localStorage).filter(k=>/^nwadb-(q|mine)-/.test(k)).forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+  await loadList();toast('Reset: '+txt(r.counts)+' deleted')}catch(x){$('#rsE').textContent=x.message;b.disabled=false}};
  d.showModal()};
 let lastComp='';
 $('#yr').onchange=()=>{const v=$('#yr').value;if(v==='new'){$('#yr').value=lastComp||thisYear;newLeagueDlg();return}lastComp=v;LS.set('nwadb-comp',v);loadList().catch(e=>toast(e.message))};
