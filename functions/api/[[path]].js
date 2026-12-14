@@ -20,6 +20,9 @@ const err = (m, s = 400) => json({ error: m }, s);
 async function init(db) {
   if (ready) return;
   await db.batch(SCHEMA.map(q => db.prepare(q)));
+  for (const c of ['fmt TEXT', 'checks TEXT', 'carry INTEGER DEFAULT 3']) {
+    try { await db.prepare('ALTER TABLE games ADD COLUMN ' + c).run(); } catch (e) { /* already there */ }
+  }
   ready = true;
 }
 
@@ -51,7 +54,7 @@ async function gameOut(db, g, withEvents) {
   const ev = (await db.prepare('SELECT id, team, pid, stat, half, ts, cid FROM events WHERE game_id = ? AND del = 0 ORDER BY id').bind(g.id).all()).results;
   const b = boxFrom(ev, g);
   const o = { id: g.id, y: g.year, l: g.league, g: g.gno, lbl: g.label, d: g.date, status: g.status, test: !!g.test,
-    tm: [[g.team_a, b.sa], [g.team_b, b.sb]], box: b.box, ext: b.ext, team: b.team, off: [g.off_a, g.off_b], half: [g.half_a, g.half_b], period: g.period || '1', tos: g.tos ?? 4, time: g.time, updated: g.updated };
+    tm: [[g.team_a, b.sa], [g.team_b, b.sb]], box: b.box, ext: b.ext, team: b.team, off: [g.off_a, g.off_b], half: [g.half_a, g.half_b], period: g.period || (g.fmt === 'q' ? 'Q1' : '1'), fmt: g.fmt || (g.league === 'Women' ? 'q' : 'h'), tos: g.tos ?? 4, carry: g.carry ?? 3, checks: JSON.parse(g.checks || '{}'), time: g.time, updated: g.updated };
   if (withEvents) o.events = ev;
   return o;
 }
@@ -127,18 +130,19 @@ export async function onRequest(ctx) {
       return json({ ok: true, team_id: tid, players: pl });
     }
     if (m === 'POST' && path === 'games') {
-      const { year, league, gno, label, date, time, team_a, team_b, test, tos } = body;
+      const { year, league, gno, label, date, time, team_a, team_b, test, tos, fmt } = body;
       if (!year || !league || !team_a || !team_b) return err('Missing game details.');
-      const r = await db.prepare('INSERT INTO games (year, league, gno, label, date, time, team_a, team_b, status, test, tos, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(String(year), league, gno ? String(gno) : null, label || null, date || null, time || null, team_a, team_b, 'scheduled', test ? 1 : 0, Number.isFinite(+tos) && tos !== '' ? +tos : 4, now).run();
+      const f = fmt === 'q' || fmt === 'h' ? fmt : (league === 'Women' ? 'q' : 'h');
+      const r = await db.prepare('INSERT INTO games (year, league, gno, label, date, time, team_a, team_b, status, test, tos, fmt, period, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(String(year), league, gno ? String(gno) : null, label || null, date || null, time || null, team_a, team_b, 'scheduled', test ? 1 : 0, Number.isFinite(+tos) && tos !== '' ? +tos : 4, f, f === 'q' ? 'Q1' : '1', now).run();
       return json({ ok: true, id: r.meta.last_row_id });
     }
     if (m === 'POST' && path === 'schedule') {
       // body: {year, test, games:[{league, gno, label, date, time, team_a, team_b, tos}]}
       const L = (body.games || []).filter(x => x && x.league && x.team_a && x.team_b);
       if (!L.length) return err('No games to add.');
-      await db.batch(L.map(x => db.prepare('INSERT INTO games (year, league, gno, label, date, time, team_a, team_b, status, test, tos, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(String(body.year), x.league, x.gno ? String(x.gno) : null, x.label || null, x.date || null, x.time || null, +x.team_a, +x.team_b, 'scheduled', body.test ? 1 : 0, x.tos != null && x.tos !== '' ? +x.tos : 4, now)));
+      await db.batch(L.map(x => { const f = x.league === 'Women' ? 'q' : 'h'; return db.prepare('INSERT INTO games (year, league, gno, label, date, time, team_a, team_b, status, test, tos, fmt, period, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(String(body.year), x.league, x.gno ? String(x.gno) : null, x.label || null, x.date || null, x.time || null, +x.team_a, +x.team_b, 'scheduled', body.test ? 1 : 0, x.tos != null && x.tos !== '' ? +x.tos : 4, f, f === 'q' ? 'Q1' : '1', now); }));
       return json({ ok: true, added: L.length });
     }
     if ((mm = path.match(/^game\/(\d+)\/(events|undo|nums|final|reopen|delete|period|settings)$/))) {
@@ -179,14 +183,24 @@ export async function onRequest(ctx) {
         return json({ ok: true });
       }
       if (act === 'period') {
-        // body: {period:'2'|'OT'|..., half_a?, half_b?}  (half_* = scoreboard score at halftime)
+        // body: {period: next period, ended: period just ended, a, b (scoreboard score when it ended)}
         const p = String(body.period || '1');
-        if (body.half_a != null && body.half_b != null) await db.prepare('UPDATE games SET half_a = ?, half_b = ? WHERE id = ?').bind(+body.half_a, +body.half_b, id).run();
+        if (body.ended && body.a != null && body.b != null) {
+          const ck = JSON.parse(g.checks || '{}'); ck[String(body.ended)] = [+body.a, +body.b];
+          await db.prepare('UPDATE games SET checks = ? WHERE id = ?').bind(JSON.stringify(ck), id).run();
+          if (String(body.ended) === '1' || String(body.ended) === 'Q2') await db.prepare('UPDATE games SET half_a = ?, half_b = ? WHERE id = ?').bind(+body.a, +body.b, id).run();
+        }
         await db.prepare('UPDATE games SET period = ?, updated = ? WHERE id = ?').bind(p, now, id).run();
         return json({ ok: true });
       }
       if (act === 'settings') {
         if (body.tos != null) await db.prepare('UPDATE games SET tos = ?, updated = ? WHERE id = ?').bind(Math.max(0, +body.tos || 0), now, id).run();
+        if (body.carry != null) await db.prepare('UPDATE games SET carry = ?, updated = ? WHERE id = ?').bind(Math.max(0, +body.carry || 0), now, id).run();
+        if (body.fmt === 'h' || body.fmt === 'q') {
+          const ev = await db.prepare('SELECT COUNT(*) AS n FROM events WHERE game_id = ? AND del = 0').bind(id).first();
+          if (ev.n) return err('The game format can only be changed before the first play is entered.', 409);
+          await db.prepare('UPDATE games SET fmt = ?, period = ?, updated = ? WHERE id = ?').bind(body.fmt, body.fmt === 'q' ? 'Q1' : '1', now, id).run();
+        }
         return json({ ok: true });
       }
       if (act === 'reopen') {

@@ -80,6 +80,7 @@ textarea{width:100%;min-height:180px}
    <label>Date <input id="ngD" type="date"></label>
    <label>Time <input id="ngTm" type="time"></label>
    <label>Timeouts per team <input id="ngTo" inputmode="numeric" size="3" value="4"></label>
+   <label>Format <select id="ngF"><option value="h">Two halves</option><option value="q">Four quarters</option></select></label>
   </div>
   <div class="row" style="margin-top:10px">
    <label style="flex:1 1 220px">Team 1 <select id="ngA"></select></label>
@@ -147,7 +148,7 @@ textarea{width:100%;min-height:180px}
  <div class="lock hide" id="lockMsg"><span><b>Submitted to nwadb.org.</b> This game is locked.</span><button class="btn s" id="reopen">Reopen to fix a mistake</button></div>
  <div class="view on" id="v-enter">
   <div class="teams" id="teams"></div>
-  <div class="tools"><button id="numBtn">Edit jersey numbers</button><label class="row" style="align-items:center;font-weight:600;gap:6px">Timeouts per team <input id="tosIn" inputmode="numeric" size="2" style="width:64px"></label></div>
+  <div class="tools"><button id="numBtn">Edit jersey numbers</button><label class="row" style="align-items:center;font-weight:600;gap:6px">Timeouts per team <input id="tosIn" inputmode="numeric" size="2" style="width:64px"></label><label class="row" style="align-items:center;font-weight:600;gap:6px">Most carried into 2nd half <input id="carIn" inputmode="numeric" size="2" style="width:64px"></label><label class="row" style="align-items:center;font-weight:600;gap:6px">Format <select id="fmtIn"><option value="h">Two halves</option><option value="q">Four quarters</option></select></label></div>
   <h3 style="margin:18px 0 6px">Play log</h3>
   <div id="log"></div>
  </div>
@@ -223,7 +224,14 @@ let LIVE=null;   // /api/live for year (incl. test)
 let G=null;      // current game from server
 let gid=null, sel=null, editNums=false, mode='both', tab='enter';
 const half=()=>(G&&G.period)||'1';
-const perName=p=>p==='1'?'1st half':p==='2'?'2nd half':'OT'+(p.slice(2)>1?' '+p.slice(2):'');
+const ORD=['1st','2nd','3rd','4th'];
+const perName=p=>p==='1'?'1st half':p==='2'?'2nd half':/^Q\d/.test(p)?ORD[+p[1]-1]+' quarter':'Overtime'+(+p.slice(2)>1?' '+p.slice(2):'');
+const perShort=p=>p==='1'?'1st':p==='2'?'2nd':/^Q\d/.test(p)?p:'OT'+(+p.slice(2)>1?p.slice(2):'');
+const isOT=p=>/^OT/.test(p);
+const lastReg=()=>G.fmt==='q'?'Q4':'2';
+const nextPer=p=>G.fmt==='q'?'Q'+(+p[1]+1):'2';
+const firstHalf=p=>G.fmt==='q'?(p==='Q1'||p==='Q2'):p==='1';
+const secondHalf=p=>G.fmt==='q'?(p==='Q3'||p==='Q4'):p==='2';
 const dev=LS.get('nwadb-dev',null)||(()=>{const d=Math.random().toString(36).slice(2,8);LS.set('nwadb-dev',d);return d})();
 let seq=LS.get('nwadb-seq',0);
 const qKey=()=>'nwadb-q-'+gid, mineKey=()=>'nwadb-mine-'+gid;
@@ -264,10 +272,11 @@ async function loadList(){
  s.rosters.filter(r=>r.y===sy&&!LIVE.rosters.some(q=>q.t===r.t&&q.l===r.l)).forEach(r=>opts.push({k:'S'+r.t+'|'+r.l,label:r.name+' ('+r.l+(sy!==y?', '+sy+' roster':'')+')',l:r.l,t:r.t,r}));
  window._opts=opts;
  const o=opts.map(x=>`<option value="${esc(x.k)}">${esc(x.label)}</option>`).join('');
- $('#ngA').innerHTML=o;$('#ngB').innerHTML=o;if(opts[1])$('#ngB').value=opts[1].k;
+ $('#ngA').innerHTML=o;$('#ngB').innerHTML=o;if(opts[1])$('#ngB').value=opts[1].k;if(opts[0])$('#ngF').value=opts[0].l==='Women'?'q':'h';
  $('#listNote').textContent=sy!==y?`No ${y} rosters are saved yet, so the team list uses ${sy} rosters for practice games.`:'';
  $('#hdMeta').textContent=y;
 }
+$('#ngA').onchange=()=>{const A=_opts.find(x=>x.k===$('#ngA').value);if(A)$('#ngF').value=A.l==='Women'?'q':'h'};
 $('#games').onclick=e=>{const b=e.target.closest('[data-g]');if(b)location.hash='game-'+b.dataset.g};
 $('#yr').onchange=loadList;
 $('#ngGo').onclick=async()=>{
@@ -275,7 +284,7 @@ $('#ngGo').onclick=async()=>{
  if(!A||!B||A.k===B.k){$('#ngErr').textContent='Pick two different teams.';return}
  try{
   for(const T of [A,B]) if(!T.live){await api('roster',{body:{year:y,league:T.l,team_id:T.t,team_name:T.r.name,coach:(T.r.c||[])[0]||'',players:T.r.pl.map(p=>[p,STATIC.players[p]])}})}
-  const r=await api('games',{body:{year:y,league:A.l,gno:$('#ngNo').value,label:$('#ngLbl').value,date:$('#ngD').value,time:$('#ngTm').value,tos:$('#ngTo').value,team_a:A.t,team_b:B.t,test:$('#ngT').checked}});
+  const r=await api('games',{body:{year:y,league:A.l,gno:$('#ngNo').value,label:$('#ngLbl').value,date:$('#ngD').value,time:$('#ngTm').value,tos:$('#ngTo').value,fmt:$('#ngF').value,team_a:A.t,team_b:B.t,test:$('#ngT').checked}});
   location.hash='game-'+r.id;
  }catch(x){$('#ngErr').textContent=x.message}
 };
@@ -318,13 +327,13 @@ const locked=()=>G&&G.status==='final';
 function board(E){
  const ta=G.tm[0][0],tb=G.tm[1][0];
  $('#board').innerHTML=`<div class="board"><div class="t">${esc(tname(ta))}<small>${esc(((roster('A').c||[])[0]||'').replace(/\s*-\s*Coach$/,''))}</small></div><div class="sc"><span>${score('A',E)}</span><span>–</span><span>${score('B',E)}</span></div><div class="t r">${esc(tname(tb))}<small>${esc(((roster('B').c||[])[0]||'').replace(/\s*-\s*Coach$/,''))}</small></div></div>
- <div class="ctrls"><span class="per">${esc(perName(half()))}</span>${locked()?'':half()==='1'?'<button class="endb" id="endHalf">End 1st half</button>':'<button class="endb" id="endGame">End game</button>'}<div class="seg" id="mode">${[['both','Both teams'],['A',tname(ta)+' only'],['B',tname(tb)+' only']].map(([v,l])=>`<button data-v="${v}" class="${mode===v?'on':''}">${esc(l)}</button>`).join('')}</div></div>
+ <div class="ctrls"><span class="per">${esc(perName(half()))}</span>${locked()?'':(half()===lastReg()||isOT(half()))?'<button class="endb" id="endGame">End game</button>':`<button class="endb" id="endHalf">End ${esc(perName(half()))}</button>`}<div class="seg" id="mode">${[['both','Both teams'],['A',tname(ta)+' only'],['B',tname(tb)+' only']].map(([v,l])=>`<button data-v="${v}" class="${mode===v?'on':''}">${esc(l)}</button>`).join('')}</div></div>
  <nav class="tabs">${[['enter','Enter stats'],['box','Box score']].map(([v,l])=>`<button data-tab="${v}" class="${tab===v?'on':''}">${l}</button>`).join('')}</nav>`;
  $('#hdMeta').textContent=`${G.y} ${G.l}${G.g?' · Game '+G.g:''}${G.lbl?' · '+G.lbl:''}${G.test?' · Practice':''}`;
 }
 function teamsV(E){
  const show=mode==='both'?['A','B']:[mode];
- $('#teams').innerHTML=show.map(t=>{const tu=tmUsed(t,E),tl=(G.tos??4)-tu,tf=teamFouls(t,E);return `<div class="team ${t==='B'?'b':''}"><h2>${esc(tname(G.tm[t==='A'?0:1][0]))}<span>${score(t,E)} pts</span></h2><div class="tbar"><button data-tmo="${t}" ${locked()||tl<=0?'disabled':''}>Timeout · ${tl} left</button><button data-bt="${t}" ${locked()?'disabled':''}>Bench/coach tech${tb(t,E)?' · '+tb(t,E):''}</button><span class="tf">Team fouls this ${half()==='1'?'half':'period'}: <b>${tf}</b>${tf>=7?' · <b class="bon">Bonus</b>':''}</span></div><div class="pl">${sortPl(t).map(p=>{const n=pname(p);const L=line(t,p,E);const isSel=sel&&sel.t===t&&+sel.p===+p;const n0=num(t,p);return `<button class="p ${isSel?'sel':''} ${L.pf>=5||L.tf>=2?'out':''}" data-t="${t}" data-p="${p}" aria-pressed="${isSel}">${editNums?`<input inputmode="numeric" maxlength="2" aria-label="Jersey number for ${esc(n)}" data-num="${p}" data-nt="${t}" value="${esc(n0)}">`:`<span class="n">${esc(n0||initials(n))}</span>`}<span class="nm">${esc(n)}</span><span class="ln">${L.pts} pts · ${L.reb} reb${L.pf?` · <span class="fl">${L.pf} PF${L.pf>=5?' (out)':''}</span>`:''}${L.tf?` · <span class="fl">${L.tf} T${L.tf>=2?' (ejected)':''}</span>`:''}</span></button>`}).join('')}</div></div>`}).join('');
+ $('#teams').innerHTML=show.map(t=>{const tl=tosLeft(t,E),tf=teamFouls(t,E),bon=bonus(tf);return `<div class="team ${t==='B'?'b':''}"><h2>${esc(tname(G.tm[t==='A'?0:1][0]))}<span>${score(t,E)} pts</span></h2><div class="tbar"><button data-tmo="${t}" ${locked()||tl<=0?'disabled':''}>Timeout · ${tl} left</button><button data-bt="${t}" ${locked()?'disabled':''}>Bench/coach tech${tb(t,E)?' · '+tb(t,E):''}</button><span class="tf">Team fouls this ${G.fmt==='q'?'quarter':'half'}: <b>${tf}</b>${bon?` · <b class="bon">Opponent shoots ${bon}</b>`:''}</span></div><div class="pl">${sortPl(t).map(p=>{const n=pname(p);const L=line(t,p,E);const isSel=sel&&sel.t===t&&+sel.p===+p;const n0=num(t,p);return `<button class="p ${isSel?'sel':''} ${L.pf>=5||L.tf>=2?'out':''}" data-t="${t}" data-p="${p}" aria-pressed="${isSel}">${editNums?`<input inputmode="numeric" maxlength="2" aria-label="Jersey number for ${esc(n)}" data-num="${p}" data-nt="${t}" value="${esc(n0)}">`:`<span class="n">${esc(n0||initials(n))}</span>`}<span class="nm">${esc(n)}</span><span class="ln">${L.pts} pts · ${L.reb} reb${L.pf?` · <span class="fl">${L.pf} PF${L.pf>=5?' (out)':''}</span>`:''}${L.tf?` · <span class="fl">${L.tf} T${L.tf>=2?' (ejected)':''}</span>`:''}</span></button>`}).join('')}</div></div>`}).join('');
 }
 function keysV(){
  const dis=!sel||locked();
@@ -333,18 +342,22 @@ function keysV(){
 }
 function logV(E){
  const L=E.slice(-30).reverse();
- $('#log').innerHTML=L.length?L.map(e=>`<div class="lg ${e.pend?'pend':''}"><span class="h">${e.half==='1'?'1st':e.half==='2'?'2nd':'OT'}</span><span><b>${esc(LBL[e.stat])}</b>${+e.pid>0?' · '+esc(pname(e.pid)):''} <span class="h">(${esc(tname(G.tm[e.team==='A'?0:1][0]))})${e.pend?' · waiting to send':''}</span></span>${locked()?'<span></span>':`<button data-del="${esc(e.cid)}" aria-label="Remove ${esc(LBL[e.stat])} by ${esc(pname(e.pid))}">Remove</button>`}</div>`).join(''):'<p class="empty">No plays yet. Tap a player, then a stat.</p>';
+ $('#log').innerHTML=L.length?L.map(e=>`<div class="lg ${e.pend?'pend':''}"><span class="h">${esc(perShort(e.half||'1'))}</span><span><b>${esc(LBL[e.stat])}</b>${+e.pid>0?' · '+esc(pname(e.pid)):''} <span class="h">(${esc(tname(G.tm[e.team==='A'?0:1][0]))})${e.pend?' · waiting to send':''}</span></span>${locked()?'<span></span>':`<button data-del="${esc(e.cid)}" aria-label="Remove ${esc(LBL[e.stat])} by ${esc(pname(e.pid))}">Remove</button>`}</div>`).join(''):'<p class="empty">No plays yet. Tap a player, then a stat.</p>';
 }
 const COLS=[['PTS',L=>L.pts],['FG',L=>(L.m2+L.m3)+'-'+(L.m2+L.x2+L.m3+L.x3)],['3PT',L=>L.m3+'-'+(L.m3+L.x3)],['FT',L=>L.mf+'-'+(L.mf+L.xf)],['OR',L=>L.or],['DR',L=>L.dr],['REB',L=>L.reb],['AST',L=>L.as],['STL',L=>L.st],['BLK',L=>L.bl],['TO',L=>L.to],['PF',L=>L.pf],['TF',L=>L.tf]];
 function boxV(E){
  $('#box').innerHTML=['A','B'].map(t=>{const rows=sortPl(t).map(p=>[p,line(t,p,E)]);const tot=line(t,-1,E);rows.forEach(([,L])=>{for(const k in tot)tot[k]+=L[k]});
   return `<div class="boxh"><h2>${esc(tname(G.tm[t==='A'?0:1][0]))}</h2><span>${score(t,E)}</span></div><div class="scroll"><table><thead><tr><th>Player</th>${COLS.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(([p,L])=>`<tr><td>${esc((num(t,p)?'#'+num(t,p)+' ':'')+pname(p))}</td>${COLS.map(c=>`<td>${c[1](L)}</td>`).join('')}</tr>`).join('')}<tr class="tot"><td>Team</td>${COLS.map(c=>`<td>${c[1](tot)}</td>`).join('')}</tr></tbody></table></div>`}).join('');
 }
-function syncV(){const ti=$('#tosIn');if(ti&&document.activeElement!==ti)ti.value=G.tos??4;const s=$('#sync');s.classList.toggle('bad',!online||queue.length>0);s.textContent=!online?`Offline · ${queue.length} waiting`:queue.length?`Sending ${queue.length}…`:'Synced'}
+function syncV(){const ti=$('#tosIn');if(ti&&document.activeElement!==ti)ti.value=G.tos??4;const ci=$('#carIn');if(ci&&document.activeElement!==ci)ci.value=G.carry??3;const fi=$('#fmtIn');if(fi){fi.value=G.fmt||'h';fi.disabled=events().length>0||locked()}const s=$('#sync');s.classList.toggle('bad',!online||queue.length>0);s.textContent=!online?`Offline · ${queue.length} waiting`:queue.length?`Sending ${queue.length}…`:'Synced'}
 
 function tmUsed(t,E){return E.filter(e=>e.team===t&&e.stat==='tm').length}
 function tb(t,E){return E.filter(e=>e.team===t&&e.stat==='bt').length}
-function teamFouls(t,E){const p=half();return E.filter(e=>e.team===t&&(e.stat==='pf'||e.stat==='tf'||e.stat==='bt')&&(p==='1'?e.half==='1':e.half!=='1')).length}
+function teamFouls(t,E){const p=half();const inW=h=>G.fmt==='q'?(isOT(p)?(h==='Q4'||isOT(h)):h===p):(p==='1'?h==='1':(h==='2'||isOT(h)));return E.filter(e=>e.team===t&&(e.stat==='pf'||e.stat==='tf'||e.stat==='bt')&&inW(e.half||'1')).length}
+function bonus(n){return G.fmt==='q'?(n>=5?'2 free throws':''):(n>=10?'2 free throws':n>=7?'1-and-1':'')}
+function tosLeft(t,E){const p=half(),T=G.tos??4,C=G.carry??3;const U=f=>E.filter(e=>e.team===t&&e.stat==='tm'&&f(e.half||'1')).length;
+ const u1=U(firstHalf),u2=U(secondHalf),uo=U(isOT);let r;
+ if(firstHalf(p))r=T-u1;else{const r2=Math.min(T-u1,C)-u2;r=isOT(p)?r2+(+p.slice(2)||1)-uo:r2}return Math.max(0,r)}
 function teamEvent(t,stat){if(locked())return;const ev={cid:dev+'-'+(++seq),team:t,pid:0,stat,half:half(),ts:Date.now()};LS.set('nwadb-seq',seq);queue.push(ev);mine.push(ev.cid);LS.set(qKey(),queue);LS.set(mineKey(),mine);toast(tname(G.tm[t==='A'?0:1][0])+': '+LBL[stat]);all();flush()}
 function csv(){
  const E=events(),H=['Team','Number','Player','PTS','FGM','FGA','3PM','3PA','FTM','FTA','OREB','DREB','REB','AST','STL','BLK','TO','PF','TF'];
@@ -355,23 +368,23 @@ function csv(){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 function endDlg(kind){
  const E=events(),sa=score('A',E),sb=score('B',E);const d=$('#dlg');
- d.innerHTML=`<form method="dialog" class="dl"><h2>${kind==='half'?'End 1st half':'End game'}</h2><p class="note">Enter the score on the gym scoreboard. It has to match the score the stat keepers have entered.</p>
+ d.innerHTML=`<form method="dialog" class="dl"><h2>${kind==='half'?'End '+esc(perName(half())):'End game'}</h2><p class="note">Enter the score on the gym scoreboard. It has to match the score the stat keepers have entered.</p>
  <div class="dg">${['A','B'].map(t=>`<label>${esc(tname(G.tm[t==='A'?0:1][0]))}<input data-sb="${t}" inputmode="numeric" autocomplete="off"><small>App: ${t==='A'?sa:sb}</small></label>`).join('')}</div>
  <p class="res" id="dRes">Enter both scores.</p>
  <div class="out2" id="dBtns"></div><button value="x" class="btn s" style="margin-top:10px">Back to the game</button></form>`;
  const upd=()=>{const a=d.querySelector('[data-sb=A]').value,b=d.querySelector('[data-sb=B]').value;const r=$('#dRes'),B=$('#dBtns');
   if(a===''||b===''){r.className='res';r.textContent='Enter both scores.';B.innerHTML='';return}
   const da=sa-+a,db=sb-+b;
-  if(da||db){r.className='res bad';r.textContent=[['A',da],['B',db]].filter(x=>x[1]).map(([t,x])=>`${tname(G.tm[t==='A'?0:1][0])}: app has ${Math.abs(x)} ${x>0?'more':'fewer'} points than the scoreboard`).join('. ')+'. Check the play log before going on.';B.innerHTML=kind==='game'?'<button type="button" class="btn s" id="dCsv">Download CSV anyway</button>':'<button type="button" class="btn s" id="dGo">End half anyway</button>';return}
+  if(da||db){r.className='res bad';r.textContent=[['A',da],['B',db]].filter(x=>x[1]).map(([t,x])=>`${tname(G.tm[t==='A'?0:1][0])}: app has ${Math.abs(x)} ${x>0?'more':'fewer'} points than the scoreboard`).join('. ')+'. Check the play log before going on.';B.innerHTML=kind==='game'?'<button type="button" class="btn s" id="dCsv">Download CSV anyway</button>':`<button type="button" class="btn s" id="dGo">End ${esc(perName(half()))} anyway</button>`;return}
   r.className='res ok';
-  if(kind==='half'){r.textContent='Matches. Halftime score saved.';B.innerHTML='<button type="button" class="btn" id="dGo">Start 2nd half</button>';return}
+  if(kind==='half'){r.textContent='Matches. Score saved.';B.innerHTML=`<button type="button" class="btn" id="dGo">Start ${esc(perName(nextPer(half())))}</button>`;return}
   const tied=+a===+b;r.textContent=tied?'Matches, and the game is tied.':'Matches.';
   B.innerHTML=tied?'<button type="button" class="btn" id="dOT">Start overtime</button>':'<button type="button" class="btn" id="dSend">Send to nwadb.org</button><button type="button" class="btn s" id="dCsv">Download CSV</button>'};
  d.oninput=upd;
  d.onclick=async e=>{const id=e.target.id;const a=d.querySelector('[data-sb=A]').value,b=d.querySelector('[data-sb=B]').value;
   try{
-   if(id==='dGo'){await api('game/'+gid+'/period',{body:{period:'2',half_a:a,half_b:b}});d.close();await pull();toast('2nd half')}
-   if(id==='dOT'){const n=half().startsWith('OT')?+half().slice(2)+1:1;await api('game/'+gid+'/period',{body:{period:'OT'+n}});d.close();await pull();toast('Overtime')}
+   if(id==='dGo'){const nx=nextPer(half());await api('game/'+gid+'/period',{body:{period:nx,ended:half(),a,b}});d.close();await pull();toast(perName(nx))}
+   if(id==='dOT'){const n=isOT(half())?(+half().slice(2)||1)+1:1;await api('game/'+gid+'/period',{body:{period:'OT'+n,ended:half(),a,b}});d.close();await pull();toast('Overtime')}
    if(id==='dCsv')csv();
    if(id==='dSend'){if(queue.length){$('#dRes').textContent='Some plays are still sending. Try again in a moment.';return}await api('game/'+gid+'/final',{body:{off_a:a,off_b:b}});await pull();$('#dRes').innerHTML=`Sent. It’s on the <a href="/#results">Results page</a> and player stats are updated.`;$('#dBtns').innerHTML='<button type="button" class="btn s" id="dCsv">Download CSV</button>'}
   }catch(x){$('#dRes').className='res bad';$('#dRes').textContent=x.message}};
@@ -414,6 +427,8 @@ function removeCid(cid){const i=queue.findIndex(q=>q.cid===cid&&!q.undo);if(i>=0
 $('#undo').onclick=()=>{if(locked())return;const E=events();for(let i=mine.length-1;i>=0;i--){const c=mine[i];const e=E.find(x=>x.cid===c);mine.splice(i,1);LS.set(mineKey(),mine);if(e){removeCid(c);toast('Removed: '+LBL[e.stat]+' · '+pname(e.pid));return}}toast('Nothing to undo on this tablet')};
 $('#log').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b&&!locked())removeCid(b.dataset.del)});
 $('#tosIn').onchange=async e=>{try{await api('game/'+gid+'/settings',{body:{tos:e.target.value}});await pull()}catch(x){toast(x.message)}};
+$('#carIn').onchange=async e=>{try{await api('game/'+gid+'/settings',{body:{carry:e.target.value}});await pull()}catch(x){toast(x.message)}};
+$('#fmtIn').onchange=async e=>{try{await api('game/'+gid+'/settings',{body:{fmt:e.target.value}});await pull()}catch(x){toast(x.message);await pull()}};
 $('#numBtn').onclick=()=>{editNums=!editNums;$('#numBtn').textContent=editNums?'Done editing numbers':'Edit jersey numbers';all()};
 $('#reopen').onclick=async()=>{try{await api('game/'+gid+'/reopen',{body:{}});await pull();toast('Reopened')}catch(x){toast(x.message)}};
 window.addEventListener('online',flush);
