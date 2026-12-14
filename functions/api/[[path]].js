@@ -247,6 +247,17 @@ export async function onRequest(ctx) {
     // Any write that names a league year must point at a league that exists
     const LG = isLg(body.year) ? await leagueRow(db, body.year) : null;
     if (isLg(body.year) && !LG) return err('League not found.', 404);
+    if (m === 'POST' && path === 'roster/delete') {
+      // body: {year, league, team_id}. Refused while the team has games or a bracket seed in that year and league.
+      const y = String(body.year || ''), lg = body.league, tid = +body.team_id;
+      if (!y || !lg || !tid) return err('Missing roster details.');
+      const g = await db.prepare('SELECT COUNT(*) AS n FROM games WHERE year = ? AND league = ? AND (team_a = ? OR team_b = ?)').bind(y, lg, tid, tid).first();
+      if (g.n) return err(`This team has ${g.n} game${g.n > 1 ? 's' : ''} set up. Delete ${g.n > 1 ? 'those games' : 'that game'} (or the bracket) first.`, 409);
+      const bs = (await db.prepare('SELECT seeds FROM brackets WHERE year = ? AND league = ?').bind(y, lg).all()).results;
+      if (bs.some(b => JSON.parse(b.seeds || '[]').includes(tid))) return err('This team is seeded in a bracket. Delete the bracket first.', 409);
+      await db.prepare('DELETE FROM rosters WHERE year = ? AND league = ? AND team_id = ?').bind(y, lg, tid).run();
+      return json({ ok: true });
+    }
     if (m === 'POST' && path === 'roster') {
       // body: {year, league, team_id?, team_name, coach, players:[[pid|null, name, num?]]}
       const { year, league, team_name, coach } = body;

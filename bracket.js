@@ -135,6 +135,7 @@
     const place = (g, x, y) => { pos[g.gno] = { x, y }; nodes.push(g); };
     const sideLbl = s => (s[0] === 'S' ? '#' + s.slice(1) : s[0] === 'L' ? 'L' + s.slice(1) : '');
     const top = 74, secH = 34;
+    const IW = 470, IH = 150; let info = null;
     let W = 0, H = 0, gbox = null; const heads = []; let standY = 0, standW = 0, standH = 0, standRows = null;
     if (o.fmt === 'rr') {
       const rr = G.filter(g => g.stage === 'R'), cols = Math.max(...rr.map(g => g.col));
@@ -143,7 +144,8 @@
       const fx = M + cols * CW + 16; const fin = G.filter(g => g.stage !== 'R');
       heads.push([fx, top + 4, 'Finals']);
       fin.forEach((g, i) => place(g, fx, top + secH + 4 + i * (NODE + GAP)));
-      W = fx + BW + 14 + PLW + M; H = top + secH + 4 + Math.max(...[...rr, ...fin].map(g => pos[g.gno].y - top - secH - 4)) + NODE + 14;
+      W = fx + BW + 14 + PLW + M; info = { x: W + 10, y: top + 8, w: IW, h: IH }; W = info.x + IW + M;
+      H = top + secH + 4 + Math.max(...[...rr, ...fin].map(g => pos[g.gno].y - top - secH - 4)) + NODE + 14;
       // round robin standings
       const T = {};
       rr.forEach(g => [[g.ta, g.sa, g.sb], [g.tb, g.sb, g.sa]].forEach(([t, f, a]) => { if (t == null) return; const r = T[t] || (T[t] = { t, w: 0, l: 0, gp: 0, pf: 0, pa: 0 }); if (g.status === 'final' && f != null) { r.gp++; r.pf += f; r.pa += a; if (f > a) r.w++; else r.l++; } }));
@@ -188,6 +190,14 @@
       place(fin, fx, fy);
       W = fx + BW + 14 + PLW + M;
       H = Math.max(...nodes.map(g => pos[g.gno].y)) + NODE + 10;
+      info = { x: W - IW - M, y: top + 8, w: IW, h: IH };
+      {
+        const occ0 = nodes.map(g => [pos[g.gno].x - 6, pos[g.gno].y - 6, BW + 12, NODE + 12]).concat([[fx + BW, fy - 6, 14 + PLW + 6, NODE + 12]]);
+        nodes.forEach(g => ['a', 'b'].forEach(sd => { const sx = g[sd]; if (sx[0] !== 'W') return; const src = byNo[+sx.slice(1)]; if (!src || !pos[src.gno]) return;
+          const x1 = pos[src.gno].x + BW, y1 = pos[src.gno].y + NODE / 2, x2 = pos[g.gno].x, y2 = pos[g.gno].y + (sd === 'a' ? NH : NH + BH), mx = x2 - 12;
+          occ0.push([x1, y1 - 4, mx - x1, 8], [mx - 4, Math.min(y1, y2), 8, Math.abs(y2 - y1)]); }));
+        if (occ0.some(([a, b, w, h]) => info.x < a + w && info.x + IW > a && info.y < b + h && info.y + IH > b)) { info.x = W; W += IW + M; }
+      }
       // 3-game guarantee games: put the box in the first empty spot (fewest extra pixels), checking games, place labels and lines
       const pl = G.filter(g => g.stage === 'P');
       if (pl.length) {
@@ -198,6 +208,7 @@
           const x1 = pos[src.gno].x + BW, y1 = pos[src.gno].y + NODE / 2, x2 = pos[g.gno].x, y2 = pos[g.gno].y + (sd === 'a' ? NH : NH + BH), mx = x2 - 12;
           occ.push([x1, y1 - 4, mx - x1, 8], [mx - 4, Math.min(y1, y2), 8, Math.abs(y2 - y1)], [mx, y2 - 4, x2 - mx, 8]); }));
         heads.forEach(([x, y]) => occ.push([x, y, 200, secH]));
+        if (info) occ.push([info.x - 10, info.y - 10, info.w + 20, info.h + 20]);
         const hit = (x, y) => occ.some(([a, b, w, h]) => x < a + w && x + bw > a && y < b + h && y + bh > b);
         let best = null;
         for (let x = M; x <= W; x += 20) for (let y = top + 4; y <= H + 10; y += 10) {
@@ -260,8 +271,12 @@
     }
     if (o.fmt === 'rr' && o.rule) { const ry = standRows ? standY + standH + 12 : H; extra += `<div class="rule" style="left:${M}px;top:${ry}px">${esc(o.rule)}</div>`; H = Math.max(H, ry + 34); }
     W = Math.max(W, 700);
+    const logo = opt.logo || '/logo.png';
+    const wmW = Math.min(W * 0.42, (H - top) * 1.25);
+    extra = `<img class="wm" src="${esc(logo)}" alt="" style="left:${(W - wmW) / 2}px;top:${top + (H - top - wmW * 0.655) / 2}px;width:${wmW}px">` + extra;
+    if (info) extra += `<div class="info" style="left:${info.x}px;top:${info.y}px;width:${info.w}px;height:${info.h}px"><div class="lgo"><img src="${esc(logo)}" alt="NWADB"></div><div class="itx"><b>${esc(o.edition || o.title || '')}</b>${o.dates ? `<span class="dt">${esc(o.dates)}</span>` : ''}${(o.venue || []).filter(Boolean).map(v => `<span>${esc(v)}</span>`).join('')}</div></div>`;
     const legend = days.map(d => `<span style="background:${dayCol(d)}">${esc(new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long' }))}</span>`).join('');
-    const sub = ['Northwest Association of Deaf Basketball', o.dates, (o.venue || []).filter(Boolean).join(', ')].filter(Boolean).map(esc).join(' · ');
+    const sub = esc('Northwest Association of Deaf Basketball');
     const head = `<div class="tt"><b>${esc(o.title || '')}</b><span>${sub}</span><em>${legend}</em></div>`;
     return `<div class="nwbk" style="width:${W}px;height:${H}px">${head}<svg width="${W}" height="${H}" aria-hidden="true"><path d="${lines.join('')}" /></svg>${extra}${nodes.map(box).join('')}${nodes.map(res).join('')}</div>`;
   }
@@ -283,6 +298,11 @@
 .nwbk .tt b{font:800 32px Archivo,Inter,Arial,sans-serif;color:#f2661c}.nwbk .tt span{flex:1;white-space:normal;line-height:1.15;overflow:hidden;max-height:46px}
 .nwbk .tt em{font-style:normal;display:flex;gap:8px}.nwbk .tt em span{flex:none;color:#111;font:800 17px Inter,Arial,sans-serif;padding:6px 14px;border-radius:6px}
 .nwbk .st{position:absolute;border-collapse:collapse;font:600 24px Inter,Arial,sans-serif}.nwbk .st th{font-size:18px;color:#555;text-align:right;padding:10px 16px;border-bottom:3px solid #111}.nwbk .st td{padding:11px 16px;text-align:right;border-bottom:1px solid #ddd}.nwbk .st td:nth-child(2),.nwbk .st th:nth-child(2){text-align:left;font-weight:800}.nwbk .st td:first-child{color:#e2620f;font-weight:800;text-align:left}
+.nwbk .wm{position:absolute;opacity:.07;pointer-events:none}
+.nwbk svg,.nwbk .bg,.nwbk .pl,.nwbk .hd,.nwbk .gbox,.nwbk .st,.nwbk .info{z-index:1}
+.nwbk .info{position:absolute;display:flex;gap:16px;align-items:center;background:#fff;border:3px solid #111;border-radius:14px;padding:12px 16px;box-sizing:border-box}
+.nwbk .info .lgo{flex:none;width:150px;height:118px;background:#111;border-radius:10px;display:grid;place-items:center}.nwbk .info .lgo img{width:136px}
+.nwbk .info .itx{display:flex;flex-direction:column;gap:3px;min-width:0}.nwbk .info b{font:800 24px/1.1 Archivo,Inter,Arial,sans-serif;color:#e2620f}.nwbk .info span{font:600 18px/1.2 Inter,Arial,sans-serif}.nwbk .info .dt{font-weight:800;font-size:20px}
 .nwbk .rule{position:absolute;font:600 19px Inter,Arial,sans-serif;color:#555}`;
   // Build draw() options from an /api/live answer.
   function fromLive(L, y, l, test, name) {
@@ -290,7 +310,7 @@
     const games = (L.games || []).filter(g => g.y === y && g.l === l && !!g.test === !!test && g.sl).map(g => ({ id: g.id, gno: +g.g, o: g.bo, a: g.sl[0], b: g.sl[1], stage: g.stage, col: g.col, place: g.place, ta: g.tm[0][0], tb: g.tm[1][0], sa: g.status === 'scheduled' ? null : g.tm[0][1], sb: g.status === 'scheduled' ? null : g.tm[1][1], status: g.status, d: g.d, time: g.time, court: g.court }));
     const ed = l === 'Women' ? +y - 1992 : +y - 1955, info = b.info || {};
     const rule = b.fmt !== 'rr' ? '' : b.seeds.length === 3 ? 'Each team plays the other two twice. The two teams with the most wins (then highest average points per game) play for the championship.' : 'The teams with the most wins (then highest average points per game) play for the championship. The other two teams play for 3rd place.';
-    return { games, seeds: b.seeds, fmt: b.fmt, name, title: (test ? 'PRACTICE · ' : '') + ord(ed).toUpperCase() + ' ANNUAL ' + (l === 'Women' ? 'WOMEN' : 'MEN'), dates: info.dates || '', venue: info.venue || [], rule, info };
+    return { games, seeds: b.seeds, fmt: b.fmt, name, title: (test ? 'PRACTICE · ' : '') + ord(ed).toUpperCase() + ' ANNUAL ' + (l === 'Women' ? 'WOMEN' : 'MEN'), edition: ord(ed) + ' Annual ' + (l === 'Women' ? 'Women’s' : 'Men’s') + ' Tournament', dates: info.dates || '', venue: info.venue || [], rule, info };
   }
   // Shrink a drawn bracket to its box's width (never below minK; the box scrolls past that).
   function fit(wrap, minK) {
