@@ -68,6 +68,12 @@ main{padding:14px max(16px,3vw) 140px;max-width:1300px;margin:0 auto}
 textarea{width:100%;min-height:180px}
 </style>
 <section id="listV" class="hide">
+ <div class="card" id="testC">
+  <h2>Test game</h2>
+  <p class="note">Try the app with two made-up teams and random players. Test games never appear on nwadb.org.</p>
+  <div class="row"><label>Rules <select id="tgR"><option value="Men">Men (two halves)</option><option value="Women">Women (four quarters)</option></select></label><button class="btn" id="tgGo">Start test game</button><button class="btn d hide" id="tgClr">Delete test games</button></div>
+  <p class="err" id="tgErr"></p>
+ </div>
  <div class="card">
   <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Games</h2><label class="row" style="align-items:center;font-weight:600">Showing <select id="yr" style="max-width:62vw"></select></label></div>
   <p class="note" id="listNote"></p>
@@ -296,10 +302,12 @@ async function loadList(){
  const y=$('#yr').value||thisYear;const LG=isLg(y);
  document.querySelectorAll('.lgOnly').forEach(e=>e.classList.toggle('hide',!LG));document.querySelectorAll('.tnOnly').forEach(e=>e.classList.toggle('hide',LG));
  const [s,l]=await Promise.all([STATIC?Promise.resolve(STATIC):fetch('/data.json').then(r=>r.json()),LG?api('live?year='+y).then(a=>[a,{games:[]}]):Promise.all([api('live?year='+y),api('live?year='+y+'&test=1')])]);
- STATIC=s;LIVE={games:[...l[0].games,...l[1].games],teams:{...l[0].teams},players:{...l[0].players},rosters:l[0].rosters};
+ const tg=await api('live?year=TEST&test=1').catch(()=>({games:[],teams:{},players:{}}));
+ STATIC=s;LIVE={games:[...l[0].games,...l[1].games,...tg.games],teams:{...tg.teams,...l[0].teams},players:{...tg.players,...l[0].players},rosters:l[0].rosters};
+ $('#tgClr').classList.toggle('hide',!tg.games.length);
  if(LG){const lg=lgOf(y);$('#ngF').value=lg.fmt;$('#ngTo').value=lg.tos;$('#scTo').value=lg.tos;$('#nrL').value='League';$('#lsN').value=lg.name;$('#lsS').value=lg.season;$('#lsTo').value=lg.tos;$('#lsCa').value=lg.carry;$('#lsF').textContent=`Games are played in ${fmtName(lg.fmt)}. The format of a game can still be changed on its own page before the first play.`;$('#stand').innerHTML=standings(LIVE.games)}
  const gs=LIVE.games.sort((a,b)=>(a.d||'').localeCompare(b.d||'')||(+a.g||0)-(+b.g||0)||a.id-b.id);
- $('#games').innerHTML=gs.length?gs.map(g=>`<button class="gi" data-g="${g.id}"><span><b>${esc(tname(g.tm[0][0]))} vs ${esc(tname(g.tm[1][0]))}</b>${g.test?'<span class="tst">Practice</span>':''}<small>${[LG?'':esc(g.l),g.g?'Game '+esc(g.g):'',g.lbl?esc(g.lbl):'',g.d?esc(g.d)+(g.time?' '+esc(g.time):''):'',g.tm[0][1]+'–'+g.tm[1][1]].filter(Boolean).join(' · ')}</small></span><span class="st ${g.status}">${g.status==='final'?'Final':g.status==='live'?'Live':'Not started'}</span></button>`).join(''):`<p class="empty">No games set up for ${LG?esc(lgName(y)):esc(y)} yet. ${LG&&!LIVE.rosters.length?'Add the team rosters below first, then set up games.':'Set one up below.'}</p>`;
+ $('#games').innerHTML=gs.length?gs.map(g=>`<button class="gi" data-g="${g.id}"><span><b>${esc(tname(g.tm[0][0]))} vs ${esc(tname(g.tm[1][0]))}</b>${g.y==='TEST'?'<span class="tst">Test game</span>':g.test?'<span class="tst">Practice</span>':''}<small>${[LG&&g.y!=='TEST'?'':esc(g.l),g.g?'Game '+esc(g.g):'',g.lbl?esc(g.lbl):'',g.d?esc(g.d)+(g.time?' '+esc(g.time):''):'',g.tm[0][1]+'–'+g.tm[1][1]].filter(Boolean).join(' · ')}</small></span><span class="st ${g.status}">${g.status==='final'?'Final':g.status==='live'?'Live':'Not started'}</span></button>`).join(''):`<p class="empty">No games set up for ${LG?esc(lgName(y)):esc(y)} yet. ${LG&&!LIVE.rosters.length?'Add the team rosters below first, then set up games.':'Set one up below.'}</p>`;
  // team choices: rosters saved for this year, then the most recent year on file (for practice games)
  const opts=[];
  LIVE.rosters.forEach(r=>opts.push({k:'L'+r.t+'|'+r.l,label:LG?r.name:r.name+' ('+r.l+')',l:r.l,t:r.t,live:true}));
@@ -313,6 +321,24 @@ async function loadList(){
 }
 $('#ngA').onchange=()=>{if(isLg($('#yr').value))return;const A=_opts.find(x=>x.k===$('#ngA').value);if(A)$('#ngF').value=A.l==='Women'?'q':'h'};
 $('#games').onclick=e=>{const b=e.target.closest('[data-g]');if(b)location.hash='game-'+b.dataset.g};
+const RND=a=>a[Math.floor(Math.random()*a.length)];
+const FIRST=['Alex','Jordan','Taylor','Casey','Riley','Morgan','Jamie','Avery','Quinn','Drew','Reese','Parker','Rowan','Skyler','Cameron','Dakota','Emerson','Hayden','Logan','Peyton','Sam','Blake','Kendall','Marley'];
+const LAST=['Rivera','Nguyen','Patel','Johnson','Okafor','Larsen','Kim','Torres','Brooks','Hughes','Novak','Silva','Reyes','Fischer','Morales','Bennett','Sato','Walsh','Ortiz','Grant','Hale','Price','Lund','Vance'];
+const CITY=['Boise','Spokane','Tacoma','Eugene','Ogden','Reno','Billings','Yakima','Salem','Provo','Missoula','Bend'];
+const MASC=['Hawks','Bears','Comets','Storm','Wolves','Pilots','Rockets','Falcons','Thunder','Ravens','Lynx','Bison'];
+function fakeTeam(used){let n;do{n='Test '+RND(CITY)+' '+RND(MASC)}while(used.has(n));used.add(n);
+ const nums=new Set(),names=new Set(),pl=[];const k=8+Math.floor(Math.random()*3);
+ while(pl.length<k){const nm=RND(FIRST)+' '+RND(LAST);if(names.has(nm))continue;let j;do{j=String(Math.floor(Math.random()*55))}while(nums.has(j));names.add(nm);nums.add(j);pl.push([null,nm,j])}
+ return {name:n,coach:RND(FIRST)+' '+RND(LAST),pl}}
+$('#tgGo').onclick=async()=>{$('#tgErr').textContent='';const L=$('#tgR').value;const b=$('#tgGo');b.disabled=true;
+ try{const used=new Set(Object.values(LIVE?LIVE.teams:{}));const ids=[];
+  for(const T of [fakeTeam(used),fakeTeam(used)]){const r=await api('roster',{body:{year:'TEST',league:L,team_name:T.name,coach:T.coach,players:T.pl}});ids.push(r.team_id)}
+  const g=await api('games',{body:{year:'TEST',league:L,label:'Test game',date:new Date().toISOString().slice(0,10),fmt:L==='Women'?'q':'h',tos:4,team_a:ids[0],team_b:ids[1],test:true}});
+  location.hash='game-'+g.id}catch(x){$('#tgErr').textContent=x.message}finally{b.disabled=false}};
+$('#tgClr').onclick=()=>{const d=$('#dlg');
+ d.innerHTML=`<form method="dialog" class="dl"><h2>Delete all test games?</h2><p class="note">This removes every test game and its made-up teams and players. Tournament games, practice games and leagues aren’t touched.</p><p class="err" id="tcErr"></p><div class="out2"><button type="button" class="btn d" id="tcGo">Delete test games</button><button value="x" class="btn s">Keep them</button></div></form>`;
+ d.querySelector('#tcGo').onclick=async()=>{try{await api('test/clear',{body:{}});d.close();await loadList();toast('Test games deleted')}catch(x){$('#tcErr').textContent=x.message}};
+ d.showModal()};
 let lastComp='';
 $('#yr').onchange=()=>{const v=$('#yr').value;if(v==='new'){$('#yr').value=lastComp||thisYear;newLeagueDlg();return}lastComp=v;LS.set('nwadb-comp',v);loadList().catch(e=>toast(e.message))};
 function newLeagueDlg(){
@@ -383,7 +409,7 @@ function board(E){
  $('#board').innerHTML=`<div class="board"><div class="t">${esc(tname(ta))}<small>${esc(((roster('A').c||[])[0]||'').replace(/\s*-\s*Coach$/,''))}</small></div><div class="sc"><span>${score('A',E)}</span><span>–</span><span>${score('B',E)}</span></div><div class="t r">${esc(tname(tb))}<small>${esc(((roster('B').c||[])[0]||'').replace(/\s*-\s*Coach$/,''))}</small></div></div>
  <div class="ctrls"><span class="per">${esc(perName(half()))}</span>${locked()?'':(half()===lastReg()||isOT(half()))?'<button class="endb" id="endGame">End game</button>':`<button class="endb" id="endHalf">End ${esc(perName(half()))}</button>`}<div class="seg" id="mode">${[['both','Both teams'],['A',tname(ta)+' only'],['B',tname(tb)+' only']].map(([v,l])=>`<button data-v="${v}" class="${mode===v?'on':''}">${esc(l)}</button>`).join('')}</div></div>
  <nav class="tabs">${[['enter','Enter stats'],['box','Box score']].map(([v,l])=>`<button data-tab="${v}" class="${tab===v?'on':''}">${l}</button>`).join('')}</nav>`;
- $('#hdMeta').textContent=`${isLg(G.y)?lgName(G.y):G.y+' '+G.l}${G.g?' · Game '+G.g:''}${G.lbl?' · '+G.lbl:''}${G.test?' · Practice':''}`;
+ $('#hdMeta').textContent=G.y==='TEST'?`Test game · ${G.l}’s rules`:`${isLg(G.y)?lgName(G.y):G.y+' '+G.l}${G.g?' · Game '+G.g:''}${G.lbl?' · '+G.lbl:''}${G.test?' · Practice':''}`;
 }
 function teamsV(E){
  const show=mode==='both'?['A','B']:[mode];
@@ -433,17 +459,17 @@ function endDlg(kind){
   r.className='res ok';
   if(kind==='half'){r.textContent='Matches. Score saved.';B.innerHTML=`<button type="button" class="btn" id="dGo">Start ${esc(perName(nextPer(half())))}</button>`;return}
   const tied=+a===+b;r.textContent=tied?'Matches, and the game is tied.':'Matches.';
-  B.innerHTML=tied?'<button type="button" class="btn" id="dOT">Start overtime</button>':`<button type="button" class="btn" id="dSend">${isLg(G.y)?'Save final score':'Send to nwadb.org'}</button>`+'<button type="button" class="btn s" id="dCsv">Download CSV</button>'};
- d.oninput=upd;
- d.onclick=async e=>{const id=e.target.id;const a=d.querySelector('[data-sb=A]').value,b=d.querySelector('[data-sb=B]').value;
+  B.innerHTML=tied?'<button type="button" class="btn" id="dOT">Start overtime</button>':`<button type="button" class="btn" id="dSend">${isLg(G.y)?'Save final score':G.test?'Finish game (not sent to nwadb.org)':'Send to nwadb.org'}</button>`+'<button type="button" class="btn s" id="dCsv">Download CSV</button>'};
+ d.oninput=()=>{if(d.querySelector('[data-sb=A]'))upd()};
+ d.onclick=async e=>{if(!d.querySelector('[data-sb=A]'))return;const id=e.target.id;const a=d.querySelector('[data-sb=A]').value,b=d.querySelector('[data-sb=B]').value;
   try{
    if(id==='dGo'){const nx=nextPer(half());await api('game/'+gid+'/period',{body:{period:nx,ended:half(),a,b}});d.close();await pull();toast(perName(nx))}
    if(id==='dOT'){const n=isOT(half())?(+half().slice(2)||1)+1:1;await api('game/'+gid+'/period',{body:{period:'OT'+n,ended:half(),a,b}});d.close();await pull();toast('Overtime')}
    if(id==='dCsv')csv();
-   if(id==='dSend'){if(queue.length){$('#dRes').textContent='Some plays are still sending. Try again in a moment.';return}await api('game/'+gid+'/final',{body:{off_a:a,off_b:b}});await pull();$('#dRes').innerHTML=isLg(G.y)?'Saved. The league standings are updated.':G.test?'Saved as a practice game. Practice games don’t appear on nwadb.org.':`Sent. It’s on the <a href="/#results">Results page</a> and player stats are updated.`;$('#dBtns').innerHTML='<button type="button" class="btn s" id="dCsv">Download CSV</button>'}
+   if(id==='dSend'){if(queue.length){$('#dRes').textContent='Some plays are still sending. Try again in a moment.';return}await api('game/'+gid+'/final',{body:{off_a:a,off_b:b}});await pull();$('#dRes').innerHTML=isLg(G.y)?'Saved. The league standings are updated.':G.y==='TEST'?'Test game finished. It isn’t on nwadb.org.':G.test?'Saved as a practice game. Practice games don’t appear on nwadb.org.':`Sent. It’s on the <a href="/#results">Results page</a> and player stats are updated.`;$('#dBtns').innerHTML='<button type="button" class="btn s" id="dCsv">Download CSV</button>'}
   }catch(x){$('#dRes').className='res bad';$('#dRes').textContent=x.message}};
  d.showModal();d.querySelector('input').focus()}
-function all(){if(!G)return;const E=events();board(E);teamsV(E);keysV();logV(E);if(tab==='box')boxV(E);$('#lockMsg').classList.toggle('hide',!locked());$('#lockT').textContent=isLg(G.y)?'Final score saved.':G.test?'Practice game finished.':'Submitted to nwadb.org.';syncV();
+function all(){if(!G)return;const E=events();board(E);teamsV(E);keysV();logV(E);if(tab==='box')boxV(E);$('#lockMsg').classList.toggle('hide',!locked());$('#lockT').textContent=isLg(G.y)?'Final score saved.':G.y==='TEST'?'Test game finished.':G.test?'Practice game finished.':'Submitted to nwadb.org.';syncV();
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+tab));$('#pad').classList.toggle('hide',tab!=='enter')}
 
 async function pull(){if(!gid)return;try{const g=await api('game/'+gid);if(String(g.id)!==String(gid))return;G=g;online=true;

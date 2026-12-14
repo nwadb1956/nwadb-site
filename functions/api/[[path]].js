@@ -90,14 +90,14 @@ export async function onRequest(ctx) {
       const test = url.searchParams.get('test') === '1';
       const year = url.searchParams.get('year');
       let q = 'SELECT * FROM games WHERE test = ?';const a = [test ? 1 : 0];
-      if (year) { q += ' AND year = ?'; a.push(year); } else q += " AND year NOT LIKE 'L%'";
+      if (year) { q += ' AND year = ?'; a.push(year); } else q += " AND year NOT LIKE 'L%' AND year <> 'TEST'";
       const games = (await db.prepare(q + ' ORDER BY date, id').bind(...a).all()).results;
       const out = [];
       for (const g of games) out.push(await gameOut(db, g, false));
       const teams = Object.fromEntries((await db.prepare('SELECT id, name FROM teams').all()).results.map(r => [r.id, r.name]));
       const players = Object.fromEntries((await db.prepare('SELECT id, name FROM players').all()).results.map(r => [r.id, r.name]));
       let rq = 'SELECT * FROM rosters';const ra = [];
-      if (year) { rq += ' WHERE year = ?'; ra.push(year); } else rq += " WHERE year NOT LIKE 'L%'";
+      if (year) { rq += ' WHERE year = ?'; ra.push(year); } else rq += " WHERE year NOT LIKE 'L%' AND year <> 'TEST'";
       const rosters = (await db.prepare(rq).bind(...ra).all()).results.map(r => ({ y: r.year, l: r.league, t: r.team_id, name: r.team_name, pl: JSON.parse(r.players || '[]'), nums: JSON.parse(r.nums || '{}'), c: r.coach ? [r.coach] : [] }));
       return json({ games: out, teams, players, rosters });
     }
@@ -139,6 +139,16 @@ export async function onRequest(ctx) {
       await db.batch([db.prepare('DELETE FROM rosters WHERE year = ?').bind(key), db.prepare('DELETE FROM leagues WHERE id = ?').bind(lg.id)]);
       return json({ ok: true });
     }
+    // Test games (made-up teams from the stat keeper's "Start test game") are stored with year = 'TEST'
+    if (m === 'POST' && path === 'test/clear') {
+      const R = (await db.prepare("SELECT team_id, players FROM rosters WHERE year = 'TEST'").all()).results;
+      const tids = R.map(r => r.team_id), pids = R.flatMap(r => JSON.parse(r.players || '[]')).filter(p => p >= NEW_ID_BASE);
+      const st = [db.prepare("DELETE FROM events WHERE game_id IN (SELECT id FROM games WHERE year = 'TEST')"), db.prepare("DELETE FROM games WHERE year = 'TEST'"), db.prepare("DELETE FROM rosters WHERE year = 'TEST'")];
+      for (const t of tids) st.push(db.prepare("DELETE FROM teams WHERE id = ? AND NOT EXISTS (SELECT 1 FROM rosters WHERE team_id = ? AND year <> 'TEST')").bind(t, t));
+      for (const p of pids) st.push(db.prepare('DELETE FROM players WHERE id = ?').bind(p));
+      await db.batch(st);
+      return json({ ok: true, teams: tids.length });
+    }
     // Any write that names a league year must point at a league that exists
     const LG = isLg(body.year) ? await leagueRow(db, body.year) : null;
     if (isLg(body.year) && !LG) return err('League not found.', 404);
@@ -170,7 +180,7 @@ export async function onRequest(ctx) {
       if (!year || !league || !team_a || !team_b) return err('Missing game details.');
       const f = fmt === 'q' || fmt === 'h' ? fmt : LG ? (LG.fmt || 'h') : (league === 'Women' ? 'q' : 'h');
       const r = await db.prepare('INSERT INTO games (year, league, gno, label, date, time, team_a, team_b, status, test, tos, carry, fmt, period, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(String(year), league, gno ? String(gno) : null, label || null, date || null, time || null, team_a, team_b, 'scheduled', test && !LG ? 1 : 0, num0(tos, LG ? LG.tos ?? 4 : 4), LG ? LG.carry ?? 3 : 3, f, f === 'q' ? 'Q1' : '1', now).run();
+        .bind(String(year), league, gno ? String(gno) : null, label || null, date || null, time || null, team_a, team_b, 'scheduled', String(year) === 'TEST' ? 1 : test && !LG ? 1 : 0, num0(tos, LG ? LG.tos ?? 4 : 4), LG ? LG.carry ?? 3 : 3, f, f === 'q' ? 'Q1' : '1', now).run();
       return json({ ok: true, id: r.meta.last_row_id });
     }
     if (m === 'POST' && path === 'schedule') {
