@@ -7,8 +7,13 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS rosters (year TEXT, league TEXT, team_id INTEGER, team_name TEXT, players TEXT, nums TEXT, coach TEXT, PRIMARY KEY (year, league, team_id))`,
   `CREATE TABLE IF NOT EXISTS games (id INTEGER PRIMARY KEY AUTOINCREMENT, year TEXT, league TEXT, gno TEXT, label TEXT, date TEXT, team_a INTEGER, team_b INTEGER, status TEXT DEFAULT 'scheduled', test INTEGER DEFAULT 0, off_a INTEGER, off_b INTEGER, updated INTEGER, period TEXT DEFAULT '1', tos INTEGER DEFAULT 4, half_a INTEGER, half_b INTEGER, time TEXT)`,
   `CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, game_id INTEGER, team TEXT, pid INTEGER, stat TEXT, half TEXT, ts INTEGER, cid TEXT UNIQUE, del INTEGER DEFAULT 0)`,
-  `CREATE INDEX IF NOT EXISTS ev_game ON events (game_id)`
+  `CREATE INDEX IF NOT EXISTS ev_game ON events (game_id)`,
+  // League mode: a league's games and rosters are stored with year = 'L' + league id and never appear on nwadb.org
+  `CREATE TABLE IF NOT EXISTS leagues (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, season TEXT, fmt TEXT DEFAULT 'h', tos INTEGER DEFAULT 4, carry INTEGER DEFAULT 3, created INTEGER)`
 ];
+const isLg = y => /^L\d+$/.test(String(y || ''));
+async function leagueRow(db, y) { return isLg(y) ? db.prepare('SELECT * FROM leagues WHERE id = ?').bind(+String(y).slice(1)).first() : null; }
+const num0 = (v, d) => v != null && v !== '' && Number.isFinite(+v) ? Math.max(0, +v) : d;
 const NEW_ID_BASE = 900000;
 const STATS = ['m2', 'x2', 'm3', 'x3', 'mf', 'xf', 'or', 'dr', 'as', 'st', 'bl', 'to', 'pf', 'tf', 'tm', 'bt'];
 const TEAM_STATS = ['tm', 'bt']; // timeout, bench/coach technical (pid 0)
@@ -85,16 +90,20 @@ export async function onRequest(ctx) {
       const test = url.searchParams.get('test') === '1';
       const year = url.searchParams.get('year');
       let q = 'SELECT * FROM games WHERE test = ?';const a = [test ? 1 : 0];
-      if (year) { q += ' AND year = ?'; a.push(year); }
+      if (year) { q += ' AND year = ?'; a.push(year); } else q += " AND year NOT LIKE 'L%'";
       const games = (await db.prepare(q + ' ORDER BY date, id').bind(...a).all()).results;
       const out = [];
       for (const g of games) out.push(await gameOut(db, g, false));
       const teams = Object.fromEntries((await db.prepare('SELECT id, name FROM teams').all()).results.map(r => [r.id, r.name]));
       const players = Object.fromEntries((await db.prepare('SELECT id, name FROM players').all()).results.map(r => [r.id, r.name]));
       let rq = 'SELECT * FROM rosters';const ra = [];
-      if (year) { rq += ' WHERE year = ?'; ra.push(year); }
+      if (year) { rq += ' WHERE year = ?'; ra.push(year); } else rq += " WHERE year NOT LIKE 'L%'";
       const rosters = (await db.prepare(rq).bind(...ra).all()).results.map(r => ({ y: r.year, l: r.league, t: r.team_id, name: r.team_name, pl: JSON.parse(r.players || '[]'), nums: JSON.parse(r.nums || '{}'), c: r.coach ? [r.coach] : [] }));
       return json({ games: out, teams, players, rosters });
+    }
+    if (m === 'GET' && path === 'leagues') {
+      const r = (await db.prepare("SELECT l.*, (SELECT COUNT(*) FROM games g WHERE g.year = 'L' || l.id) AS games FROM leagues l ORDER BY l.id DESC").all()).results;
+      return json({ leagues: r.map(x => ({ id: x.id, key: 'L' + x.id, name: x.name, season: x.season || '', fmt: x.fmt || 'h', tos: x.tos ?? 4, carry: x.carry ?? 3, games: x.games })) });
     }
     let mm;
     if (m === 'GET' && (mm = path.match(/^game\/(\d+)$/))) {
@@ -106,6 +115,33 @@ export async function onRequest(ctx) {
     }
     // ---------- writes ----------
     if (m === 'POST' && path === 'check') return json({ ok: true });
+    if (m === 'POST' && path === 'leagues') {
+      const name = String(body.name || '').trim().slice(0, 80);
+      if (!name) return err('Give the league a name.');
+      const fmt = body.fmt === 'q' ? 'q' : 'h';
+      const r = await db.prepare('INSERT INTO leagues (name, season, fmt, tos, carry, created) VALUES (?, ?, ?, ?, ?, ?)')
+        .bind(name, String(body.season || '').trim().slice(0, 40) || null, fmt, num0(body.tos, 4), num0(body.carry, 3), now).run();
+      return json({ ok: true, id: r.meta.last_row_id, key: 'L' + r.meta.last_row_id });
+    }
+    if ((mm = path.match(/^league\/(\d+)\/(settings|delete)$/))) {
+      const lg = await db.prepare('SELECT * FROM leagues WHERE id = ?').bind(+mm[1]).first();
+      if (!lg) return err('League not found.', 404);
+      const key = 'L' + lg.id;
+      if (mm[2] === 'settings') {
+        const name = String(body.name ?? lg.name).trim().slice(0, 80);
+        if (!name) return err('Give the league a name.');
+        await db.prepare('UPDATE leagues SET name = ?, season = ?, tos = ?, carry = ? WHERE id = ?')
+          .bind(name, body.season != null ? (String(body.season).trim().slice(0, 40) || null) : lg.season, num0(body.tos, lg.tos ?? 4), num0(body.carry, lg.carry ?? 3), lg.id).run();
+        return json({ ok: true });
+      }
+      const n = await db.prepare('SELECT COUNT(*) AS n FROM games WHERE year = ?').bind(key).first();
+      if (n.n) return err('Only a league with no games can be deleted. Delete its games first.', 409);
+      await db.batch([db.prepare('DELETE FROM rosters WHERE year = ?').bind(key), db.prepare('DELETE FROM leagues WHERE id = ?').bind(lg.id)]);
+      return json({ ok: true });
+    }
+    // Any write that names a league year must point at a league that exists
+    const LG = isLg(body.year) ? await leagueRow(db, body.year) : null;
+    if (isLg(body.year) && !LG) return err('League not found.', 404);
     if (m === 'POST' && path === 'roster') {
       // body: {year, league, team_id?, team_name, coach, players:[[pid|null, name, num?]]}
       const { year, league, team_name, coach } = body;
@@ -132,17 +168,17 @@ export async function onRequest(ctx) {
     if (m === 'POST' && path === 'games') {
       const { year, league, gno, label, date, time, team_a, team_b, test, tos, fmt } = body;
       if (!year || !league || !team_a || !team_b) return err('Missing game details.');
-      const f = fmt === 'q' || fmt === 'h' ? fmt : (league === 'Women' ? 'q' : 'h');
-      const r = await db.prepare('INSERT INTO games (year, league, gno, label, date, time, team_a, team_b, status, test, tos, fmt, period, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(String(year), league, gno ? String(gno) : null, label || null, date || null, time || null, team_a, team_b, 'scheduled', test ? 1 : 0, Number.isFinite(+tos) && tos !== '' ? +tos : 4, f, f === 'q' ? 'Q1' : '1', now).run();
+      const f = fmt === 'q' || fmt === 'h' ? fmt : LG ? (LG.fmt || 'h') : (league === 'Women' ? 'q' : 'h');
+      const r = await db.prepare('INSERT INTO games (year, league, gno, label, date, time, team_a, team_b, status, test, tos, carry, fmt, period, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(String(year), league, gno ? String(gno) : null, label || null, date || null, time || null, team_a, team_b, 'scheduled', test && !LG ? 1 : 0, num0(tos, LG ? LG.tos ?? 4 : 4), LG ? LG.carry ?? 3 : 3, f, f === 'q' ? 'Q1' : '1', now).run();
       return json({ ok: true, id: r.meta.last_row_id });
     }
     if (m === 'POST' && path === 'schedule') {
       // body: {year, test, games:[{league, gno, label, date, time, team_a, team_b, tos}]}
       const L = (body.games || []).filter(x => x && x.league && x.team_a && x.team_b);
       if (!L.length) return err('No games to add.');
-      await db.batch(L.map(x => { const f = x.league === 'Women' ? 'q' : 'h'; return db.prepare('INSERT INTO games (year, league, gno, label, date, time, team_a, team_b, status, test, tos, fmt, period, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(String(body.year), x.league, x.gno ? String(x.gno) : null, x.label || null, x.date || null, x.time || null, +x.team_a, +x.team_b, 'scheduled', body.test ? 1 : 0, x.tos != null && x.tos !== '' ? +x.tos : 4, f, f === 'q' ? 'Q1' : '1', now); }));
+      await db.batch(L.map(x => { const f = LG ? (LG.fmt || 'h') : x.league === 'Women' ? 'q' : 'h'; return db.prepare('INSERT INTO games (year, league, gno, label, date, time, team_a, team_b, status, test, tos, carry, fmt, period, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(String(body.year), x.league, x.gno ? String(x.gno) : null, x.label || null, x.date || null, x.time || null, +x.team_a, +x.team_b, 'scheduled', body.test && !LG ? 1 : 0, num0(x.tos, LG ? LG.tos ?? 4 : 4), LG ? LG.carry ?? 3 : 3, f, f === 'q' ? 'Q1' : '1', now); }));
       return json({ ok: true, added: L.length });
     }
     if ((mm = path.match(/^game\/(\d+)\/(events|undo|nums|final|reopen|delete|period|settings)$/))) {

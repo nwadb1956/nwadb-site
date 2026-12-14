@@ -63,18 +63,20 @@ main{padding:14px max(16px,3vw) 140px;max-width:1300px;margin:0 auto}
 .gi small{display:block;color:var(--mute);font-size:13px}
 .st{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--miss)}
 .st.live{background:var(--or);color:#fff}.st.final{background:var(--dk2);color:#fff}
+.stand td.n,.stand th.n{text-align:right}
 .tst{font-size:12px;font-weight:700;color:var(--or2);margin-left:6px}
 textarea{width:100%;min-height:180px}
 </style>
 <section id="listV" class="hide">
  <div class="card">
-  <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Games</h2><label class="row" style="align-items:center;font-weight:600">Year <select id="yr"></select></label></div>
+  <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Games</h2><label class="row" style="align-items:center;font-weight:600">Showing <select id="yr" style="max-width:62vw"></select></label></div>
   <p class="note" id="listNote"></p>
   <div class="gl" id="games"></div>
  </div>
+ <div class="card lgOnly hide" id="standC"><h2>Standings</h2><div id="stand"></div></div>
  <details class="card"><summary><b>Set up a game</b></summary>
   <div class="row" style="margin-top:12px">
-   <label>League <select id="ngL"><option>Men</option><option>Women</option></select></label>
+   <label class="tnOnly">League <select id="ngL"><option>Men</option><option>Women</option></select></label>
    <label>Game # <input id="ngNo" inputmode="numeric" size="4"></label>
    <label>Label <input id="ngLbl" placeholder="Winner’s bracket"></label>
    <label>Date <input id="ngD" type="date"></label>
@@ -86,14 +88,14 @@ textarea{width:100%;min-height:180px}
    <label style="flex:1 1 220px">Team 1 <select id="ngA"></select></label>
    <label style="flex:1 1 220px">Team 2 <select id="ngB"></select></label>
   </div>
-  <label class="row" style="margin-top:10px;align-items:center;font-weight:600"><input type="checkbox" id="ngT" style="min-height:auto;width:22px;height:22px"> Practice game (hidden from nwadb.org)</label>
+  <label class="row tnOnly" style="margin-top:10px;align-items:center;font-weight:600"><input type="checkbox" id="ngT" style="min-height:auto;width:22px;height:22px"> Practice game (hidden from nwadb.org)</label>
   <p class="err" id="ngErr"></p>
   <button class="btn" id="ngGo">Create game</button>
  </details>
  <details class="card"><summary><b>Add or update a team roster</b></summary>
   <p class="note">One player per line. Add a jersey number first if you know it, like “12 Johnny Hill”. Names that match past NWADB players are linked to their career stats automatically.</p>
   <div class="row">
-   <label>League <select id="nrL"><option>Men</option><option>Women</option></select></label>
+   <label class="tnOnly">League <select id="nrL"><option>Men</option><option>Women</option></select></label>
    <label style="flex:1 1 220px">Team name <input id="nrN"></label>
    <label style="flex:1 1 200px">Coach <input id="nrC"></label>
   </div>
@@ -108,6 +110,17 @@ textarea{width:100%;min-height:180px}
   <label class="row" style="margin-top:10px;align-items:center;font-weight:600">Timeouts per team <input id="scTo" inputmode="numeric" size="3" value="4" style="width:70px"></label>
   <p class="note" id="scChk"></p><p class="err" id="scErr"></p>
   <button class="btn" id="scGo">Add these games</button>
+ </details>
+ <details class="card lgOnly hide"><summary><b>League settings</b></summary>
+  <p class="note">League games stay in this app. Nothing from a league goes to nwadb.org.</p>
+  <div class="row" style="margin-top:10px">
+   <label style="flex:1 1 220px">League name <input id="lsN"></label>
+   <label>Season <input id="lsS" placeholder="Winter 2027"></label>
+   <label>Timeouts per team <input id="lsTo" inputmode="numeric" size="3"></label>
+   <label>Most carried into 2nd half <input id="lsCa" inputmode="numeric" size="3"></label>
+  </div>
+  <p class="note" id="lsF"></p><p class="err" id="lsErr"></p>
+  <div class="row"><button class="btn" id="lsGo">Save settings</button><button class="btn d" id="lsDel">Delete league</button></div>
  </details>
 </section>
 
@@ -145,7 +158,7 @@ textarea{width:100%;min-height:180px}
 .lock{background:var(--card);border-left:6px solid var(--dk2);padding:12px 14px;border-radius:12px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 </style>
 <section id="gameV" class="hide">
- <div class="lock hide" id="lockMsg"><span><b>Submitted to nwadb.org.</b> This game is locked.</span><button class="btn s" id="reopen">Reopen to fix a mistake</button></div>
+ <div class="lock hide" id="lockMsg"><span><b id="lockT">Submitted to nwadb.org.</b> This game is locked.</span><button class="btn s" id="reopen">Reopen to fix a mistake</button></div>
  <div class="view on" id="v-enter">
   <div class="teams" id="teams"></div>
   <div class="tools"><button id="numBtn">Edit jersey numbers</button><label class="row" style="align-items:center;font-weight:600;gap:6px">Timeouts per team <input id="tosIn" inputmode="numeric" size="2" style="width:64px"></label><label class="row" style="align-items:center;font-weight:600;gap:6px">Most carried into 2nd half <input id="carIn" inputmode="numeric" size="2" style="width:64px"></label><label class="row" style="align-items:center;font-weight:600;gap:6px">Format <select id="fmtIn"><option value="h">Two halves</option><option value="q">Four quarters</option></select></label></div>
@@ -222,6 +235,11 @@ let PIN=LS.get('nwadb-pin','');
 let STATIC=null; // data.json
 let LIVE=null;   // /api/live for year (incl. test)
 let G=null;      // current game from server
+let LEAGUES=[]; // leagues from /api/leagues
+const isLg=y=>/^L\d+$/.test(String(y||''));
+const lgOf=y=>LEAGUES.find(l=>l.key===y);
+const lgName=y=>{const l=lgOf(y);return l?l.name+(l.season?' · '+l.season:''):'League'};
+const fmtName=f=>f==='q'?'four quarters':'two halves';
 let gid=null, sel=null, editNums=false, mode='both', tab='enter';
 const half=()=>(G&&G.period)||'1';
 const ORD=['1st','2nd','3rd','4th'];
@@ -259,32 +277,68 @@ $('#toList').onclick=()=>{location.hash=''};
 
 /* ---------- list ---------- */
 const thisYear=String(new Date().getMonth()>=6?new Date().getFullYear()+1:new Date().getFullYear());
+async function loadLeagues(){LEAGUES=(await api('leagues')).leagues||[]}
+function compOpts(pick){
+ const ys=[];for(let y=+thisYear+1;y>=+thisYear-1;y--)ys.push(String(y));
+ $('#yr').innerHTML=`<optgroup label="NWADB tournament">${ys.map(y=>`<option value="${y}">${y} tournament</option>`).join('')}</optgroup>`+(LEAGUES.length?`<optgroup label="Leagues">${LEAGUES.map(l=>`<option value="${l.key}">${esc(l.name)}${l.season?' · '+esc(l.season):''}</option>`).join('')}</optgroup>`:'')+'<option value="new">+ Create new league…</option>';
+ const want=pick||LS.get('nwadb-comp',thisYear);
+ $('#yr').value=[...$('#yr').options].some(o=>o.value===want)?want:thisYear;
+}
+function standings(games){
+ const T={};games.filter(x=>x.status==='final'&&!x.test).forEach(x=>{const[a,b]=x.tm;[[a,b],[b,a]].forEach(([m,o])=>{const t=T[m[0]]||(T[m[0]]={t:m[0],w:0,l:0,pf:0,pa:0});t.pf+=m[1];t.pa+=o[1];if(m[1]>o[1])t.w++;else if(m[1]<o[1])t.l++})});
+ LIVE.rosters.forEach(r=>{if(!T[r.t])T[r.t]={t:r.t,w:0,l:0,pf:0,pa:0}});
+ const R=Object.values(T).sort((a,b)=>(b.w-a.w)||(a.l-b.l)||((b.pf-b.pa)-(a.pf-a.pa))||tname(a.t).localeCompare(tname(b.t)));
+ if(!R.length)return '<p class="empty">Standings appear once teams are added.</p>';
+ const pct=t=>t.w+t.l?(t.w/(t.w+t.l)).toFixed(3).replace(/^0/,''):'—';
+ return `<div class="scroll"><table class="stand"><thead><tr><th>Team</th><th class="n">W</th><th class="n">L</th><th class="n">Pct</th><th class="n">PF</th><th class="n">PA</th><th class="n">+/−</th></tr></thead><tbody>${R.map(t=>`<tr><td>${esc(tname(t.t))}</td><td class="n">${t.w}</td><td class="n">${t.l}</td><td class="n">${pct(t)}</td><td class="n">${t.pf}</td><td class="n">${t.pa}</td><td class="n">${t.pf-t.pa>0?'+':''}${t.pf-t.pa}</td></tr>`).join('')}</tbody></table></div><p class="note">Only games with a saved final score count.</p>`;
+}
 async function loadList(){
- const y=$('#yr').value||thisYear;
- const [s,l]=await Promise.all([STATIC?Promise.resolve(STATIC):fetch('/data.json').then(r=>r.json()),Promise.all([api('live?year='+y),api('live?year='+y+'&test=1')])]);
+ const y=$('#yr').value||thisYear;const LG=isLg(y);
+ document.querySelectorAll('.lgOnly').forEach(e=>e.classList.toggle('hide',!LG));document.querySelectorAll('.tnOnly').forEach(e=>e.classList.toggle('hide',LG));
+ const [s,l]=await Promise.all([STATIC?Promise.resolve(STATIC):fetch('/data.json').then(r=>r.json()),LG?api('live?year='+y).then(a=>[a,{games:[]}]):Promise.all([api('live?year='+y),api('live?year='+y+'&test=1')])]);
  STATIC=s;LIVE={games:[...l[0].games,...l[1].games],teams:{...l[0].teams},players:{...l[0].players},rosters:l[0].rosters};
+ if(LG){const lg=lgOf(y);$('#ngF').value=lg.fmt;$('#ngTo').value=lg.tos;$('#scTo').value=lg.tos;$('#nrL').value='League';$('#lsN').value=lg.name;$('#lsS').value=lg.season;$('#lsTo').value=lg.tos;$('#lsCa').value=lg.carry;$('#lsF').textContent=`Games are played in ${fmtName(lg.fmt)}. The format of a game can still be changed on its own page before the first play.`;$('#stand').innerHTML=standings(LIVE.games)}
  const gs=LIVE.games.sort((a,b)=>(a.d||'').localeCompare(b.d||'')||(+a.g||0)-(+b.g||0)||a.id-b.id);
- $('#games').innerHTML=gs.length?gs.map(g=>`<button class="gi" data-g="${g.id}"><span><b>${esc(tname(g.tm[0][0]))} vs ${esc(tname(g.tm[1][0]))}</b>${g.test?'<span class="tst">Practice</span>':''}<small>${esc(g.l)}${g.g?' · Game '+esc(g.g):''}${g.lbl?' · '+esc(g.lbl):''}${g.d?' · '+esc(g.d):''}${g.time?' '+esc(g.time):''} · ${g.tm[0][1]}–${g.tm[1][1]}</small></span><span class="st ${g.status}">${g.status==='final'?'Final':g.status==='live'?'Live':'Not started'}</span></button>`).join(''):`<p class="empty">No games set up for ${esc(y)} yet. Set one up below.</p>`;
+ $('#games').innerHTML=gs.length?gs.map(g=>`<button class="gi" data-g="${g.id}"><span><b>${esc(tname(g.tm[0][0]))} vs ${esc(tname(g.tm[1][0]))}</b>${g.test?'<span class="tst">Practice</span>':''}<small>${[LG?'':esc(g.l),g.g?'Game '+esc(g.g):'',g.lbl?esc(g.lbl):'',g.d?esc(g.d)+(g.time?' '+esc(g.time):''):'',g.tm[0][1]+'–'+g.tm[1][1]].filter(Boolean).join(' · ')}</small></span><span class="st ${g.status}">${g.status==='final'?'Final':g.status==='live'?'Live':'Not started'}</span></button>`).join(''):`<p class="empty">No games set up for ${LG?esc(lgName(y)):esc(y)} yet. ${LG&&!LIVE.rosters.length?'Add the team rosters below first, then set up games.':'Set one up below.'}</p>`;
  // team choices: rosters saved for this year, then the most recent year on file (for practice games)
  const opts=[];
- LIVE.rosters.forEach(r=>opts.push({k:'L'+r.t+'|'+r.l,label:r.name+' ('+r.l+')',l:r.l,t:r.t,live:true}));
- const sy=s.rosters.filter(r=>r.y===y).length?y:[...new Set(s.rosters.map(r=>r.y))].sort().pop();
- s.rosters.filter(r=>r.y===sy&&!LIVE.rosters.some(q=>q.t===r.t&&q.l===r.l)).forEach(r=>opts.push({k:'S'+r.t+'|'+r.l,label:r.name+' ('+r.l+(sy!==y?', '+sy+' roster':'')+')',l:r.l,t:r.t,r}));
+ LIVE.rosters.forEach(r=>opts.push({k:'L'+r.t+'|'+r.l,label:LG?r.name:r.name+' ('+r.l+')',l:r.l,t:r.t,live:true}));
+ const sy=LG?y:s.rosters.filter(r=>r.y===y).length?y:[...new Set(s.rosters.map(r=>r.y))].sort().pop();
+ if(!LG)s.rosters.filter(r=>r.y===sy&&!LIVE.rosters.some(q=>q.t===r.t&&q.l===r.l)).forEach(r=>opts.push({k:'S'+r.t+'|'+r.l,label:r.name+' ('+r.l+(sy!==y?', '+sy+' roster':'')+')',l:r.l,t:r.t,r}));
  window._opts=opts;
  const o=opts.map(x=>`<option value="${esc(x.k)}">${esc(x.label)}</option>`).join('');
- $('#ngA').innerHTML=o;$('#ngB').innerHTML=o;if(opts[1])$('#ngB').value=opts[1].k;if(opts[0])$('#ngF').value=opts[0].l==='Women'?'q':'h';
- $('#listNote').textContent=sy!==y?`No ${y} rosters are saved yet, so the team list uses ${sy} rosters for practice games.`:'';
- $('#hdMeta').textContent=y;
+ $('#ngA').innerHTML=o;$('#ngB').innerHTML=o;if(opts[1])$('#ngB').value=opts[1].k;if(opts[0]&&!LG)$('#ngF').value=opts[0].l==='Women'?'q':'h';
+ $('#listNote').textContent=LG?'League games stay in this app and never go to nwadb.org.':sy!==y?`No ${y} rosters are saved yet, so the team list uses ${sy} rosters for practice games.`:'';
+ $('#hdMeta').textContent=LG?lgName(y):y+' tournament';
 }
-$('#ngA').onchange=()=>{const A=_opts.find(x=>x.k===$('#ngA').value);if(A)$('#ngF').value=A.l==='Women'?'q':'h'};
+$('#ngA').onchange=()=>{if(isLg($('#yr').value))return;const A=_opts.find(x=>x.k===$('#ngA').value);if(A)$('#ngF').value=A.l==='Women'?'q':'h'};
 $('#games').onclick=e=>{const b=e.target.closest('[data-g]');if(b)location.hash='game-'+b.dataset.g};
-$('#yr').onchange=loadList;
+let lastComp='';
+$('#yr').onchange=()=>{const v=$('#yr').value;if(v==='new'){$('#yr').value=lastComp||thisYear;newLeagueDlg();return}lastComp=v;LS.set('nwadb-comp',v);loadList().catch(e=>toast(e.message))};
+function newLeagueDlg(){
+ const d=$('#dlg');
+ d.innerHTML=`<form method="dialog" class="dl" id="nlF"><h2>Create new league</h2><p class="note">A league has its own rosters, schedule and standings. Nothing from it goes to nwadb.org.</p>
+ <div class="row" style="margin-top:12px"><label style="flex:1 1 100%">League name <input id="nlN" placeholder="Salt Lake Deaf Rec League" style="width:100%"></label>
+ <label>Season <input id="nlS" placeholder="Winter 2027"></label>
+ <label>Format <select id="nlF2"><option value="h">Two halves</option><option value="q">Four quarters</option></select></label>
+ <label>Timeouts per team <input id="nlTo" inputmode="numeric" size="3" value="4"></label>
+ <label>Most carried into 2nd half <input id="nlCa" inputmode="numeric" size="3" value="3"></label></div>
+ <p class="err" id="nlErr"></p>
+ <div class="out2"><button type="button" class="btn" id="nlGo">Create league</button><button value="x" class="btn s">Cancel</button></div></form>`;
+ d.querySelector('#nlGo').onclick=async()=>{const n=$('#nlN').value.trim();if(!n){$('#nlErr').textContent='Give the league a name.';return}
+  try{const r=await api('leagues',{body:{name:n,season:$('#nlS').value,fmt:$('#nlF2').value,tos:$('#nlTo').value,carry:$('#nlCa').value}});await loadLeagues();compOpts(r.key);lastComp=r.key;LS.set('nwadb-comp',r.key);d.close();await loadList();toast('League created')}catch(x){$('#nlErr').textContent=x.message}};
+ d.showModal();$('#nlN').focus()}
+$('#lsGo').onclick=async()=>{const y=$('#yr').value;$('#lsErr').textContent='';try{await api('league/'+y.slice(1)+'/settings',{body:{name:$('#lsN').value,season:$('#lsS').value,tos:$('#lsTo').value,carry:$('#lsCa').value}});await loadLeagues();compOpts(y);await loadList();toast('League saved')}catch(x){$('#lsErr').textContent=x.message}};
+$('#lsDel').onclick=()=>{const y=$('#yr').value;const d=$('#dlg');
+ d.innerHTML=`<form method="dialog" class="dl"><h2>Delete ${esc(lgName(y))}?</h2><p class="note">This removes the league and its rosters. A league that still has games can’t be deleted.</p><p class="err" id="ldErr"></p><div class="out2"><button type="button" class="btn d" id="ldGo">Delete league</button><button value="x" class="btn s">Keep it</button></div></form>`;
+ d.querySelector('#ldGo').onclick=async()=>{try{await api('league/'+y.slice(1)+'/delete',{body:{}});await loadLeagues();LS.set('nwadb-comp',thisYear);compOpts(thisYear);lastComp=thisYear;d.close();await loadList();toast('League deleted')}catch(x){$('#ldErr').textContent=x.message}};
+ d.showModal()};
 $('#ngGo').onclick=async()=>{
  $('#ngErr').textContent='';const y=$('#yr').value;const A=_opts.find(x=>x.k===$('#ngA').value),B=_opts.find(x=>x.k===$('#ngB').value);
  if(!A||!B||A.k===B.k){$('#ngErr').textContent='Pick two different teams.';return}
  try{
   for(const T of [A,B]) if(!T.live){await api('roster',{body:{year:y,league:T.l,team_id:T.t,team_name:T.r.name,coach:(T.r.c||[])[0]||'',players:T.r.pl.map(p=>[p,STATIC.players[p]])}})}
-  const r=await api('games',{body:{year:y,league:A.l,gno:$('#ngNo').value,label:$('#ngLbl').value,date:$('#ngD').value,time:$('#ngTm').value,tos:$('#ngTo').value,fmt:$('#ngF').value,team_a:A.t,team_b:B.t,test:$('#ngT').checked}});
+  const r=await api('games',{body:{year:y,league:isLg(y)?'League':A.l,gno:$('#ngNo').value,label:$('#ngLbl').value,date:$('#ngD').value,time:$('#ngTm').value,tos:$('#ngTo').value,fmt:$('#ngF').value,team_a:A.t,team_b:B.t,test:$('#ngT').checked}});
   location.hash='game-'+r.id;
  }catch(x){$('#ngErr').textContent=x.message}
 };
@@ -296,8 +350,8 @@ $('#nrP').oninput=()=>{const P=parseRoster();const k=P.filter(p=>p[0]).length;$(
 $('#nrGo').onclick=async()=>{
  $('#nrErr').textContent='';const P=parseRoster();const name=$('#nrN').value.trim();
  if(!name||!P.length){$('#nrErr').textContent='Add a team name and at least one player.';return}
- const ex=LIVE.rosters.find(r=>norm(r.name)===norm(name)&&r.l===$('#nrL').value);
- try{await api('roster',{body:{year:$('#yr').value,league:$('#nrL').value,team_id:ex?ex.t:null,team_name:name,coach:$('#nrC').value,players:P}});toast('Roster saved');$('#nrP').value='';$('#nrN').value='';$('#nrC').value='';$('#nrMatch').textContent='';loadList()}catch(x){$('#nrErr').textContent=x.message}
+ const ex=LIVE.rosters.find(r=>norm(r.name)===norm(name)&&r.l===(isLg($('#yr').value)?'League':$('#nrL').value));
+ try{await api('roster',{body:{year:$('#yr').value,league:isLg($('#yr').value)?'League':$('#nrL').value,team_id:ex?ex.t:null,team_name:name,coach:$('#nrC').value,players:P}});toast('Roster saved');$('#nrP').value='';$('#nrN').value='';$('#nrC').value='';$('#nrMatch').textContent='';loadList()}catch(x){$('#nrErr').textContent=x.message}
 };
 
 function parseSched(){
@@ -329,7 +383,7 @@ function board(E){
  $('#board').innerHTML=`<div class="board"><div class="t">${esc(tname(ta))}<small>${esc(((roster('A').c||[])[0]||'').replace(/\s*-\s*Coach$/,''))}</small></div><div class="sc"><span>${score('A',E)}</span><span>–</span><span>${score('B',E)}</span></div><div class="t r">${esc(tname(tb))}<small>${esc(((roster('B').c||[])[0]||'').replace(/\s*-\s*Coach$/,''))}</small></div></div>
  <div class="ctrls"><span class="per">${esc(perName(half()))}</span>${locked()?'':(half()===lastReg()||isOT(half()))?'<button class="endb" id="endGame">End game</button>':`<button class="endb" id="endHalf">End ${esc(perName(half()))}</button>`}<div class="seg" id="mode">${[['both','Both teams'],['A',tname(ta)+' only'],['B',tname(tb)+' only']].map(([v,l])=>`<button data-v="${v}" class="${mode===v?'on':''}">${esc(l)}</button>`).join('')}</div></div>
  <nav class="tabs">${[['enter','Enter stats'],['box','Box score']].map(([v,l])=>`<button data-tab="${v}" class="${tab===v?'on':''}">${l}</button>`).join('')}</nav>`;
- $('#hdMeta').textContent=`${G.y} ${G.l}${G.g?' · Game '+G.g:''}${G.lbl?' · '+G.lbl:''}${G.test?' · Practice':''}`;
+ $('#hdMeta').textContent=`${isLg(G.y)?lgName(G.y):G.y+' '+G.l}${G.g?' · Game '+G.g:''}${G.lbl?' · '+G.lbl:''}${G.test?' · Practice':''}`;
 }
 function teamsV(E){
  const show=mode==='both'?['A','B']:[mode];
@@ -364,7 +418,7 @@ function csv(){
  const q=v=>/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v;const out=[H.join(',')];
  ['A','B'].forEach(t=>{const tn=tname(G.tm[t==='A'?0:1][0]);sortPl(t).forEach(p=>{const L=line(t,p,E);out.push([tn,num(t,p),pname(p),L.pts,L.m2+L.m3,L.m2+L.x2+L.m3+L.x3,L.m3,L.m3+L.x3,L.mf,L.mf+L.xf,L.or,L.dr,L.reb,L.as,L.st,L.bl,L.to,L.pf,L.tf].map(q).join(','))});
   out.push([tn,'','TEAM TOTAL',score(t,E),'','','','','','','','','','','','','','',''].map(q).join(','));out.push([tn,'','Timeouts used',tmUsed(t,E)].map(q).join(','));out.push([tn,'','Bench/coach technicals',tb(t,E)].map(q).join(','))});
- const name=`NWADB ${G.y} ${G.l} ${G.g?'Game '+G.g+' ':''}${tname(G.tm[0][0])} vs ${tname(G.tm[1][0])}.csv`.replace(/[^\w .-]/g,'');
+ const name=`${isLg(G.y)?lgName(G.y):'NWADB '+G.y+' '+G.l} ${G.g?'Game '+G.g+' ':''}${tname(G.tm[0][0])} vs ${tname(G.tm[1][0])}.csv`.replace(/[^\w .-]/g,'');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 function endDlg(kind){
  const E=events(),sa=score('A',E),sb=score('B',E);const d=$('#dlg');
@@ -379,17 +433,17 @@ function endDlg(kind){
   r.className='res ok';
   if(kind==='half'){r.textContent='Matches. Score saved.';B.innerHTML=`<button type="button" class="btn" id="dGo">Start ${esc(perName(nextPer(half())))}</button>`;return}
   const tied=+a===+b;r.textContent=tied?'Matches, and the game is tied.':'Matches.';
-  B.innerHTML=tied?'<button type="button" class="btn" id="dOT">Start overtime</button>':'<button type="button" class="btn" id="dSend">Send to nwadb.org</button><button type="button" class="btn s" id="dCsv">Download CSV</button>'};
+  B.innerHTML=tied?'<button type="button" class="btn" id="dOT">Start overtime</button>':`<button type="button" class="btn" id="dSend">${isLg(G.y)?'Save final score':'Send to nwadb.org'}</button>`+'<button type="button" class="btn s" id="dCsv">Download CSV</button>'};
  d.oninput=upd;
  d.onclick=async e=>{const id=e.target.id;const a=d.querySelector('[data-sb=A]').value,b=d.querySelector('[data-sb=B]').value;
   try{
    if(id==='dGo'){const nx=nextPer(half());await api('game/'+gid+'/period',{body:{period:nx,ended:half(),a,b}});d.close();await pull();toast(perName(nx))}
    if(id==='dOT'){const n=isOT(half())?(+half().slice(2)||1)+1:1;await api('game/'+gid+'/period',{body:{period:'OT'+n,ended:half(),a,b}});d.close();await pull();toast('Overtime')}
    if(id==='dCsv')csv();
-   if(id==='dSend'){if(queue.length){$('#dRes').textContent='Some plays are still sending. Try again in a moment.';return}await api('game/'+gid+'/final',{body:{off_a:a,off_b:b}});await pull();$('#dRes').innerHTML=`Sent. It’s on the <a href="/#results">Results page</a> and player stats are updated.`;$('#dBtns').innerHTML='<button type="button" class="btn s" id="dCsv">Download CSV</button>'}
+   if(id==='dSend'){if(queue.length){$('#dRes').textContent='Some plays are still sending. Try again in a moment.';return}await api('game/'+gid+'/final',{body:{off_a:a,off_b:b}});await pull();$('#dRes').innerHTML=isLg(G.y)?'Saved. The league standings are updated.':G.test?'Saved as a practice game. Practice games don’t appear on nwadb.org.':`Sent. It’s on the <a href="/#results">Results page</a> and player stats are updated.`;$('#dBtns').innerHTML='<button type="button" class="btn s" id="dCsv">Download CSV</button>'}
   }catch(x){$('#dRes').className='res bad';$('#dRes').textContent=x.message}};
  d.showModal();d.querySelector('input').focus()}
-function all(){if(!G)return;const E=events();board(E);teamsV(E);keysV();logV(E);if(tab==='box')boxV(E);$('#lockMsg').classList.toggle('hide',!locked());syncV();
+function all(){if(!G)return;const E=events();board(E);teamsV(E);keysV();logV(E);if(tab==='box')boxV(E);$('#lockMsg').classList.toggle('hide',!locked());$('#lockT').textContent=isLg(G.y)?'Final score saved.':G.test?'Practice game finished.':'Submitted to nwadb.org.';syncV();
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+tab));$('#pad').classList.toggle('hide',tab!=='enter')}
 
 async function pull(){if(!gid)return;try{const g=await api('game/'+gid);if(String(g.id)!==String(gid))return;G=g;online=true;
@@ -403,7 +457,7 @@ async function flush(){if(flushing||!queue.length||!gid)return;flushing=true;
 let timer;
 async function openGame(id){gid=id;queue=LS.get(qKey(),[]);mine=LS.get(mineKey(),[]);sel=null;tab='enter';mode='both';
  if(!STATIC)STATIC=await fetch('/data.json').then(r=>r.json());
- try{const g=await api('game/'+id);G=g;const l=await api('live?year='+g.y+(g.test?'&test=1':''));LIVE={teams:l.teams,players:l.players,rosters:l.rosters,games:l.games}}catch(e){toast(e.message);location.hash='';return}
+ try{const g=await api('game/'+id);if(isLg(g.y)&&!lgOf(g.y))await loadLeagues();G=g;const l=await api('live?year='+g.y+(g.test?'&test=1':''));LIVE={teams:l.teams,players:l.players,rosters:l.rosters,games:l.games}}catch(e){toast(e.message);location.hash='';return}
  show('gameV');all();clearInterval(timer);timer=setInterval(()=>{flush();pull()},3000)}
 
 document.addEventListener('click',e=>{
@@ -440,8 +494,7 @@ async function route(){
  const m=location.hash.match(/^#game-(\d+)$/);
  if(m){openGame(m[1]);return}
  show('listV');
- if(!$('#yr').options.length){const ys=[];for(let y=+thisYear+1;y>=+thisYear-1;y--)ys.push(String(y));$('#yr').innerHTML=ys.map(y=>`<option ${y===thisYear?'selected':''}>${y}</option>`).join('')}
- try{await loadList()}catch(e){$('#games').innerHTML=`<p class="err">${esc(e.message)}</p>`;if(e.status===401){LS.set('nwadb-pin','');PIN='';show('pinV')}}
+ try{if(!$('#yr').options.length){await loadLeagues();compOpts();lastComp=$('#yr').value}await loadList()}catch(e){$('#games').innerHTML=`<p class="err">${esc(e.message)}</p>`;if(e.status===401){LS.set('nwadb-pin','');PIN='';show('pinV')}}
 }
 window.addEventListener('hashchange',route);
 route();
