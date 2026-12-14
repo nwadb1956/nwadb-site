@@ -164,7 +164,7 @@ textarea{width:100%;min-height:180px}
 .lock{background:var(--card);border-left:6px solid var(--dk2);padding:12px 14px;border-radius:12px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 </style>
 <section id="gameV" class="hide">
- <div class="lock hide" id="lockMsg"><span><b id="lockT">Submitted to nwadb.org.</b> This game is locked.</span><button class="btn s" id="reopen">Reopen to fix a mistake</button></div>
+ <div class="lock hide" id="lockMsg"><span><b id="lockT">Submitted to nwadb.org.</b> This game is locked.</span><span class="row"><button class="btn s" id="fbOpen">Facebook post…</button><button class="btn s" id="reopen">Reopen to fix a mistake</button></span></div>
  <div class="view on" id="v-enter">
   <div class="teams" id="teams"></div>
   <div class="tools"><button id="numBtn">Edit jersey numbers</button><label class="row" style="align-items:center;font-weight:600;gap:6px">Timeouts per team <input id="tosIn" inputmode="numeric" size="2" style="width:64px"></label><label class="row" style="align-items:center;font-weight:600;gap:6px">Most carried into 2nd half <input id="carIn" inputmode="numeric" size="2" style="width:64px"></label><label class="row" style="align-items:center;font-weight:600;gap:6px">Format <select id="fmtIn"><option value="h">Two halves</option><option value="q">Four quarters</option></select></label></div>
@@ -446,6 +446,49 @@ function csv(){
   out.push([tn,'','TEAM TOTAL',score(t,E),'','','','','','','','','','','','','','',''].map(q).join(','));out.push([tn,'','Timeouts used',tmUsed(t,E)].map(q).join(','));out.push([tn,'','Bench/coach technicals',tb(t,E)].map(q).join(','))});
  const name=`${isLg(G.y)?lgName(G.y):'NWADB '+G.y+' '+G.l} ${G.g?'Game '+G.g+' ':''}${tname(G.tm[0][0])} vs ${tname(G.tm[1][0])}.csv`.replace(/[^\w .-]/g,'');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+/* ---------- Facebook post ---------- */
+function leaders(t,E){const L=sortPl(t).map(p=>[p,line(t,p,E)]);const top=k=>{const b=L.filter(x=>x[1][k]>0).sort((a,b)=>b[1][k]-a[1][k])[0];return b?pname(b[0])+' '+b[1][k]+' '+({pts:'pts',reb:'reb',as:'ast'})[k]:''};return ['pts','reb','as'].map(top).filter(Boolean).join(' · ')}
+function fbText(){
+ const E=events(),ta=tname(G.tm[0][0]),tb=tname(G.tm[1][0]),sa=score('A',E),sb=score('B',E);
+ const [w,l,ws,ls,wt,lt]=sa>=sb?[ta,tb,sa,sb,'A','B']:[tb,ta,sb,sa,'B','A'];
+ const ot=isOT(half())?(+half().slice(2)>1?' ('+half().slice(2)+'OT)':' (OT)'):'';
+ const head=isLg(G.y)?lgName(G.y):`${G.y} NWADB ${G.l==='Women'?'Women’s':'Men’s'} Tournament`;
+ return [`🏀 FINAL${ot} · ${head}${G.g?', Game '+G.g:''}${G.lbl?' · '+G.lbl:''}`,`${w} ${ws}, ${l} ${ls}`,'',`${w}: ${leaders(wt,E)}`,`${l}: ${leaders(lt,E)}`,'',isLg(G.y)?'':'Full box score and stats: nwadb.org/#results'].join('\n').trim()}
+function boxPng(){
+ const E=events(),W=1200,rowH=34,pad=36,cols=[['PTS',L=>L.pts],['REB',L=>L.reb],['AST',L=>L.as],['STL',L=>L.st],['BLK',L=>L.bl],['FG',L=>(L.m2+L.m3)+'-'+(L.m2+L.x2+L.m3+L.x3)],['3PT',L=>L.m3+'-'+(L.m3+L.x3)],['FT',L=>L.mf+'-'+(L.mf+L.xf)],['PF',L=>L.pf]];
+ const T=['A','B'].map(t=>({t,n:tname(G.tm[t==='A'?0:1][0]),s:score(t,E),rows:sortPl(t).map(p=>[p,line(t,p,E)]).filter(([,L])=>Object.keys(L).some(k=>L[k]))}));
+ const H=pad*2+150+T.reduce((h,x)=>h+70+(x.rows.length+1)*rowH+24,0)+30;
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const F='Archivo, Inter, Arial, sans-serif';
+ x.fillStyle='#ffffff';x.fillRect(0,0,W,H);x.fillStyle='#111111';x.fillRect(0,0,W,130);x.fillStyle='#f2661c';x.fillRect(0,130,W,6);
+ x.fillStyle='#fff';x.font='700 22px '+F;x.fillText((isLg(G.y)?lgName(G.y):`NWADB ${G.y} ${G.l==='Women'?'Women’s':'Men’s'} Tournament`)+(G.g?' · Game '+G.g:'')+(G.lbl?' · '+G.lbl:''),pad,44);
+ x.font='800 40px '+F;x.fillText(`${T[0].n} ${T[0].s}  –  ${T[1].s} ${T[1].n}`,pad,100);x.font='800 22px '+F;x.textAlign='right';x.fillStyle='#f2661c';x.fillText('FINAL'+(isOT(half())?' / OT':''),W-pad,44);x.textAlign='left';
+ let y=136+pad;const cx=i=>560+i*((W-pad-560)/cols.length)+((W-pad-560)/cols.length)-8;
+ T.forEach(tm=>{x.fillStyle='#111';x.font='800 28px '+F;x.fillText(tm.n,pad,y+28);x.textAlign='right';x.fillStyle='#d4520e';x.fillText(String(tm.s),W-pad,y+28);x.textAlign='left';y+=50;
+  x.font='600 16px '+F;x.fillStyle='#5a5a5a';x.fillText('PLAYER',pad,y+10);x.textAlign='right';cols.forEach((cl,i)=>x.fillText(cl[0],cx(i),y+10));x.textAlign='left';y+=20;
+  const tot=line(tm.t,-1,E);tm.rows.forEach(([,L])=>{for(const k in tot)tot[k]+=L[k]});
+  [...tm.rows.map(([p,L])=>[(num(tm.t,p)?'#'+num(tm.t,p)+'  ':'')+pname(p),L,0]),['Team',tot,1]].forEach(([n,L,b],i)=>{if(i%2===0&&!b){x.fillStyle='#f4f4f4';x.fillRect(pad-10,y,W-pad*2+20,rowH)}if(b){x.fillStyle='#111';x.fillRect(pad-10,y,W-pad*2+20,2)}
+   x.fillStyle='#111';x.font=(b?'800 ':'500 ')+'19px '+F;x.fillText(n.length>34?n.slice(0,33)+'…':n,pad,y+23);x.textAlign='right';cols.forEach((cl,j)=>x.fillText(String(cl[1](L)),cx(j),y+23));x.textAlign='left';y+=rowH});
+  y+=24});
+ x.fillStyle='#5a5a5a';x.font='600 16px '+F;x.fillText(isLg(G.y)?'NWADB stat keeper':'nwadb.org',pad,H-pad+10);
+ return c.toDataURL('image/png')}
+let FBOK=null;
+async function fbDlg(){
+ if(FBOK===null)FBOK=await api('fb/status').then(r=>!!r.connected).catch(()=>false);
+ const canPost=!G.test&&!isLg(G.y)&&G.y!=='TEST'&&locked();
+ const why=!locked()?'Send the game first.':!canPost?'Only tournament games are posted to the NWADB Facebook Page. You can still copy the post and download the image.':!FBOK?'Facebook isn’t connected yet. Copy the post and download the image to post it by hand.':G.fb?'This game is already on Facebook.':'';
+ const img=boxPng(),d=$('#dlg');
+ d.innerHTML=`<form method="dialog" class="dl"><h2>Facebook post</h2><p class="note">Check the post, edit it if needed, then approve it.</p>
+ <textarea id="fbT" aria-label="Post text" style="min-height:190px;margin-top:8px">${esc(fbText())}</textarea>
+ <img src="${img}" alt="Box score image" style="width:100%;border:1px solid var(--line);border-radius:10px;margin-top:10px">
+ <p class="res" id="fbR">${G.fb?`Already posted: <a href="https://www.facebook.com/${esc(G.fb)}" target="_blank" rel="noopener">view on Facebook</a>`:esc(why)}</p>
+ <div class="out2">${canPost&&FBOK?`<button type="button" class="btn" id="fbGo">${G.fb?'Post again':'Approve and post'}</button>`:''}<button type="button" class="btn s" id="fbCp">Copy text</button><a class="btn s" id="fbDl" href="${img}" download="box-score.png" style="display:inline-flex;align-items:center;text-decoration:none">Download image</a></div>
+ <button value="x" class="btn s" style="margin-top:10px">Close</button></form>`;
+ d.querySelector('#fbCp').onclick=async()=>{try{await navigator.clipboard.writeText($('#fbT').value);toast('Post copied')}catch(e){$('#fbT').select();toast('Select all and copy')}};
+ const go=d.querySelector('#fbGo');if(go)go.onclick=async()=>{go.disabled=true;$('#fbR').className='res';$('#fbR').textContent='Posting…';
+  try{const r=await api('game/'+gid+'/facebook',{body:{message:$('#fbT').value,image:img,again:!!G.fb}});G.fb=r.url.split('/').pop();$('#fbR').className='res ok';$('#fbR').innerHTML=`Posted. <a href="${esc(r.url)}" target="_blank" rel="noopener">View on Facebook</a>`;go.remove()}
+  catch(x){$('#fbR').className='res bad';$('#fbR').textContent=x.message;go.disabled=false}};
+ d.showModal()}
+$('#fbOpen').onclick=()=>fbDlg();
 function endDlg(kind){
  const E=events(),sa=score('A',E),sb=score('B',E);const d=$('#dlg');
  d.innerHTML=`<form method="dialog" class="dl"><h2>${kind==='half'?'End '+esc(perName(half())):'End game'}</h2><p class="note">Enter the score on the gym scoreboard. It has to match the score the stat keepers have entered.</p>
@@ -466,7 +509,8 @@ function endDlg(kind){
    if(id==='dGo'){const nx=nextPer(half());await api('game/'+gid+'/period',{body:{period:nx,ended:half(),a,b}});d.close();await pull();toast(perName(nx))}
    if(id==='dOT'){const n=isOT(half())?(+half().slice(2)||1)+1:1;await api('game/'+gid+'/period',{body:{period:'OT'+n,ended:half(),a,b}});d.close();await pull();toast('Overtime')}
    if(id==='dCsv')csv();
-   if(id==='dSend'){if(queue.length){$('#dRes').textContent='Some plays are still sending. Try again in a moment.';return}await api('game/'+gid+'/final',{body:{off_a:a,off_b:b}});await pull();$('#dRes').innerHTML=isLg(G.y)?'Saved. The league standings are updated.':G.y==='TEST'?'Test game finished. It isn’t on nwadb.org.':G.test?'Saved as a practice game. Practice games don’t appear on nwadb.org.':`Sent. It’s on the <a href="/#results">Results page</a> and player stats are updated.`;$('#dBtns').innerHTML='<button type="button" class="btn s" id="dCsv">Download CSV</button>'}
+   if(id==='dSend'){if(queue.length){$('#dRes').textContent='Some plays are still sending. Try again in a moment.';return}await api('game/'+gid+'/final',{body:{off_a:a,off_b:b}});await pull();$('#dRes').innerHTML=isLg(G.y)?'Saved. The league standings are updated.':G.y==='TEST'?'Test game finished. It isn’t on nwadb.org.':G.test?'Saved as a practice game. Practice games don’t appear on nwadb.org.':`Sent. It’s on the <a href="/#results">Results page</a> and player stats are updated.`;$('#dBtns').innerHTML='<button type="button" class="btn" id="dFb">Facebook post…</button><button type="button" class="btn s" id="dCsv">Download CSV</button>'}
+   if(id==='dFb'){d.close();fbDlg()}
   }catch(x){$('#dRes').className='res bad';$('#dRes').textContent=x.message}};
  d.showModal();d.querySelector('input').focus()}
 function all(){if(!G)return;const E=events();board(E);teamsV(E);keysV();logV(E);if(tab==='box')boxV(E);$('#lockMsg').classList.toggle('hide',!locked());$('#lockT').textContent=isLg(G.y)?'Final score saved.':G.y==='TEST'?'Test game finished.':G.test?'Practice game finished.':'Submitted to nwadb.org.';syncV();

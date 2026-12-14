@@ -25,7 +25,7 @@ const err = (m, s = 400) => json({ error: m }, s);
 async function init(db) {
   if (ready) return;
   await db.batch(SCHEMA.map(q => db.prepare(q)));
-  for (const c of ['fmt TEXT', 'checks TEXT', 'carry INTEGER DEFAULT 3']) {
+  for (const c of ['fmt TEXT', 'checks TEXT', 'carry INTEGER DEFAULT 3', 'fb_post TEXT']) {
     try { await db.prepare('ALTER TABLE games ADD COLUMN ' + c).run(); } catch (e) { /* already there */ }
   }
   ready = true;
@@ -59,7 +59,7 @@ async function gameOut(db, g, withEvents) {
   const ev = (await db.prepare('SELECT id, team, pid, stat, half, ts, cid FROM events WHERE game_id = ? AND del = 0 ORDER BY id').bind(g.id).all()).results;
   const b = boxFrom(ev, g);
   const o = { id: g.id, y: g.year, l: g.league, g: g.gno, lbl: g.label, d: g.date, status: g.status, test: !!g.test,
-    tm: [[g.team_a, b.sa], [g.team_b, b.sb]], box: b.box, ext: b.ext, team: b.team, off: [g.off_a, g.off_b], half: [g.half_a, g.half_b], period: g.period || (g.fmt === 'q' ? 'Q1' : '1'), fmt: g.fmt || (g.league === 'Women' ? 'q' : 'h'), tos: g.tos ?? 4, carry: g.carry ?? 3, checks: JSON.parse(g.checks || '{}'), time: g.time, updated: g.updated };
+    tm: [[g.team_a, b.sa], [g.team_b, b.sb]], box: b.box, ext: b.ext, team: b.team, off: [g.off_a, g.off_b], half: [g.half_a, g.half_b], period: g.period || (g.fmt === 'q' ? 'Q1' : '1'), fmt: g.fmt || (g.league === 'Women' ? 'q' : 'h'), tos: g.tos ?? 4, carry: g.carry ?? 3, checks: JSON.parse(g.checks || '{}'), time: g.time, updated: g.updated, fb: g.fb_post || null };
   if (withEvents) o.events = ev;
   return o;
 }
@@ -105,6 +105,7 @@ export async function onRequest(ctx) {
       const r = (await db.prepare("SELECT l.*, (SELECT COUNT(*) FROM games g WHERE g.year = 'L' || l.id) AS games FROM leagues l ORDER BY l.id DESC").all()).results;
       return json({ leagues: r.map(x => ({ id: x.id, key: 'L' + x.id, name: x.name, season: x.season || '', fmt: x.fmt || 'h', tos: x.tos ?? 4, carry: x.carry ?? 3, games: x.games })) });
     }
+    if (m === 'GET' && path === 'fb/status') return json({ connected: !!(env.FB_PAGE_ID && env.FB_PAGE_TOKEN) });
     let mm;
     if (m === 'GET' && (mm = path.match(/^game\/(\d+)$/))) {
       const g = await db.prepare('SELECT * FROM games WHERE id = ?').bind(+mm[1]).first();
@@ -191,7 +192,7 @@ export async function onRequest(ctx) {
         .bind(String(body.year), x.league, x.gno ? String(x.gno) : null, x.label || null, x.date || null, x.time || null, +x.team_a, +x.team_b, 'scheduled', body.test && !LG ? 1 : 0, num0(x.tos, LG ? LG.tos ?? 4 : 4), LG ? LG.carry ?? 3 : 3, f, f === 'q' ? 'Q1' : '1', now); }));
       return json({ ok: true, added: L.length });
     }
-    if ((mm = path.match(/^game\/(\d+)\/(events|undo|nums|final|reopen|delete|period|settings)$/))) {
+    if ((mm = path.match(/^game\/(\d+)\/(events|undo|nums|final|reopen|delete|period|settings|facebook)$/))) {
       const id = +mm[1], act = mm[2];
       const g = await db.prepare('SELECT * FROM games WHERE id = ?').bind(id).first();
       if (!g) return err('Game not found.', 404);
@@ -248,6 +249,35 @@ export async function onRequest(ctx) {
           await db.prepare('UPDATE games SET fmt = ?, period = ?, updated = ? WHERE id = ?').bind(body.fmt, body.fmt === 'q' ? 'Q1' : '1', now, id).run();
         }
         return json({ ok: true });
+      }
+      if (act === 'facebook') {
+        // Posts the approved caption plus the box-score image to the NWADB Facebook Page.
+        // Needs Cloudflare secrets FB_PAGE_ID and FB_PAGE_TOKEN (a Page access token with pages_manage_posts).
+        if (!env.FB_PAGE_ID || !env.FB_PAGE_TOKEN) return err('Facebook isn’t connected yet.', 503);
+        if (g.status !== 'final') return err('Send the game to nwadb.org before posting it.', 409);
+        if (g.test || isLg(g.year) || g.year === 'TEST') return err('Only tournament games are posted to the NWADB Facebook Page.', 409);
+        if (g.fb_post && !body.again) return json({ error: 'This game is already on Facebook.', url: 'https://www.facebook.com/' + g.fb_post }, 409);
+        const msg = String(body.message || '').trim();
+        if (!msg) return err('The post is empty.');
+        const mt = String(body.image || '').match(/^data:image\/png;base64,([A-Za-z0-9+/=]+)$/);
+        const fd = new FormData();
+        fd.append('access_token', env.FB_PAGE_TOKEN);
+        let url;
+        if (mt) {
+          const bin = Uint8Array.from(atob(mt[1]), c => c.charCodeAt(0));
+          fd.append('source', new Blob([bin], { type: 'image/png' }), 'box-score.png');
+          fd.append('caption', msg);
+          url = `${env.FB_GRAPH_URL || 'https://graph.facebook.com'}/${env.FB_PAGE_ID}/photos`;
+        } else {
+          fd.append('message', msg);
+          url = `${env.FB_GRAPH_URL || 'https://graph.facebook.com'}/${env.FB_PAGE_ID}/feed`;
+        }
+        const r = await fetch(url, { method: 'POST', body: fd });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || j.error) return err('Facebook said: ' + ((j.error && j.error.message) || ('error ' + r.status)), 502);
+        const pid = j.post_id || j.id;
+        await db.prepare('UPDATE games SET fb_post = ? WHERE id = ?').bind(String(pid), id).run();
+        return json({ ok: true, url: 'https://www.facebook.com/' + pid });
       }
       if (act === 'reopen') {
         await db.prepare("UPDATE games SET status = 'live', updated = ? WHERE id = ?").bind(now, id).run();
