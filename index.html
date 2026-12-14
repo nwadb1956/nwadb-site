@@ -734,14 +734,14 @@ let RFULL=[],RPG=0;
 function recFull(t){const l=segVal($('#recLeague'),'l'),sc=segVal($('#recScope'),'s');const card=REC[l][sc].find(c=>c.t===t);
  $('#recDlgT').textContent=`${l==='Men'?'Men':'Women'} · ${t} · ${{career:'Career',season:'Single tournament',game:'Single game'}[sc]}`;$('#recDlgS').textContent=card.s||'';
  const done=list=>{list.sort((a,b)=>b.v-a.v);list.forEach(x=>x.r=1+list.filter(z=>z.v>x.v).length);RFULL=list;RPG=0;recPage();if(!$('#recDlg').open)$('#recDlg').showModal()};
- if(sc==='game'){done(card.full.map(r=>({n:r[0],v:r[1],m:r[2],a:r[3],h:r[4]})));$('#recDlgS').textContent=(card.s||'')+' · Top 25';return}
+ if(sc==='game'||card.full){done(card.full.map(r=>({n:r[0],v:parseFloat(r[1]),d:r[1],m:r[2],a:r[3],h:r[4]})));$('#recDlgS').textContent=(card.s||'')+' · Top 25';return}
  plLoad().then(L=>{const col=RCOL[t],lg=l[0],out=[];
   L.filter(o=>o.l===lg&&!o.c).forEach(o=>{
    if(sc==='career'){const v=col==='yrs'?o.s.length:o.s.reduce((a,r)=>a+(r[col]||0),0);if(v>0)out.push({n:o.n,v,m:o.s[0][0]+(o.s.length>1?'–'+o.s[o.s.length-1][0]:''),a:o.a,h:o.h})}
    else o.s.forEach(r=>{if(col!=='yrs'&&r[col]>0)out.push({n:o.n,v:r[col],m:r[0]+' · '+r[1],a:o.a,h:o.h})})});
   done(out)})}
 function recPage(){const PG=25,pages=Math.max(1,Math.ceil(RFULL.length/PG)),off=RPG*PG,rows=RFULL.slice(off,off+PG);
- $('#recDlgTb').innerHTML=`<thead><tr><th class="n">#</th><th>Player</th><th class="n">Total</th><th>${segVal($('#recScope'),'s')==='career'?'Years':'Tournament'}</th></tr></thead><tbody>${rows.map(x=>`<tr><td class="n">${x.r}</td><td><button class="pn" data-pn="${esc(x.n)}">${esc(x.n)}</button>${tags(x)}</td><td class="n"><b>${x.v}</b></td><td><small>${esc(String(x.m))}</small></td></tr>`).join('')}</tbody>`;
+ $('#recDlgTb').innerHTML=`<thead><tr><th class="n">#</th><th>Player</th><th class="n">Total</th><th>${segVal($('#recScope'),'s')==='career'?'Years':'Tournament'}</th></tr></thead><tbody>${rows.map(x=>`<tr><td class="n">${x.r}</td><td><button class="pn" data-pn="${esc(x.n)}">${esc(x.n)}</button>${tags(x)}</td><td class="n"><b>${esc(String(x.d??x.v))}</b></td><td><small>${esc(String(x.m))}</small></td></tr>`).join('')}</tbody>`;
  $('#recDlgP').innerHTML=pages>1?`<span class="muted">${off+1}–${off+rows.length} of ${RFULL.length}</span>${(()=>{let h='',last=-1;for(let p=0;p<pages;p++){if(p<2||p>pages-3||Math.abs(p-RPG)<2){if(last>=0&&p-last>1)h+='<span class="muted">…</span>';h+=`<button data-p="${p}" class="${p===RPG?'on':''}">${p+1}</button>`;last=p}}return h})()}`:'';
  $('#recDlg').scrollTop=0}
 $('#recGrid').addEventListener('click',e=>{const b=e.target.closest('.recall');if(b)recFull(b.dataset.t)});
