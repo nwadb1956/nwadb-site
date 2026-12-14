@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NWADB tournament bracket</title>
+<link rel="icon" href="/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+@page{size:letter landscape;margin:0.3in}
+html,body{margin:0;background:#f2f2f2;font-family:Inter,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;background:#111;color:#fff}
+.bar a,.bar button{font:700 15px Inter,Arial,sans-serif;color:#fff;background:#333;border:0;border-radius:10px;padding:10px 14px;text-decoration:none;cursor:pointer}
+.bar button.on,.bar .pr{background:#f2661c}
+.bar span{flex:1}
+#wrap{padding:16px;overflow:auto}
+#sheet{background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.15);transform-origin:0 0;position:relative}
+#sheet .nwbk{transform-origin:0 0}
+.logo{position:absolute;opacity:.22;pointer-events:none}
+.msg{padding:40px;font-size:18px}
+@media print{.bar{display:none}html,body{background:#fff}#wrap{padding:0;overflow:visible}#sheet{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="bar"><b>NWADB bracket</b><span id="sub"></span><button data-l="Men">Men</button><button data-l="Women">Women</button><button class="pr" id="pr">Print / Save as PDF</button><a href="/#results">nwadb.org</a></div>
+<div id="wrap"><div id="sheet"></div></div>
+<script src="/bracket.js"></script>
+<script>
+const q=new URLSearchParams(location.search);const y=q.get('y')||String(new Date().getFullYear());let l=q.get('l')||'Men';const test=q.get('test')==='1';
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:NWBracket.CSS}));
+let L=null,W=0,H=0;
+function fit(print){const s=document.querySelector('#sheet .nwbk');if(!s)return;
+ const avail=print?{w:10.4*96,h:7.9*96}:{w:document.getElementById('wrap').clientWidth-32,h:1e9};
+ const k=Math.min(1,avail.w/W,avail.h/H);s.style.transform=`scale(${k})`;const sh=document.getElementById('sheet');sh.style.width=W*k+'px';sh.style.height=H*k+'px'}
+function show(){
+ document.querySelectorAll('.bar [data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===l));
+ const names=Object.assign({},L.teams);
+ const o=NWBracket.fromLive(L,y,l,test,id=>names[id]||'Team');
+ const sh=document.getElementById('sheet');
+ if(!o){sh.innerHTML=`<p class="msg">No ${y} ${l.toLowerCase()}’s bracket yet.</p>`;sh.style.width='';sh.style.height='';return}
+ sh.innerHTML=NWBracket.draw(o);const b=sh.querySelector('.nwbk');W=b.offsetWidth;H=b.offsetHeight;
+ const tt=b.querySelector('.tt');if(tt){const lg=document.createElement('img');lg.src='/logo.png';lg.className='logo';lg.alt='';lg.style.width='300px';lg.style.left=(tt.offsetLeft+tt.offsetWidth/2-150)+'px';lg.style.top='0px';b.insertBefore(lg,b.firstChild)}
+ document.getElementById('sub').textContent=`${y} ${l==='Women'?'Women’s':'Men’s'} tournament${test?' · Practice':''}`;
+ document.title=`NWADB ${y} ${l} bracket`;fit(false);
+ const pk=Math.min(10.3*96/W,7.8*96/H);let ps=document.getElementById('ps');if(!ps){ps=document.createElement('style');ps.id='ps';document.head.appendChild(ps)}
+ ps.textContent=`@media print{#sheet{width:${W*pk}px!important;height:${H*pk}px!important;overflow:hidden;page-break-inside:avoid}#sheet .nwbk{transform:scale(${pk})!important}}`}
+document.querySelectorAll('.bar [data-l]').forEach(b=>b.onclick=()=>{l=b.dataset.l;history.replaceState(null,'','?y='+y+'&l='+l+(test?'&test=1':''));show()});
+document.getElementById('pr').onclick=()=>window.print();
+window.addEventListener('resize',()=>fit(false));
+async function load(){try{L=await fetch('/api/live?year='+encodeURIComponent(y)+(test?'&test=1':''),{cache:'no-store'}).then(r=>r.json());show()}catch(e){document.getElementById('sheet').innerHTML='<p class="msg">Couldn’t load the bracket.</p>'}}
+load();setInterval(()=>{if(!document.hidden)load()},30000);
+</script>
+</body>
+</html>

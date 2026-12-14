@@ -378,6 +378,8 @@ th button{all:unset;cursor:pointer}th button:focus-visible{outline:2px solid var
 <!-- HISTORY -->
 <style>
 .rbr{margin:4px 0 10px}.rbr a{font-weight:700}
+.bkw{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff;margin:10px 0 18px;max-height:80vh}
+.bkw .nwbk{transform-origin:0 0}
 .docs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 28px}
 .docs a{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);text-decoration:none;font-weight:600}
 .docs a:hover{color:var(--or2)}.docs a span{color:var(--mute);font-weight:400;font-size:14px}
@@ -507,6 +509,7 @@ footer a{color:#fff}
  <div class="muted" style="margin-left:auto;color:#a8a8a8">© 2026 NWADB</div>
 </div></footer>
 
+<script src="/bracket.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -554,8 +557,9 @@ const segVal=(el,k)=>el.querySelector('button.on').dataset[k];
 
 /* LIVE (stat keeper) */
 let LIVEX={},LIVEKEYS=[],DREADYres;const DREADY=new Promise(r=>DREADYres=r);
+let NWLIVE=null;if(window.NWBracket){const st=document.createElement('style');st.textContent=NWBracket.CSS;document.head.appendChild(st)}
 function mergeLive(L){
- if(!L||!L.games)return;
+ if(!L||!L.games)return;NWLIVE=L;
  D.games=D.games.filter(g=>!g.live);LIVEKEYS.forEach(k=>delete D.rank[k]);LIVEKEYS=[];D.rosters=D.rosters.filter(r=>!r.live);
  Object.entries(L.teams||{}).forEach(([k,v])=>{if(!D.teams[k])D.teams[k]=v});
  Object.entries(L.players||{}).forEach(([k,v])=>{if(!D.players[k])D.players[k]=v});
@@ -563,7 +567,7 @@ function mergeLive(L){
  LIVEX={};const agg={};
  L.games.forEach(g=>{
   const sched=g.status==='scheduled';
-  D.games.push({live:1,id:'L'+g.id,y:g.y,l:g.l,d:g.d||'',g:g.g,lbl:[g.lbl,g.status==='live'?'LIVE':'',sched&&g.time?new Date('2000-01-01T'+g.time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):''].filter(Boolean).join(' · '),tm:g.tm.map(([t,sc])=>[t,sched?null:sc]),box:g.box,st:g.status});
+  D.games.push({live:1,id:'L'+g.id,y:g.y,l:g.l,d:g.d||'',g:g.g,lbl:[g.lbl,g.status==='live'?'LIVE':'',sched&&g.time?new Date('2000-01-01T'+g.time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):''].filter(Boolean).join(' · '),tm:g.tm.map(([t,sc])=>[t,sched?null:sc]),box:g.box,st:g.status,sl:g.sl});
   if(g.status!=='final')return;
   const k=g.y+'-'+g.l;g.box.forEach(r=>{const A=(agg[k]=agg[k]||{});const o=A[r[0]]||(A[r[0]]=[r[0],r[1],0,0,0,0,0,0,0,0,0,0,0]);o[1]=r[1];o[2]++;for(let i=2;i<10;i++)o[i+1]+=r[i];const x=(g.ext||{})[r[0]]||{};o[11]+=x.or||0;o[12]+=x.dr||0})});
  Object.entries(agg).forEach(([k,A])=>{if(D.rank[k]&&!LIVEKEYS.includes(k))return;D.rank[k]=Object.values(A).map(o=>o.slice(0,11));LIVEKEYS.push(k);LIVEX[k]=A});
@@ -582,15 +586,17 @@ function results(){
   const gm=(o.g||[]).length?`<h3 class="rhead">Games</h3>`+o.g.map(([lb,a,sa,b,sb])=>{const fin=/Championship|final/i.test(lb);return `<div class="game${fin?' fin':''}"><div class="ogame"><span class="d">${esc(lb)}</span><span class="tm"><span class="w">${esc(a)}</span><span class="s w">${esc(String(sa))}</span><span>${esc(b)}</span><span class="s">${esc(String(sb))}</span></span></div></div>`}).join(''):'';
   $('#rList').innerHTML=(st+gm)||`<div class="empty">No ${l.toLowerCase()}'s results on record for ${esc(y)}.</div>`;return}
  const g=D.games.filter(x=>x.y===y&&x.l===l);
- {const l=segVal($('#rLeague'),'l'),b=DOCS.brackets.filter(r=>r[0]===y&&(r[1]===l||r[1]==='Both'));$('#rBr').innerHTML=b.map(r=>`<a href="${esc(FP(r[2]))}" target="_blank" rel="noopener">View ${y} ${r[1]==='Both'?'':l.toLowerCase()+'’s '}bracket ${r[2].match(/pdf$/)?'(PDF)':'(image)'} ›</a>`).join('')}
+ {const l=segVal($('#rLeague'),'l'),b=DOCS.brackets.filter(r=>r[0]===y&&(r[1]===l||r[1]==='Both'));$('#rBr').innerHTML=b.map(r=>`<a href="${esc(FP(r[2]))}" target="_blank" rel="noopener">View ${y} ${r[1]==='Both'?'':l.toLowerCase()+'’s '}bracket ${r[2].match(/pdf$/)?'(PDF)':'(image)'} ›</a>`).join('');
+  const bo=NWLIVE&&window.NWBracket?NWBracket.fromLive(NWLIVE,y,l,false,tn):null;
+  if(bo)$('#rBr').innerHTML+=`<a href="/bracket/?y=${encodeURIComponent(y)}&l=${l}" target="_blank" rel="noopener">Printable ${l.toLowerCase()}’s bracket ›</a><div class="bkw">${NWBracket.draw(bo)}</div>`;$('#rBr').querySelectorAll('.bkw').forEach(w=>NWBracket.fit(w,.5))}
  $('#rNote').innerHTML=y==='2020'?'<p class="note">The 2020 tournament started March 13, 2020. No final scores were recorded.</p>':'';
  if(!g.length){$('#rList').innerHTML=`<div class="empty">No ${l.toLowerCase()}'s games on record for ${esc(y)}.</div>`;return}
  $('#rList').innerHTML=g.map((x,i)=>{
   const [a,b]=x.tm;const sa=a?.[1],sb=b?.[1];const wa=sa!=null&&sb!=null&&sa>sb,wb=sa!=null&&sb!=null&&sb>sa;
   const d=(x.d?new Date(x.d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):'')+(x.g?`<br>Game ${x.g}`:'');
   const fin=/Semifinal|Championship|bracket final/.test(x.lbl||'');const prev=g[i-1];const dayHd=!fin&&(!prev||prev.d!==x.d)&&x.d?`<h3 class="rhead day">${new Date(x.d+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}</h3>`:'';const hd=dayHd+(fin&&!g.slice(0,i).some(z=>/Semifinal|Championship|bracket final/.test(z.lbl||''))?`<h3 class="rhead">${g.some(z=>/Semifinal/.test(z.lbl||''))?'Semifinals &amp; Championship':'Championship'}</h3>`:'');
-  const row=(t,s,w)=>t?`<span class="${w?'w':''}">${esc(tn(t[0]))}</span><span class="s ${w?'w':''}">${s??'–'}</span>`:'';
-  return `${hd}<div class="game${fin?' fin':''}" data-i="${D.games.indexOf(x)}"><button aria-expanded="false"><span class="d">${d}</span><span class="tm">${x.lbl?`<span class="lbl">${esc(x.lbl)}</span>`:''}${row(a,sa,wa)}${row(b,sb,wb)}</span><span></span><span class="chev">›</span></button><div class="box"></div></div>`}).join('');
+  const row=(t,s,w,i)=>t?`<span class="${w?'w':''}">${esc(t[0]!=null?tn(t[0]):window.NWBracket?NWBracket.slotText((x.sl||[])[i]):'To be decided')}</span><span class="s ${w?'w':''}">${s??'–'}</span>`:'';
+  return `${hd}<div class="game${fin?' fin':''}" data-i="${D.games.indexOf(x)}"><button aria-expanded="false"><span class="d">${d}</span><span class="tm">${x.lbl?`<span class="lbl">${esc(x.lbl)}</span>`:''}${row(a,sa,wa,0)}${row(b,sb,wb,1)}</span><span></span><span class="chev">›</span></button><div class="box"></div></div>`}).join('');
 }
 function box(x){
  const by={};x.box.forEach(r=>(by[r[1]]=by[r[1]]||[]).push(r));

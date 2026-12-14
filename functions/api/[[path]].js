@@ -9,6 +9,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, game_id INTEGER, team TEXT, pid INTEGER, stat TEXT, half TEXT, ts INTEGER, cid TEXT UNIQUE, del INTEGER DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS ev_game ON events (game_id)`,
   // League mode: a league's games and rosters are stored with year = 'L' + league id and never appear on nwadb.org
+  // Brackets (bylaws 16.3.2): bracket games carry slots such as S3 (3rd seed), W5 (winner of game 5), L5, R1 (round robin rank)
+  `CREATE TABLE IF NOT EXISTS brackets (year TEXT, league TEXT, test INTEGER DEFAULT 0, fmt TEXT, seeds TEXT, info TEXT, created INTEGER, PRIMARY KEY (year, league, test))`,
   `CREATE TABLE IF NOT EXISTS leagues (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, season TEXT, fmt TEXT DEFAULT 'h', tos INTEGER DEFAULT 4, carry INTEGER DEFAULT 3, created INTEGER)`
 ];
 const isLg = y => /^L\d+$/.test(String(y || ''));
@@ -25,7 +27,7 @@ const err = (m, s = 400) => json({ error: m }, s);
 async function init(db) {
   if (ready) return;
   await db.batch(SCHEMA.map(q => db.prepare(q)));
-  for (const c of ['fmt TEXT', 'checks TEXT', 'carry INTEGER DEFAULT 3', 'fb_post TEXT']) {
+  for (const c of ['fmt TEXT', 'checks TEXT', 'carry INTEGER DEFAULT 3', 'fb_post TEXT', 'slot_a TEXT', 'slot_b TEXT', 'stage TEXT', 'col INTEGER', 'place TEXT', 'court TEXT', 'bo INTEGER']) {
     try { await db.prepare('ALTER TABLE games ADD COLUMN ' + c).run(); } catch (e) { /* already there */ }
   }
   ready = true;
@@ -60,8 +62,43 @@ async function gameOut(db, g, withEvents) {
   const b = boxFrom(ev, g);
   const o = { id: g.id, y: g.year, l: g.league, g: g.gno, lbl: g.label, d: g.date, status: g.status, test: !!g.test,
     tm: [[g.team_a, b.sa], [g.team_b, b.sb]], box: b.box, ext: b.ext, team: b.team, off: [g.off_a, g.off_b], half: [g.half_a, g.half_b], period: g.period || (g.fmt === 'q' ? 'Q1' : '1'), fmt: g.fmt || (g.league === 'Women' ? 'q' : 'h'), tos: g.tos ?? 4, carry: g.carry ?? 3, checks: JSON.parse(g.checks || '{}'), time: g.time, updated: g.updated, fb: g.fb_post || null };
+  if (g.slot_a) Object.assign(o, { sl: [g.slot_a, g.slot_b], stage: g.stage, col: g.col, bo: g.bo, place: g.place ? JSON.parse(g.place) : null, court: g.court || null });
   if (withEvents) o.events = ev;
   return o;
+}
+
+// Fill bracket games with the teams their slots point to, from seeds and from games already sent.
+// A game that already has stats entered is never changed; it is reported instead.
+async function resolveBracket(db, year, league, test) {
+  const b = await db.prepare('SELECT * FROM brackets WHERE year = ? AND league = ? AND test = ?').bind(String(year), league, test ? 1 : 0).first();
+  if (!b) return [];
+  const seeds = JSON.parse(b.seeds || '[]');
+  const gs = (await db.prepare('SELECT g.*, (SELECT COUNT(*) FROM events e WHERE e.game_id = g.id AND e.del = 0) AS nev FROM games g WHERE year = ? AND league = ? AND test = ? AND slot_a IS NOT NULL').bind(String(year), league, test ? 1 : 0).all()).results;
+  const byNo = {}; gs.forEach(g => { byNo[g.gno] = g; });
+  const res = g => (g && g.status === 'final' && g.off_a != null && g.off_b != null && g.off_a !== g.off_b) ? (g.off_a > g.off_b ? [g.team_a, g.team_b] : [g.team_b, g.team_a]) : null;
+  // round robin ranking: wins, then average points per game, then point difference
+  const rr = gs.filter(g => g.stage === 'R');
+  let ranks = null;
+  if (rr.length && rr.every(g => res(g))) {
+    const T = {};
+    rr.forEach(g => [[g.team_a, g.off_a, g.off_b], [g.team_b, g.off_b, g.off_a]].forEach(([t, f, a]) => { const o = T[t] || (T[t] = { t, w: 0, gp: 0, pf: 0, pa: 0 }); o.gp++; o.pf += f; o.pa += a; if (f > a) o.w++; }));
+    ranks = Object.values(T).sort((x, y) => y.w - x.w || y.pf / y.gp - x.pf / x.gp || (y.pf - y.pa) - (x.pf - x.pa)).map(o => o.t);
+  }
+  const val = s => {
+    if (!s) return null; const n = +s.slice(1);
+    if (s[0] === 'S') return seeds[n - 1] ?? null;
+    if (s[0] === 'R') return ranks ? ranks[n - 1] ?? null : null;
+    const r = res(byNo[n]); return r ? (s[0] === 'W' ? r[0] : r[1]) : null;
+  };
+  const stmts = [], warn = [];
+  for (const g of gs) {
+    const ta = val(g.slot_a), tb = val(g.slot_b);
+    if (ta === g.team_a && tb === g.team_b) continue;
+    if (g.nev || g.status !== 'scheduled') { warn.push(`Game ${g.gno} already has stats, so its teams were not changed. Check it.`); continue; }
+    stmts.push(db.prepare('UPDATE games SET team_a = ?, team_b = ?, updated = ? WHERE id = ?').bind(ta, tb, Date.now(), g.id));
+  }
+  if (stmts.length) await db.batch(stmts);
+  return warn;
 }
 
 async function rosterFor(db, year, league, tid) {
@@ -99,7 +136,10 @@ export async function onRequest(ctx) {
       let rq = 'SELECT * FROM rosters';const ra = [];
       if (year) { rq += ' WHERE year = ?'; ra.push(year); } else rq += " WHERE year NOT LIKE 'L%' AND year <> 'TEST'";
       const rosters = (await db.prepare(rq).bind(...ra).all()).results.map(r => ({ y: r.year, l: r.league, t: r.team_id, name: r.team_name, pl: JSON.parse(r.players || '[]'), nums: JSON.parse(r.nums || '{}'), c: r.coach ? [r.coach] : [] }));
-      return json({ games: out, teams, players, rosters });
+      let bq = 'SELECT * FROM brackets WHERE test = ?'; const ba = [test ? 1 : 0];
+      if (year) { bq += ' AND year = ?'; ba.push(year); } else bq += " AND year NOT LIKE 'L%' AND year <> 'TEST'";
+      const brackets = (await db.prepare(bq).bind(...ba).all()).results.map(b => ({ y: b.year, l: b.league, test: !!b.test, fmt: b.fmt, seeds: JSON.parse(b.seeds || '[]'), info: JSON.parse(b.info || '{}') }));
+      return json({ games: out, teams, players, rosters, brackets });
     }
     if (m === 'GET' && path === 'leagues') {
       const r = (await db.prepare("SELECT l.*, (SELECT COUNT(*) FROM games g WHERE g.year = 'L' || l.id) AS games FROM leagues l ORDER BY l.id DESC").all()).results;
@@ -156,6 +196,43 @@ export async function onRequest(ctx) {
       const j = r ? await r.json().catch(() => ({})) : {};
       const text = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('').trim();
       return json({ text: r && r.ok && text ? text : null });
+    }
+    // ---------- brackets ----------
+    if (m === 'POST' && path === 'bracket') {
+      // body: {year, league, test, fmt, seeds:[team ids], info:{dates, venue:[...]}, games:[{gno, a, b, stage, col, lbl, place}], tos}
+      const { year, league } = body; const test = body.test ? 1 : 0;
+      if (!year || !league || !Array.isArray(body.games) || !body.games.length || !Array.isArray(body.seeds)) return err('Missing bracket details.');
+      if (await db.prepare('SELECT 1 FROM brackets WHERE year = ? AND league = ? AND test = ?').bind(String(year), league, test).first()) return err('There is already a bracket for this league. Delete it first.', 409);
+      const clash = await db.prepare('SELECT gno FROM games WHERE year = ? AND league = ? AND test = ? AND gno IS NOT NULL').bind(String(year), league, test).all();
+      const used = new Set(clash.results.map(r => String(r.gno)));
+      if (body.games.some(g => used.has(String(g.gno)))) return err('Some game numbers are already used by other games in this league. Delete those games first.', 409);
+      const fmt = body.fmtGame === 'q' || body.fmtGame === 'h' ? body.fmtGame : (league === 'Women' ? 'q' : 'h');
+      const st = [db.prepare('INSERT INTO brackets (year, league, test, fmt, seeds, info, created) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(String(year), league, test, body.fmt === 'rr' ? 'rr' : 'de', JSON.stringify(body.seeds.map(Number)), JSON.stringify(body.info || {}), now)];
+      for (const g of body.games) st.push(db.prepare('INSERT INTO games (year, league, gno, label, team_a, team_b, status, test, tos, carry, fmt, period, updated, slot_a, slot_b, stage, col, place, bo) VALUES (?, ?, ?, ?, NULL, NULL, ?, ?, ?, 3, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(String(year), league, String(g.gno), g.lbl || null, 'scheduled', test, num0(body.tos, 4), fmt, fmt === 'q' ? 'Q1' : '1', now, String(g.a), String(g.b), String(g.stage), +g.col || 0, g.place ? JSON.stringify(g.place) : null, +g.o || +g.gno));
+      await db.batch(st);
+      const warn = await resolveBracket(db, year, league, test);
+      return json({ ok: true, warn });
+    }
+    if (m === 'POST' && path === 'bracket/times') {
+      // body: {year, league, test, rows:[{gno, date, time, court}]}
+      const test = body.test ? 1 : 0; const rows = (body.rows || []).filter(r => r && r.gno);
+      if (!rows.length) return err('No game times to save.');
+      await db.batch(rows.map(r => db.prepare('UPDATE games SET date = COALESCE(?, date), time = COALESCE(?, time), court = COALESCE(?, court), updated = ? WHERE year = ? AND league = ? AND test = ? AND gno = ?')
+        .bind(r.date || null, r.time || null, r.court || null, now, String(body.year), body.league, test, String(r.gno))));
+      return json({ ok: true, saved: rows.length });
+    }
+    if (m === 'POST' && path === 'bracket/info') {
+      const test = body.test ? 1 : 0;
+      await db.prepare('UPDATE brackets SET info = ? WHERE year = ? AND league = ? AND test = ?').bind(JSON.stringify(body.info || {}), String(body.year), body.league, test).run();
+      return json({ ok: true });
+    }
+    if (m === 'POST' && path === 'bracket/delete') {
+      const test = body.test ? 1 : 0; const y = String(body.year);
+      const n = await db.prepare("SELECT COUNT(*) AS n FROM events e JOIN games g ON g.id = e.game_id WHERE g.year = ? AND g.league = ? AND g.test = ? AND g.slot_a IS NOT NULL AND e.del = 0").bind(y, body.league, test).first();
+      if (n.n) return err('Some bracket games already have stats, so the bracket can’t be deleted.', 409);
+      await db.batch([db.prepare('DELETE FROM games WHERE year = ? AND league = ? AND test = ? AND slot_a IS NOT NULL').bind(y, body.league, test), db.prepare('DELETE FROM brackets WHERE year = ? AND league = ? AND test = ?').bind(y, body.league, test)]);
+      return json({ ok: true });
     }
     // Test games (made-up teams from the stat keeper's "Start test game") are stored with year = 'TEST'
     if (m === 'POST' && path === 'test/clear') {
@@ -214,6 +291,7 @@ export async function onRequest(ctx) {
       const g = await db.prepare('SELECT * FROM games WHERE id = ?').bind(id).first();
       if (!g) return err('Game not found.', 404);
       if (act === 'events') {
+        if (!g.team_a || !g.team_b) return err('This bracket game is waiting for its teams.', 409);
         if (g.status === 'final') return err('This game has already been submitted. Reopen it to make changes.', 409);
         const evs = (body.events || []).filter(e => e && e.cid && STATS.includes(e.stat) && (e.team === 'A' || e.team === 'B') && (TEAM_STATS.includes(e.stat) || +e.pid > 0));
         if (evs.length) await db.batch(evs.map(e => db.prepare('INSERT OR IGNORE INTO events (game_id, team, pid, stat, half, ts, cid) VALUES (?, ?, ?, ?, ?, ?, ?)')
@@ -244,7 +322,8 @@ export async function onRequest(ctx) {
         if (isNaN(offA) || isNaN(offB)) return err('Enter both official final scores.');
         if (o.tm[0][1] !== offA || o.tm[1][1] !== offB) return err(`Player points add up to ${o.tm[0][1]}–${o.tm[1][1]}, but the official score is ${offA}–${offB}. Fix the play log first.`, 409);
         await db.prepare("UPDATE games SET status = 'final', off_a = ?, off_b = ?, updated = ? WHERE id = ?").bind(offA, offB, now, id).run();
-        return json({ ok: true });
+        const warn = g.slot_a ? await resolveBracket(db, g.year, g.league, g.test) : [];
+        return json({ ok: true, warn });
       }
       if (act === 'period') {
         // body: {period: next period, ended: period just ended, a, b (scoreboard score when it ended)}
@@ -314,9 +393,11 @@ export async function onRequest(ctx) {
       }
       if (act === 'reopen') {
         await db.prepare("UPDATE games SET status = 'live', updated = ? WHERE id = ?").bind(now, id).run();
-        return json({ ok: true });
+        const warn = g.slot_a ? await resolveBracket(db, g.year, g.league, g.test) : [];
+        return json({ ok: true, warn });
       }
       if (act === 'delete') {
+        if (g.slot_a) return err('This game is part of a bracket. Delete the whole bracket instead.', 409);
         if (!g.test && g.status === 'final') return err('Submitted games can’t be deleted. Reopen it first.', 409);
         await db.batch([db.prepare('DELETE FROM events WHERE game_id = ?').bind(id), db.prepare('DELETE FROM games WHERE id = ?').bind(id)]);
         return json({ ok: true });

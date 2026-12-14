@@ -64,6 +64,12 @@ main{padding:14px max(16px,3vw) 140px;max-width:1300px;margin:0 auto}
 .st{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--miss)}
 .st.live{background:var(--or);color:#fff}.st.final{background:var(--dk2);color:#fff}
 .stand td.n,.stand th.n{text-align:right}
+.bkw{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff;margin:10px 0;max-height:70vh}
+.bkw .nwbk{transform-origin:0 0}
+.bkh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:14px}
+.bkh h3{margin:0}
+.seedl{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;margin-top:10px;max-height:46vh;overflow:auto}
+.seedl b{font:800 16px Archivo,sans-serif;color:var(--or2)}
 .tst{font-size:12px;font-weight:700;color:var(--or2);margin-left:6px}
 textarea{width:100%;min-height:180px}
 </style>
@@ -79,6 +85,7 @@ textarea{width:100%;min-height:180px}
   <p class="note" id="listNote"></p>
   <div class="gl" id="games"></div>
  </div>
+ <div class="card tnOnly" id="bkC"><h2>Brackets</h2><p class="note">Built to bylaws Section 16.3.2: 3-game guarantee, modified double elimination, winner-takes-all championship (round robin for 4 or fewer teams). Teams move into their next games automatically when a game is sent.</p><div id="bkL"></div></div>
  <div class="card lgOnly hide" id="standC"><h2>Standings</h2><div id="stand"></div></div>
  <details class="card"><summary><b>Set up a game</b></summary>
   <div class="row" style="margin-top:12px">
@@ -229,6 +236,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <dialog id="dlg"></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="/bracket.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -304,11 +312,11 @@ async function loadList(){
  document.querySelectorAll('.lgOnly').forEach(e=>e.classList.toggle('hide',!LG));document.querySelectorAll('.tnOnly').forEach(e=>e.classList.toggle('hide',LG));
  const [s,l]=await Promise.all([STATIC?Promise.resolve(STATIC):fetch('/data.json').then(r=>r.json()),LG?api('live?year='+y).then(a=>[a,{games:[]}]):Promise.all([api('live?year='+y),api('live?year='+y+'&test=1')])]);
  const tg=await api('live?year=TEST&test=1').catch(()=>({games:[],teams:{},players:{}}));
- STATIC=s;LIVE={games:[...l[0].games,...l[1].games,...tg.games],teams:{...tg.teams,...l[0].teams},players:{...tg.players,...l[0].players},rosters:l[0].rosters};
+ STATIC=s;LIVE={games:[...l[0].games,...l[1].games,...tg.games],teams:{...tg.teams,...l[0].teams},players:{...tg.players,...l[0].players},rosters:l[0].rosters,brackets:[...(l[0].brackets||[]),...(l[1].brackets||[])]};
  $('#tgClr').classList.toggle('hide',!tg.games.length);
  if(LG){const lg=lgOf(y);$('#ngF').value=lg.fmt;$('#ngTo').value=lg.tos;$('#scTo').value=lg.tos;$('#nrL').value='League';$('#lsN').value=lg.name;$('#lsS').value=lg.season;$('#lsTo').value=lg.tos;$('#lsCa').value=lg.carry;$('#lsF').textContent=`Games are played in ${fmtName(lg.fmt)}. The format of a game can still be changed on its own page before the first play.`;$('#stand').innerHTML=standings(LIVE.games)}
  const gs=LIVE.games.sort((a,b)=>(a.d||'').localeCompare(b.d||'')||(+a.g||0)-(+b.g||0)||a.id-b.id);
- $('#games').innerHTML=gs.length?gs.map(g=>`<button class="gi" data-g="${g.id}"><span><b>${esc(tname(g.tm[0][0]))} vs ${esc(tname(g.tm[1][0]))}</b>${g.y==='TEST'?'<span class="tst">Test game</span>':g.test?'<span class="tst">Practice</span>':''}<small>${[LG&&g.y!=='TEST'?'':esc(g.l),g.g?'Game '+esc(g.g):'',g.lbl?esc(g.lbl):'',g.d?esc(g.d)+(g.time?' '+esc(g.time):''):'',g.tm[0][1]+'–'+g.tm[1][1]].filter(Boolean).join(' · ')}</small></span><span class="st ${g.status}">${g.status==='final'?'Final':g.status==='live'?'Live':'Not started'}</span></button>`).join(''):`<p class="empty">No games set up for ${LG?esc(lgName(y)):esc(y)} yet. ${LG&&!LIVE.rosters.length?'Add the team rosters below first, then set up games.':'Set one up below.'}</p>`;
+ $('#games').innerHTML=gs.length?gs.map(g=>`<button class="gi" data-g="${g.id}"><span><b>${esc(gTeam(g,0))} vs ${esc(gTeam(g,1))}</b>${g.y==='TEST'?'<span class="tst">Test game</span>':g.test?'<span class="tst">Practice</span>':''}<small>${[LG&&g.y!=='TEST'?'':esc(g.l),g.g?'Game '+esc(g.g):'',g.lbl?esc(g.lbl):'',g.d?esc(g.d)+(g.time?' '+esc(g.time):''):'',g.tm[0][1]+'–'+g.tm[1][1]].filter(Boolean).join(' · ')}</small></span><span class="st ${g.status}">${g.status==='final'?'Final':g.status==='live'?'Live':'Not started'}</span></button>`).join(''):`<p class="empty">No games set up for ${LG?esc(lgName(y)):esc(y)} yet. ${LG&&!LIVE.rosters.length?'Add the team rosters below first, then set up games.':'Set one up below.'}</p>`;
  // team choices: rosters saved for this year, then the most recent year on file (for practice games)
  const opts=[];
  LIVE.rosters.forEach(r=>opts.push({k:'L'+r.t+'|'+r.l,label:LG?r.name:r.name+' ('+r.l+')',l:r.l,t:r.t,live:true}));
@@ -319,10 +327,79 @@ async function loadList(){
  $('#ngA').innerHTML=o;$('#ngB').innerHTML=o;if(opts[1])$('#ngB').value=opts[1].k;if(opts[0]&&!LG)$('#ngF').value=opts[0].l==='Women'?'q':'h';
  $('#listNote').textContent=LG?'League games stay in this app and never go to nwadb.org.':sy!==y?`No ${y} rosters are saved yet, so the team list uses ${sy} rosters for practice games.`:'';
  $('#hdMeta').textContent=LG?lgName(y):y+' tournament';
+ bracketsV();
 }
 $('#ngA').onchange=()=>{if(isLg($('#yr').value))return;const A=_opts.find(x=>x.k===$('#ngA').value);if(A)$('#ngF').value=A.l==='Women'?'q':'h'};
-$('#games').onclick=e=>{const b=e.target.closest('[data-g]');if(b)location.hash='game-'+b.dataset.g};
+$('#games').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=LIVE.games.find(x=>String(x.id)===b.dataset.g);if(g&&(g.tm[0][0]==null||g.tm[1][0]==null)){toast('Waiting for its teams: '+gTeam(g,0)+' vs '+gTeam(g,1));return}location.hash='game-'+b.dataset.g};
 const RND=a=>a[Math.floor(Math.random()*a.length)];
+{const st=document.createElement('style');st.textContent=NWBracket.CSS;document.head.appendChild(st)}
+const gTeam=(g,i)=>g.tm[i][0]!=null?tname(g.tm[i][0]):NWBracket.slotText((g.sl||[])[i]);
+const normDate=d=>{d=String(d||'').trim();const m=d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);return m?(m[3].length===2?'20'+m[3]:m[3])+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0'):d};
+const normTime=t=>{t=String(t||'').trim();const m=t.match(/^(\d{1,2}):(\d{2})\s*([ap]\.?m\.?)?$/i);if(!m)return t;let h=+m[1];if(m[3]){const pm=/p/i.test(m[3]);if(pm&&h<12)h+=12;if(!pm&&h===12)h=0}return String(h).padStart(2,'0')+':'+m[2]};
+function bracketsV(){
+ const y=$('#yr').value;if(isLg(y)){$('#bkL').innerHTML='';return}
+ const out=[];
+ ['Men','Women'].forEach(l=>[false,true].forEach(test=>{
+  const o=NWBracket.fromLive(LIVE,y,l,test,tname);if(!o)return;
+  const k=l+(test?'-t':'');
+  out.push(`<div class="bkh"><h3>${l==='Women'?'Women’s':'Men’s'} bracket${test?' <span class="tst">Practice</span>':''}</h3><span class="row"><a class="btn s" style="display:inline-flex;align-items:center;text-decoration:none;min-height:44px;border-radius:12px" target="_blank" href="/bracket/?y=${encodeURIComponent(y)}&l=${l}${test?'&test=1':''}">Printable bracket</a><button class="btn s" data-bkt="${k}">Game times</button><button class="btn s" data-bki="${k}">Title &amp; venue</button><button class="btn d" data-bkd="${k}">Delete</button></span></div><div class="bkw">${NWBracket.draw(o)}</div>`)}));
+ const have=l=>(LIVE.brackets||[]).some(b=>b.y===y&&b.l===l&&!b.test);
+ out.push(`<div class="row" style="margin-top:12px">${['Men','Women'].map(l=>`<button class="btn${have(l)?' s':''}" data-bkn="${l}">${have(l)?'Build another '+(l==='Women'?'women’s':'men’s')+' bracket (practice)':'Build '+(l==='Women'?'women’s':'men’s')+' bracket'}</button>`).join('')}</div>`);
+ $('#bkL').innerHTML=out.join('');
+ document.querySelectorAll('#bkL .bkw').forEach(w=>NWBracket.fit(w,.45));
+}
+const bkOf=k=>{const [l,t]=k.split('-');return {l,test:t==='t'}};
+$('#bkL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.bkn)buildDlg(b.dataset.bkn);
+ if(b.dataset.bkt)timesDlg(bkOf(b.dataset.bkt));
+ if(b.dataset.bki)infoDlg(bkOf(b.dataset.bki));
+ if(b.dataset.bkd)delBkDlg(bkOf(b.dataset.bkd))});
+function buildDlg(l){
+ const y=$('#yr').value,teams=LIVE.rosters.filter(r=>r.l===l);const real=(LIVE.brackets||[]).some(b=>b.y===y&&b.l===l&&!b.test);
+ const d=$('#dlg');
+ if(teams.length<3){d.innerHTML=`<form method="dialog" class="dl"><h2>Build ${l==='Women'?'women’s':'men’s'} bracket</h2><p class="note">A bracket needs at least 3 teams with saved ${y} ${l.toLowerCase()}’s rosters. ${teams.length} saved so far. Add the rosters first.</p><button value="x" class="btn s">Close</button></form>`;d.showModal();return}
+ let order=teams.map(r=>r.t);
+ const N=teams.length,G=NWBracket.generate(N);
+ d.innerHTML=`<form method="dialog" class="dl"><h2>Build ${y} ${l==='Women'?'women’s':'men’s'} bracket</h2>
+ <p class="note">${N} teams: ${G.fmt==='rr'?(N===3?'double round robin':'round robin')+', then the championship'+(N===4?' and a 3rd place game':''):'modified double elimination with 3-game guarantee games'} · ${G.games.length} games.</p>
+ <p class="note">Bylaws: last year’s champion is #1, 2nd place #2, 3rd place #3 and 4th place #4 (the champion and 4th place go in the top bracket, 2nd and 3rd in the bottom). Only last year’s top 4 can be seeded; everyone else is placed by random draw.</p>
+ <div class="row"><label>Seeded teams <input id="bkK" inputmode="numeric" size="2" value="${Math.min(4,N)}" style="width:64px"></label><button type="button" class="btn s" id="bkDraw">Random draw for the rest</button></div>
+ <div class="seedl" id="bkS"></div>
+ <div class="row" style="margin-top:10px"><label style="flex:1 1 200px">Dates <input id="bkD" placeholder="March 18–20, ${y}"></label><label style="flex:1 1 200px">Venue <input id="bkV1" placeholder="Heritage High School"></label><label style="flex:1 1 200px">City <input id="bkV2" placeholder="Vancouver, WA"></label></div>
+ <label class="row" style="margin-top:10px;align-items:center;font-weight:600"><input type="checkbox" id="bkT" ${real?'checked disabled':''} style="min-height:auto;width:22px;height:22px"> Practice bracket (hidden from nwadb.org)</label>
+ <p class="err" id="bkE"></p>
+ <div class="out2"><button type="button" class="btn" id="bkGo">Build bracket</button><button value="x" class="btn s">Cancel</button></div></form>`;
+ const opts=()=>teams.map(r=>`<option value="${r.t}">${esc(r.name)}</option>`).join('');
+ const paint=()=>{$('#bkS').innerHTML=order.map((t,i)=>`<b>#${i+1}</b><select data-si="${i}">${opts()}</select>`).join('');order.forEach((t,i)=>d.querySelector(`[data-si="${i}"]`).value=t)};
+ paint();
+ $('#bkS').onchange=e=>{const i=+e.target.dataset.si,v=+e.target.value,j=order.indexOf(v);[order[i],order[j]]=[order[j],order[i]];paint()};
+ $('#bkDraw').onclick=()=>{const k=Math.max(0,Math.min(4,+$('#bkK').value||0));order=order.slice(0,k).concat(NWBracket.randomDraw(order.slice(k)));paint();toast('Random draw done for #'+(k+1)+' to #'+N)};
+ $('#bkGo').onclick=async()=>{const b=$('#bkGo');b.disabled=true;$('#bkE').textContent='';
+  try{const r=await api('bracket',{body:{year:y,league:l,test:$('#bkT').checked,fmt:G.fmt,seeds:order,games:G.games,tos:4,fmtGame:l==='Women'?'q':'h',info:{dates:$('#bkD').value.trim(),venue:[$('#bkV1').value.trim(),$('#bkV2').value.trim()]}}});
+   d.close();await loadList();toast('Bracket built');if(r.warn&&r.warn.length)toast(r.warn[0])}catch(x){$('#bkE').textContent=x.message;b.disabled=false}};
+ d.showModal()}
+function bkGames(o){return LIVE.games.filter(g=>g.y===$('#yr').value&&g.l===o.l&&!!g.test===!!o.test&&g.sl).sort((a,b)=>+a.g-+b.g)}
+function timesDlg(o){
+ const d=$('#dlg'),gs=bkGames(o);
+ const t12=t=>{if(!t)return '';const m=t.match(/^(\d{1,2}):(\d{2})/);if(!m)return t;let h=+m[1];const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+m[2]+' '+ap};
+ d.innerHTML=`<form method="dialog" class="dl"><h2>${o.l==='Women'?'Women’s':'Men’s'} game times</h2><p class="note">One game per line: <b>game #, date, time, gym</b>. For example: <i>1, 3/18/2027, 7:45 PM, Small Gym</i>. You can paste from a spreadsheet.</p>
+ <textarea id="btT" aria-label="Game times" style="min-height:260px">${esc(gs.map(g=>[g.g,g.d||'',t12(g.time)||'',g.court||''].join(', ')).join('\n'))}</textarea><p class="err" id="btE"></p>
+ <div class="out2"><button type="button" class="btn" id="btGo">Save times</button><button value="x" class="btn s">Cancel</button></div></form>`;
+ $('#btGo').onclick=async()=>{const rows=$('#btT').value.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{const c=x.split(/\t|,/).map(z=>z.trim());return {gno:c[0].replace(/^game\s*/i,''),date:normDate(c[1]),time:normTime(c[2]),court:c.slice(3).join(', ')}});
+  const bad=rows.filter(r=>!/^\d+$/.test(r.gno)||(r.date&&!/^\d{4}-\d{2}-\d{2}$/.test(r.date))||(r.time&&!/^\d{2}:\d{2}$/.test(r.time)));
+  if(bad.length){$('#btE').textContent='Check these lines: '+bad.map(r=>'game '+r.gno).join(', ');return}
+  try{await api('bracket/times',{body:{year:$('#yr').value,league:o.l,test:o.test,rows}});d.close();await loadList();toast('Game times saved')}catch(x){$('#btE').textContent=x.message}};
+ d.showModal()}
+function infoDlg(o){
+ const d=$('#dlg'),b=(LIVE.brackets||[]).find(x=>x.y===$('#yr').value&&x.l===o.l&&!!x.test===!!o.test)||{info:{}};const i=b.info||{},v=i.venue||[];
+ d.innerHTML=`<form method="dialog" class="dl"><h2>Title &amp; venue</h2><div class="row"><label style="flex:1 1 100%">Dates <input id="biD" value="${esc(i.dates||'')}" style="width:100%"></label><label style="flex:1 1 100%">Venue <input id="biV1" value="${esc(v[0]||'')}" style="width:100%"></label><label style="flex:1 1 100%">Address <input id="biV2" value="${esc(v[1]||'')}" style="width:100%"></label><label style="flex:1 1 100%">City <input id="biV3" value="${esc(v[2]||'')}" style="width:100%"></label></div><p class="err" id="biE"></p>
+ <div class="out2"><button type="button" class="btn" id="biGo">Save</button><button value="x" class="btn s">Cancel</button></div></form>`;
+ $('#biGo').onclick=async()=>{try{await api('bracket/info',{body:{year:$('#yr').value,league:o.l,test:o.test,info:{dates:$('#biD').value.trim(),venue:[$('#biV1').value.trim(),$('#biV2').value.trim(),$('#biV3').value.trim()].filter(Boolean)}}});d.close();await loadList();toast('Saved')}catch(x){$('#biE').textContent=x.message}};
+ d.showModal()}
+function delBkDlg(o){const d=$('#dlg');
+ d.innerHTML=`<form method="dialog" class="dl"><h2>Delete the ${o.test?'practice ':''}${o.l==='Women'?'women’s':'men’s'} bracket?</h2><p class="note">This removes the bracket and all its games. A bracket with stats already entered can’t be deleted.</p><p class="err" id="bdE"></p><div class="out2"><button type="button" class="btn d" id="bdGo">Delete bracket</button><button value="x" class="btn s">Keep it</button></div></form>`;
+ $('#bdGo').onclick=async()=>{try{await api('bracket/delete',{body:{year:$('#yr').value,league:o.l,test:o.test}});d.close();await loadList();toast('Bracket deleted')}catch(x){$('#bdE').textContent=x.message}};
+ d.showModal()}
 const FIRST=['Alex','Jordan','Taylor','Casey','Riley','Morgan','Jamie','Avery','Quinn','Drew','Reese','Parker','Rowan','Skyler','Cameron','Dakota','Emerson','Hayden','Logan','Peyton','Sam','Blake','Kendall','Marley'];
 const LAST=['Rivera','Nguyen','Patel','Johnson','Okafor','Larsen','Kim','Torres','Brooks','Hughes','Novak','Silva','Reyes','Fischer','Morales','Bennett','Sato','Walsh','Ortiz','Grant','Hale','Price','Lund','Vance'];
 const CITY=['Boise','Spokane','Tacoma','Eugene','Ogden','Reno','Billings','Yakima','Salem','Provo','Missoula','Bend'];
@@ -590,7 +667,7 @@ function endDlg(kind){
    if(id==='dGo'){const nx=nextPer(half());await api('game/'+gid+'/period',{body:{period:nx,ended:half(),a,b}});d.close();await pull();toast(perName(nx))}
    if(id==='dOT'){const n=isOT(half())?(+half().slice(2)||1)+1:1;await api('game/'+gid+'/period',{body:{period:'OT'+n,ended:half(),a,b}});d.close();await pull();toast('Overtime')}
    if(id==='dCsv')csv();
-   if(id==='dSend'){if(queue.length){$('#dRes').textContent='Some plays are still sending. Try again in a moment.';return}await api('game/'+gid+'/final',{body:{off_a:a,off_b:b}});await pull();$('#dRes').innerHTML=isLg(G.y)?'Saved. The league standings are updated.':G.y==='TEST'?'Test game finished. It isn’t on nwadb.org.':G.test?'Saved as a practice game. Practice games don’t appear on nwadb.org.':`Sent. It’s on the <a href="/#results">Results page</a> and player stats are updated.`;$('#dBtns').innerHTML='<button type="button" class="btn" id="dFb">Facebook post…</button><button type="button" class="btn s" id="dCsv">Download CSV</button>'}
+   if(id==='dSend'){if(queue.length){$('#dRes').textContent='Some plays are still sending. Try again in a moment.';return}const fr=await api('game/'+gid+'/final',{body:{off_a:a,off_b:b}});await pull();if(fr.warn&&fr.warn.length)setTimeout(()=>toast(fr.warn[0]),1600);$('#dRes').innerHTML=isLg(G.y)?'Saved. The league standings are updated.':G.y==='TEST'?'Test game finished. It isn’t on nwadb.org.':G.test?'Saved as a practice game. Practice games don’t appear on nwadb.org.':`Sent. It’s on the <a href="/#results">Results page</a> and player stats are updated.`;$('#dBtns').innerHTML='<button type="button" class="btn" id="dFb">Facebook post…</button><button type="button" class="btn s" id="dCsv">Download CSV</button>'}
    if(id==='dFb'){d.close();fbDlg()}
   }catch(x){$('#dRes').className='res bad';$('#dRes').textContent=x.message}};
  d.showModal();d.querySelector('input').focus()}
@@ -608,7 +685,7 @@ async function flush(){if(flushing||!queue.length||!gid)return;flushing=true;
 let timer;
 async function openGame(id){gid=id;queue=LS.get(qKey(),[]);mine=LS.get(mineKey(),[]);sel=null;ast=null;tab='enter';mode='both';
  if(!STATIC)STATIC=await fetch('/data.json').then(r=>r.json());
- try{const g=await api('game/'+id);if(isLg(g.y)&&!lgOf(g.y))await loadLeagues();G=g;const l=await api('live?year='+g.y+(g.test?'&test=1':''));LIVE={teams:l.teams,players:l.players,rosters:l.rosters,games:l.games}}catch(e){toast(e.message);location.hash='';return}
+ try{const g=await api('game/'+id);if(g.tm[0][0]==null||g.tm[1][0]==null){toast('This bracket game is waiting for its teams.');location.hash='';return}if(isLg(g.y)&&!lgOf(g.y))await loadLeagues();G=g;const l=await api('live?year='+g.y+(g.test?'&test=1':''));LIVE={teams:l.teams,players:l.players,rosters:l.rosters,games:l.games}}catch(e){toast(e.message);location.hash='';return}
  show('gameV');all();clearInterval(timer);timer=setInterval(()=>{flush();pull()},3000)}
 
 document.addEventListener('click',e=>{
