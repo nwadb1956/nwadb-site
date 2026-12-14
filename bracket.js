@@ -125,16 +125,17 @@
   const DAYC = ['#e4e4e4', '#d3ebee', '#f6df9c', '#e6dcf3', '#dfeedd'];
   function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function t12(t) { if (!t) return ''; const m = String(t).match(/^(\d{1,2}):(\d{2})/); if (!m) return t; let h = +m[1]; const ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + ':' + m[2] + ' ' + ap; }
-  function draw(o) {
+  function draw(o, opt) {
+    opt = opt || {};
     const G = o.games.slice().sort((x, y) => x.gno - y.gno), byNo = {}; G.forEach(g => (byNo[g.gno] = g));
     const days = [...new Set(G.map(g => g.d).filter(Boolean))].sort();
     const dayCol = d => (d ? DAYC[days.indexOf(d) % DAYC.length] : '#eeeeee');
-    const BW = 214, BH = 34, NH = 21, NODE = BH + NH * 2, CW = 238, GAP = 8, PLW = 150, M = 14;
+    const BW = 262, BH = 48, NH = 29, NODE = BH + NH * 2, CW = 302, GAP = 14, PLW = 180, M = 18;
     const nodes = []; const pos = {};
     const place = (g, x, y) => { pos[g.gno] = { x, y }; nodes.push(g); };
     const sideLbl = s => (s[0] === 'S' ? '#' + s.slice(1) : s[0] === 'L' ? 'L' + s.slice(1) : '');
-    const top = 44, secH = 20;
-    let W = 0, H = 0, gbox = null; const heads = [];
+    const top = 62, secH = 28;
+    let W = 0, H = 0, gbox = null; const heads = []; let standY = 0, standW = 0, standH = 0, standRows = null;
     if (o.fmt === 'rr') {
       const rr = G.filter(g => g.stage === 'R'), cols = Math.max(...rr.map(g => g.col));
       heads.push([M, top + 4, 'Round robin']);
@@ -142,7 +143,18 @@
       const fx = M + cols * CW + 16; const fin = G.filter(g => g.stage !== 'R');
       heads.push([fx, top + 4, 'Finals']);
       fin.forEach((g, i) => place(g, fx, top + secH + 4 + i * (NODE + GAP)));
-      W = fx + BW + 14 + PLW + M; H = top + secH + 4 + Math.max(...[...rr, ...fin].map(g => pos[g.gno].y - top - secH - 4)) + NODE + (o.rule ? 34 : 10);
+      W = fx + BW + 14 + PLW + M; H = top + secH + 4 + Math.max(...[...rr, ...fin].map(g => pos[g.gno].y - top - secH - 4)) + NODE + 14;
+      // round robin standings
+      const T = {};
+      rr.forEach(g => [[g.ta, g.sa, g.sb], [g.tb, g.sb, g.sa]].forEach(([t, f, a]) => { if (t == null) return; const r = T[t] || (T[t] = { t, w: 0, l: 0, gp: 0, pf: 0, pa: 0 }); if (g.status === 'final' && f != null) { r.gp++; r.pf += f; r.pa += a; if (f > a) r.w++; else r.l++; } }));
+      const R = Object.values(T).sort((x, y) => y.w - x.w || (y.gp ? y.pf / y.gp : 0) - (x.gp ? x.pf / x.gp : 0) || (y.pf - y.pa) - (x.pf - x.pa));
+      if (R.length) {
+        heads.push([M, H + 4, 'Round robin standings']);
+        standY = H + secH + 8; standW = W - 2 * M;
+        standH = 46 + R.length * 46;
+        standRows = R;
+        H = standY + standH + 14;
+      }
     } else {
       const wb = G.filter(g => g.stage === 'W'), lb = G.filter(g => g.stage === 'L');
       const wcols = Math.max(...wb.map(g => g.col)), lcols = lb.length ? Math.max(...lb.map(g => g.col)) : 0;
@@ -179,7 +191,7 @@
       // 3-game guarantee games: put the box in the first empty spot (fewest extra pixels), checking games, place labels and lines
       const pl = G.filter(g => g.stage === 'P');
       if (pl.length) {
-        const bw = 30 + BW + 14 + PLW, bh = pl.length * (NODE + GAP) + 12;
+        const bw = 38 + BW + 14 + PLW, bh = pl.length * (NODE + GAP) + 12;
         const occ = nodes.map(g => [pos[g.gno].x - 6, pos[g.gno].y - 6, BW + 12, NODE + 12]);
         occ.push([fx + BW, fy - 6, 14 + PLW + 6, NODE + 12]);
         nodes.forEach(g => ['a', 'b'].forEach(sd => { const sx = g[sd]; if (sx[0] !== 'W') return; const src = byNo[+sx.slice(1)]; if (!src || !pos[src.gno]) return;
@@ -195,9 +207,21 @@
           break;
         }
         gbox = { x: best.x, y: best.y, w: bw, h: bh };
-        pl.forEach((g, i) => place(g, best.x + 30, best.y + 8 + i * (NODE + GAP)));
+        pl.forEach((g, i) => place(g, best.x + 38, best.y + 8 + i * (NODE + GAP)));
         W = Math.max(W, best.x + bw + M); H = Math.max(H, best.y + bh + 10);
       }
+    }
+    // Stretch the bracket down so it fills a landscape page instead of leaving the bottom blank.
+    const aspect = opt.aspect || 1.32;
+    const f = Math.max(1, Math.min(o.fmt === 'rr' ? 1.6 : 2.4, (W / aspect - top) / Math.max(1, H - top)));
+    if (f > 1) {
+      const sy = y => top + (y - top) * f;
+      const gy0 = gbox ? gbox.y : 0;
+      nodes.forEach(g => { if (g.stage === 'P' && gbox) pos[g.gno].y = sy(gy0) + (pos[g.gno].y - gy0); else pos[g.gno].y = sy(pos[g.gno].y); });
+      if (gbox) gbox.y = sy(gy0);
+      heads.forEach(h => { h[1] = sy(h[1]); });
+      if (standRows) standY = sy(standY);
+      H = Math.max(top + (H - top) * f, gbox ? gbox.y + gbox.h + 10 : 0, standRows ? standY + standH + 14 : 0);
     }
     // lines
     const lines = [];
@@ -230,7 +254,11 @@
     const box = g => `<div class="bg" style="left:${pos[g.gno].x}px;top:${pos[g.gno].y}px">${team(g, 'a')}<div class="bb${g.status === 'live' ? ' live' : ''}" style="background:${dayCol(g.d)}"><b>Game ${g.gno}${g.time ? ' · ' + esc(t12(g.time)) : ''}${g.court ? ' · ' + esc(g.court) : ''}${g.status === 'live' ? ' · LIVE' : ''}</b>${lplace(g)}</div>${team(g, 'b')}</div>`;
     let extra = heads.map(([x, y, t]) => `<div class="hd" style="left:${x}px;top:${y}px">${esc(t)}</div>`).join('');
     if (gbox) extra += `<div class="gbox" style="left:${gbox.x}px;top:${gbox.y}px;width:${gbox.w}px;height:${gbox.h}px"><span>3-game guarantee</span></div>`;
-    if (o.fmt === 'rr' && o.rule) extra += `<div class="rule" style="left:${M}px;top:${H - 26}px">${esc(o.rule)}</div>`;
+    if (standRows) {
+      const avg = r => (r.gp ? (r.pf / r.gp).toFixed(1) : '–');
+      extra += `<table class="st" style="left:${M}px;top:${standY}px;width:${standW}px"><thead><tr><th></th><th>Team</th><th>W</th><th>L</th><th>Pts for</th><th>Pts against</th><th>Avg pts</th></tr></thead><tbody>${standRows.map((r, i) => `<tr><td>${ord(i + 1)}</td><td>${esc(nm(r.t))}</td><td>${r.w}</td><td>${r.l}</td><td>${r.pf}</td><td>${r.pa}</td><td>${avg(r)}</td></tr>`).join('')}</tbody></table>`;
+    }
+    if (o.fmt === 'rr' && o.rule) { const ry = standRows ? standY + standH + 12 : H; extra += `<div class="rule" style="left:${M}px;top:${ry}px">${esc(o.rule)}</div>`; H = Math.max(H, ry + 34); }
     W = Math.max(W, 700);
     const legend = days.map(d => `<span style="background:${dayCol(d)}">${esc(new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long' }))}</span>`).join('');
     const sub = ['Northwest Association of Deaf Basketball', o.dates, (o.venue || []).filter(Boolean).join(', ')].filter(Boolean).map(esc).join(' · ');
@@ -238,23 +266,24 @@
     return `<div class="nwbk" style="width:${W}px;height:${H}px">${head}<svg width="${W}" height="${H}" aria-hidden="true"><path d="${lines.join('')}" /></svg>${extra}${nodes.map(box).join('')}${nodes.map(res).join('')}</div>`;
   }
   const CSS = `.nwbk{position:relative;font-family:Archivo,Inter,Arial,sans-serif;color:#111;background:#fff}
-.nwbk svg{position:absolute;left:0;top:0}.nwbk path{fill:none;stroke:#111;stroke-width:2}
-.nwbk .bg{position:absolute;width:214px}
-.nwbk .bt{height:21px;display:flex;align-items:flex-end;gap:5px;border-bottom:2px solid #111;font-weight:800;font-size:13.5px;line-height:1.05;padding:0 2px 2px}
-.nwbk .bt .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nwbk .bt .nm i{font-weight:600;font-style:normal;color:#777;font-size:12.5px}
-.nwbk .bt .tg{font-weight:800;color:#111;font-size:12.5px}.nwbk .bt .tg.sd{color:#e2620f}
-.nwbk .bt .sc{color:#e03131;font-weight:800}.nwbk .bt .sc.lv{color:#e2620f}
+.nwbk svg{position:absolute;left:0;top:0}.nwbk path{fill:none;stroke:#111;stroke-width:2.5}
+.nwbk .bg{position:absolute;width:262px}
+.nwbk .bt{height:29px;display:flex;align-items:flex-end;gap:6px;border-bottom:2.5px solid #111;font-weight:800;font-size:17px;line-height:1.05;padding:0 3px 3px}
+.nwbk .bt .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nwbk .bt .nm i{font-weight:600;font-style:normal;color:#6f6f6f;font-size:15px}
+.nwbk .bt .tg{font-weight:800;color:#111;font-size:15px}.nwbk .bt .tg.sd{color:#e2620f}
+.nwbk .bt .sc{color:#e03131;font-weight:800;font-size:18px}.nwbk .bt .sc.lv{color:#e2620f}
 .nwbk .bt.lose .nm{color:#8a8a8a}
-.nwbk .bb{height:34px;border-left:2px solid #111;border-right:2px solid #111;display:grid;place-content:center;text-align:center;font:500 11.5px/1.3 Inter,Arial,sans-serif;padding:0 4px}
-.nwbk .bb b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:204px}.nwbk .bb .lp{font-weight:700;font-size:11px;color:#c2410c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:204px}.nwbk .bb.live{outline:3px solid #f2661c}
-.nwbk .hd{position:absolute;font-weight:800;font-size:15px;color:#e2620f;text-transform:uppercase;letter-spacing:.04em}
-.nwbk .pl{position:absolute;width:150px;text-align:center;font-weight:800;font-size:13.5px;line-height:1.15}
-.nwbk .pl b{display:block;border-bottom:2px solid #111;min-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nwbk .pl span{display:block;font-size:12px;padding-top:1px}
-.nwbk .gbox{position:absolute;border:2px solid #111;background:#f6f6f6}.nwbk .gbox span{position:absolute;left:13px;top:50%;transform:translate(-50%,-50%) rotate(-90deg);font-weight:800;font-size:13px;color:#e2620f;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em}
-.nwbk .tt{position:absolute;left:0;right:0;top:0;height:36px;background:#111;color:#fff;display:flex;align-items:center;gap:12px;padding:0 14px;font:500 13px Inter,Arial,sans-serif;white-space:nowrap;overflow:hidden}
-.nwbk .tt b{font:800 17px Archivo,Inter,Arial,sans-serif;color:#f2661c}.nwbk .tt span{flex:1;overflow:hidden;text-overflow:ellipsis}
-.nwbk .tt em{font-style:normal;display:flex;gap:6px}.nwbk .tt em span{flex:none;color:#111;font:700 11px Inter,Arial,sans-serif;padding:3px 8px;border-radius:4px}
-.nwbk .rule{position:absolute;font:600 13px Inter,Arial,sans-serif;color:#555}`;
+.nwbk .bb{height:48px;border-left:2.5px solid #111;border-right:2.5px solid #111;display:grid;place-content:center;text-align:center;font:600 14px/1.3 Inter,Arial,sans-serif;padding:0 6px}
+.nwbk .bb b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:248px}.nwbk .bb .lp{font-weight:800;font-size:13px;color:#c2410c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:248px}.nwbk .bb.live{outline:4px solid #f2661c}
+.nwbk .hd{position:absolute;font-weight:800;font-size:21px;color:#e2620f;text-transform:uppercase;letter-spacing:.03em}
+.nwbk .pl{position:absolute;width:180px;text-align:center;font-weight:800;font-size:17px;line-height:1.15}
+.nwbk .pl b{display:block;border-bottom:2.5px solid #111;min-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nwbk .pl span{display:block;font-size:15px;padding-top:2px}
+.nwbk .gbox{position:absolute;border:2.5px solid #111;background:#f6f6f6}.nwbk .gbox span{position:absolute;left:14px;top:50%;transform:translate(-50%,-50%) rotate(-90deg);font-weight:800;font-size:16px;color:#e2620f;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em}
+.nwbk .tt{position:absolute;left:0;right:0;top:0;height:50px;background:#111;color:#fff;display:flex;align-items:center;gap:16px;padding:0 18px;font:600 16px Inter,Arial,sans-serif;white-space:nowrap;overflow:hidden}
+.nwbk .tt b{font:800 26px Archivo,Inter,Arial,sans-serif;color:#f2661c}.nwbk .tt span{flex:1;overflow:hidden;text-overflow:ellipsis}
+.nwbk .tt em{font-style:normal;display:flex;gap:8px}.nwbk .tt em span{flex:none;color:#111;font:800 14px Inter,Arial,sans-serif;padding:5px 12px;border-radius:5px}
+.nwbk .st{position:absolute;border-collapse:collapse;font:600 20px Inter,Arial,sans-serif}.nwbk .st th{font-size:16px;color:#555;text-align:right;padding:8px 14px;border-bottom:2.5px solid #111}.nwbk .st td{padding:9px 14px;text-align:right;border-bottom:1px solid #ddd}.nwbk .st td:nth-child(2),.nwbk .st th:nth-child(2){text-align:left;font-weight:800}.nwbk .st td:first-child{color:#e2620f;font-weight:800;text-align:left}
+.nwbk .rule{position:absolute;font:600 16px Inter,Arial,sans-serif;color:#555}`;
   // Build draw() options from an /api/live answer.
   function fromLive(L, y, l, test, name) {
     const b = (L.brackets || []).find(x => x.y === y && x.l === l && !!x.test === !!test); if (!b) return null;
