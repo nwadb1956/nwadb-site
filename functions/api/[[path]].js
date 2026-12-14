@@ -140,6 +140,23 @@ export async function onRequest(ctx) {
       await db.batch([db.prepare('DELETE FROM rosters WHERE year = ?').bind(key), db.prepare('DELETE FROM leagues WHERE id = ?').bind(lg.id)]);
       return json({ ok: true });
     }
+    // AI game recap for the Facebook caption. Needs the ANTHROPIC_API_KEY secret; without it the page writes its own recap.
+    if (m === 'POST' && path === 'recap') {
+      if (!env.ANTHROPIC_API_KEY) return json({ text: null });
+      const facts = JSON.stringify(body.facts || {}).slice(0, 12000);
+      const r = await fetch((env.ANTHROPIC_API_URL || 'https://api.anthropic.com') + '/v1/messages', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({
+          model: env.RECAP_MODEL || 'claude-haiku-5-5', max_tokens: 400,
+          system: 'You write short game recaps for the Facebook Page of the Northwest Association of Deaf Basketball (NWADB). Write 2 to 4 sentences, under 80 words, in an upbeat sports-recap voice like GameChanger. Lead with the result, then the story of the game (comebacks, runs, lead changes, a period that decided it), then the standout players with their numbers. Use only the facts given: never invent plays, times, quotes, nicknames or stats, and never guess at anything the facts do not show. No hashtags, no emojis, no score line at the top (the post already has one). Reply with the recap text only.',
+          messages: [{ role: 'user', content: 'Game facts (JSON):\n' + facts }]
+        })
+      }).catch(() => null);
+      const j = r ? await r.json().catch(() => ({})) : {};
+      const text = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('').trim();
+      return json({ text: r && r.ok && text ? text : null });
+    }
     // Test games (made-up teams from the stat keeper's "Start test game") are stored with year = 'TEST'
     if (m === 'POST' && path === 'test/clear') {
       const R = (await db.prepare("SELECT team_id, players FROM rosters WHERE year = 'TEST'").all()).results;

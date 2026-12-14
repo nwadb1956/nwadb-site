@@ -452,19 +452,54 @@ function csv(){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 /* ---------- Facebook post ---------- */
 function leaders(t,E){const L=sortPl(t).map(p=>[p,line(t,p,E)]);const top=k=>{const b=L.filter(x=>x[1][k]>0).sort((a,b)=>b[1][k]-a[1][k])[0];return b?pname(b[0])+' '+b[1][k]+' '+({pts:'pts',reb:'reb',as:'ast'})[k]:''};return ['pts','reb','as'].map(top).filter(Boolean).join(' · ')}
-function fbText(){
+/* ---------- game recap: facts from the play log, then words ---------- */
+function gameFacts(){
+ const E=events().slice().sort((a,b)=>(a.ts||0)-(b.ts||0)),N=t=>tname(G.tm[t==='A'?0:1][0]);
+ let a=0,b=0,last=0,lc=0,ties=0,run={t:null,p:0,per:''},best={A:{p:0},B:{p:0}};const mx={A:{d:0},B:{d:0}},per={};
+ E.forEach(e=>{const v=PTS[e.stat];if(!v)return;const h=e.half||'1';per[h]=per[h]||{A:0,B:0};per[h][e.team]+=v;if(e.team==='A')a+=v;else b+=v;
+  const d=a-b;if(d>mx.A.d)mx.A={d,a,b,per:h};if(-d>mx.B.d)mx.B={d:-d,a,b,per:h};const sg=Math.sign(d);if(sg&&last&&sg!==last)lc++;if(sg)last=sg;else if(a+b>0)ties++;
+  if(run.t===e.team){run.p+=v}else{run={t:e.team,p:v,per:h,from:[a-(e.team==='A'?v:0),b-(e.team==='B'?v:0)]}}if(run.p>best[run.t].p)best[run.t]={p:run.p,per:run.per,from:run.from}});
+ const sa=score('A',E),sb=score('B',E),W=sa>sb?'A':sb>sa?'B':null,Lt=W==='A'?'B':'A';
+ const P=[];['A','B'].forEach(t=>sortPl(t).forEach(p=>{const L=line(t,p,E);if(!Object.keys(L).some(k=>L[k]))return;
+  const cats=[['points',L.pts],['rebounds',L.reb],['assists',L.as],['steals',L.st],['blocks',L.bl]].filter(c=>c[1]>=10).map(c=>c[0]);
+  const fga=L.m2+L.x2+L.m3+L.x3;P.push({name:pname(p),team:N(t),side:t,pts:L.pts,reb:L.reb,oreb:L.or,ast:L.as,stl:L.st,blk:L.bl,to:L.to,threes:L.m3,fgm:L.m2+L.m3,fga,ftm:L.mf,fta:L.mf+L.xf,double:cats.length>=3?'triple-double':cats.length===2?'double-double':''})}));
+ P.sort((x,y)=>y.pts-x.pts);
+ const tt=t=>{const T=line(t,-1,E);sortPl(t).forEach(p=>{const L=line(t,p,E);for(const k in T)T[k]+=L[k]});return {team:N(t),pts:score(t,E),reb:T.reb,ast:T.as,to:T.to,stl:T.st,threes:T.m3,fgm:T.m2+T.m3,fga:T.m2+T.x2+T.m3+T.x3}};
+ return {event:(G.y==='TEST'?'Test game':isLg(G.y)?lgName(G.y):`${G.y} NWADB ${G.l==='Women'?'Women’s':'Men’s'} Tournament`)+(G.g?', Game '+G.g:'')+(G.lbl?' ('+G.lbl+')':''),
+  final:{[N('A')]:sa,[N('B')]:sb},winner:W?N(W):null,loser:W?N(Lt):null,margin:Math.abs(sa-sb),overtime:isOT(half())?(+half().slice(2)||1):0,
+  byPeriod:Object.entries(per).map(([h,v])=>({period:perName(h),[N('A')]:v.A,[N('B')]:v.B})),
+  largestLead:{[N('A')]:mx.A.d,[N('B')]:mx.B.d},comeback:W&&mx[Lt].d>=6?{team:N(W),deficit:mx[Lt].d,period:perName(mx[Lt].per||'1')}:null,
+  leadChanges:lc,ties,longestRun:['A','B'].filter(t=>best[t].p>=6).map(t=>({team:N(t),run:best[t].p+'-0',period:perName(best[t].per)})),
+  teams:[tt('A'),tt('B')],players:P.slice(0,8)}}
+function templateRecap(F){
+ if(!F.winner)return '';const n=F.margin,ot=F.overtime;
+ const v=ot?'outlasted':n<=3?'edged':n>=20?'rolled past':n>=12?'pulled away from':'beat';
+ const out=[`${F.winner} ${v} ${F.loser} ${F.final[F.winner]}–${F.final[F.loser]}${ot?' in '+(ot>1?ot+' overtimes':'overtime'):''}.`];
+ const wr=F.longestRun.find(r=>r.team===F.winner),lr=F.longestRun.find(r=>r.team===F.loser);
+ if(F.comeback)out.push(`${F.winner} came back from ${F.comeback.deficit} down${wr?`, sparked by a ${wr.run} run in the ${wr.period}`:''}.`);
+ else if(wr&&+wr.run.split('-')[0]>=8)out.push(`A ${wr.run} run in the ${wr.period} ${n>=10?'broke it open':'made the difference'}.`);
+ else if(F.leadChanges>=5)out.push(`The lead changed hands ${F.leadChanges} times.`);
+ else if(lr&&+lr.run.split('-')[0]>=8)out.push(`${F.loser} made it interesting with a ${lr.run} run in the ${lr.period}.`);
+ const used=new Set(),P=F.players;const top=P[0];
+ if(top&&top.pts){out.push(`${top.name} led all scorers with ${top.pts} points${top.threes>=3?`, including ${top.threes} threes`:''}${top.double?` and a ${top.double} (${top.reb} rebounds${top.ast>=10?', '+top.ast+' assists':''})`:''}.`);used.add(top.name)}
+ const glass=P.filter(p=>!used.has(p.name)&&p.reb>=10).sort((x,y)=>y.reb-x.reb)[0];if(glass){out.push(`${glass.name} was a monster on the glass with ${glass.reb} rebounds${glass.pts>=10?' and '+glass.pts+' points':''}.`);used.add(glass.name)}
+ const dish=P.filter(p=>!used.has(p.name)&&p.ast>=6).sort((x,y)=>y.ast-x.ast)[0];if(dish&&out.length<5){out.push(`${dish.name} ran the offense with ${dish.ast} assists.`);used.add(dish.name)}
+ const def=P.filter(p=>!used.has(p.name)&&(p.stl>=4||p.blk>=4))[0];if(def&&out.length<5){out.push(`${def.name} wrecked things on defense with ${def.stl>=4?def.stl+' steals':def.blk+' blocks'}.`);used.add(def.name)}
+ const lt=P.find(p=>p.team===F.loser&&!used.has(p.name));if(lt&&lt.pts>=10&&out.length<5)out.push(`${lt.name} had ${lt.pts} for ${F.loser}.`);
+ return out.join(' ')}
+function fbText(recap){
  const E=events(),ta=tname(G.tm[0][0]),tb=tname(G.tm[1][0]),sa=score('A',E),sb=score('B',E);
  const [w,l,ws,ls,wt,lt]=sa>=sb?[ta,tb,sa,sb,'A','B']:[tb,ta,sb,sa,'B','A'];
  const ot=isOT(half())?(+half().slice(2)>1?' ('+half().slice(2)+'OT)':' (OT)'):'';
- const head=isLg(G.y)?lgName(G.y):`${G.y} NWADB ${G.l==='Women'?'Women’s':'Men’s'} Tournament`;
- return [`🏀 FINAL${ot} · ${head}${G.g?', Game '+G.g:''}${G.lbl?' · '+G.lbl:''}`,`${w} ${ws}, ${l} ${ls}`,'',`${w}: ${leaders(wt,E)}`,`${l}: ${leaders(lt,E)}`,'',isLg(G.y)?'':'Full box score and stats: nwadb.org/#results'].join('\n').trim()}
+ const head=G.y==='TEST'?'Test game':isLg(G.y)?lgName(G.y):`${G.y} NWADB ${G.l==='Women'?'Women’s':'Men’s'} Tournament`;
+ return [`🏀 FINAL${ot} · ${head}${G.g?', Game '+G.g:''}${G.lbl?' · '+G.lbl:''}`,`${w} ${ws}, ${l} ${ls}`,...(recap?['',recap]:[]),'',`${w}: ${leaders(wt,E)}`,`${l}: ${leaders(lt,E)}`,'',isLg(G.y)?'':'Full box score and stats: nwadb.org/#results'].join('\n').trim()}
 function boxPng(){
  const E=events(),W=1200,rowH=34,pad=36,cols=[['PTS',L=>L.pts],['REB',L=>L.reb],['AST',L=>L.as],['STL',L=>L.st],['BLK',L=>L.bl],['FG',L=>(L.m2+L.m3)+'-'+(L.m2+L.x2+L.m3+L.x3)],['3PT',L=>L.m3+'-'+(L.m3+L.x3)],['FT',L=>L.mf+'-'+(L.mf+L.xf)],['PF',L=>L.pf]];
  const T=['A','B'].map(t=>({t,n:tname(G.tm[t==='A'?0:1][0]),s:score(t,E),rows:sortPl(t).map(p=>[p,line(t,p,E)]).filter(([,L])=>Object.keys(L).some(k=>L[k]))}));
  const H=pad*2+150+T.reduce((h,x)=>h+70+(x.rows.length+1)*rowH+24,0)+30;
  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const F='Archivo, Inter, Arial, sans-serif';
  x.fillStyle='#ffffff';x.fillRect(0,0,W,H);x.fillStyle='#111111';x.fillRect(0,0,W,130);x.fillStyle='#f2661c';x.fillRect(0,130,W,6);
- x.fillStyle='#fff';x.font='700 22px '+F;x.fillText((isLg(G.y)?lgName(G.y):`NWADB ${G.y} ${G.l==='Women'?'Women’s':'Men’s'} Tournament`)+(G.g?' · Game '+G.g:'')+(G.lbl?' · '+G.lbl:''),pad,44);
+ x.fillStyle='#fff';x.font='700 22px '+F;x.fillText((G.y==='TEST'?'Test game':isLg(G.y)?lgName(G.y):`NWADB ${G.y} ${G.l==='Women'?'Women’s':'Men’s'} Tournament`)+(G.g?' · Game '+G.g:'')+(G.lbl?' · '+G.lbl:''),pad,44);
  x.font='800 40px '+F;x.fillText(`${T[0].n} ${T[0].s}  –  ${T[1].s} ${T[1].n}`,pad,100);x.font='800 22px '+F;x.textAlign='right';x.fillStyle='#f2661c';x.fillText('FINAL'+(isOT(half())?' / OT':''),W-pad,44);x.textAlign='left';
  let y=136+pad;const cx=i=>560+i*((W-pad-560)/cols.length)+((W-pad-560)/cols.length)-8;
  T.forEach(tm=>{x.fillStyle='#111';x.font='800 28px '+F;x.fillText(tm.n,pad,y+28);x.textAlign='right';x.fillStyle='#d4520e';x.fillText(String(tm.s),W-pad,y+28);x.textAlign='left';y+=50;
@@ -488,7 +523,7 @@ async function summaryPng(){
  const g=x.createLinearGradient(0,0,S,S);g.addColorStop(0,'rgba(242,102,28,.22)');g.addColorStop(.55,'rgba(242,102,28,0)');x.fillStyle=g;x.fillRect(0,0,S,S);
  x.fillStyle=OR;x.fillRect(0,0,S,12);
  const logo=await loadLogo();if(logo)x.drawImage(logo,56,44,120,120*logo.height/logo.width);
- x.fillStyle='#fff';x.font=`800 30px ${F}`;x.fillText(isLg(G.y)?lgName(G.y).toUpperCase():`NWADB ${G.y} ${G.l==='Women'?'WOMEN’S':'MEN’S'} TOURNAMENT`,200,92);
+ x.fillStyle='#fff';x.font=`800 30px ${F}`;x.fillText(G.y==='TEST'?'TEST GAME':isLg(G.y)?lgName(G.y).toUpperCase():`NWADB ${G.y} ${G.l==='Women'?'WOMEN’S':'MEN’S'} TOURNAMENT`,200,92);
  x.fillStyle='rgba(255,255,255,.7)';x.font=`600 26px ${F}`;x.fillText([G.g?'Game '+G.g:'',G.lbl||''].filter(Boolean).join(' · '),200,132);
  const ot=isOT(half())?(+half().slice(2)>1?' / '+half().slice(2)+'OT':' / OT'):'';
  x.font=`800 26px ${F}`;const fw=x.measureText('FINAL'+ot).width+40;x.fillStyle=OR;x.beginPath();x.roundRect(S-56-fw,62,fw,48,24);x.fill();x.fillStyle='#fff';x.textAlign='center';x.fillText('FINAL'+ot,S-56-fw/2,95);
@@ -516,14 +551,20 @@ async function fbDlg(){
  if(FBOK===null)FBOK=await api('fb/status').then(r=>!!r.connected).catch(()=>false);
  const canPost=!G.test&&!isLg(G.y)&&G.y!=='TEST'&&locked();
  const why=!locked()?'Send the game first.':!canPost?'Only tournament games are posted to the NWADB Facebook Page. You can still copy the post and download the images.':!FBOK?'Facebook isn’t connected yet. Copy the post and download the images to post them by hand.':G.fb?'This game is already on Facebook.':'';
- const imgs=[await summaryPng(),boxPng()],d=$('#dlg');
+ const imgs=[await summaryPng(),boxPng()],d=$('#dlg');const F=gameFacts();let recap=templateRecap(F);
  d.innerHTML=`<form method="dialog" class="dl"><h2>Facebook post</h2><p class="note">Check the post, edit it if needed, then approve it.</p>
- <textarea id="fbT" aria-label="Post text" style="min-height:190px;margin-top:8px">${esc(fbText())}</textarea>
+ <textarea id="fbT" aria-label="Post text" style="min-height:240px;margin-top:8px">${esc(fbText(recap))}</textarea>
+ <div class="row" style="align-items:center;margin-top:6px"><span class="note" id="fbAi">Recap written from the game’s stats.</span><button type="button" class="btn s" id="fbRe" style="min-height:36px">New recap</button></div>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;align-items:start">${imgs.map((m,i)=>`<img src="${m}" alt="${i?'Box score image':'Score graphic'}" style="width:100%;border:1px solid var(--line);border-radius:10px">`).join('')}</div>
  <p class="res" id="fbR">${G.fb?`Already posted: <a href="https://www.facebook.com/${esc(G.fb)}" target="_blank" rel="noopener">view on Facebook</a>`:esc(why)}</p>
  <div class="out2">${canPost&&FBOK?`<button type="button" class="btn" id="fbGo">${G.fb?'Post again':'Approve and post'}</button>`:''}<button type="button" class="btn s" id="fbCp">Copy text</button>${imgs.map((m,i)=>`<a class="btn s" href="${m}" download="${i?'box-score':'score'}.png" style="display:inline-flex;align-items:center;text-decoration:none">Download ${i?'box score':'score graphic'}</a>`).join('')}</div>
  <button value="x" class="btn s" style="margin-top:10px">Close</button></form>`;
  d.querySelector('#fbCp').onclick=async()=>{try{await navigator.clipboard.writeText($('#fbT').value);toast('Post copied')}catch(e){$('#fbT').select();toast('Select all and copy')}};
+ let edited=false;$('#fbT').addEventListener('input',()=>{edited=true});
+ const aiRecap=async()=>{const ai=$('#fbAi');ai.textContent='Writing a recap…';
+  try{const r=await api('recap',{body:{facts:F}});if(r.text){const cur=$('#fbT').value;if(recap&&cur.includes(recap))$('#fbT').value=cur.replace(recap,r.text);else if(!edited)$('#fbT').value=fbText(r.text);else{ai.textContent='You’ve edited the recap, so the AI version wasn’t put in. Tap New recap to replace it.';return}recap=r.text;ai.textContent='Recap written by AI from the game’s stats. Check it before posting.'}else ai.textContent='Recap written from the game’s stats.'}
+  catch(x){ai.textContent='Recap written from the game’s stats.'}};
+ d.querySelector('#fbRe').onclick=()=>{edited=false;$('#fbT').value=fbText(recap);aiRecap()};aiRecap();
  const go=d.querySelector('#fbGo');if(go)go.onclick=async()=>{go.disabled=true;$('#fbR').className='res';$('#fbR').textContent='Posting…';
   try{const r=await api('game/'+gid+'/facebook',{body:{message:$('#fbT').value,images:imgs,again:!!G.fb}});G.fb=r.url.split('/').pop();$('#fbR').className='res ok';$('#fbR').innerHTML=`Posted. <a href="${esc(r.url)}" target="_blank" rel="noopener">View on Facebook</a>`;go.remove()}
   catch(x){$('#fbR').className='res bad';$('#fbR').textContent=x.message;go.disabled=false}};
