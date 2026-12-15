@@ -53,7 +53,7 @@ main{padding:14px max(16px,3vw) 140px;max-width:1300px;margin:0 auto}
 <section id="pinV" class="card hide">
  <h2>Stat keeper sign-in</h2>
  <p class="note">Enter the tournament PIN from the NWADB board. This tablet remembers it until you sign out.</p>
- <form id="pinF"><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN"><p class="err" id="pinErr"></p><button class="btn" style="width:100%">Sign in</button></form>
+ <form id="pinF"><label style="display:block;font-weight:700;margin-bottom:4px" for="whoIn">Your name <small style="font-weight:500;color:var(--mute)">(shows in the corrections log)</small></label><input id="whoIn" autocomplete="name" style="margin-bottom:10px"><label style="display:block;font-weight:700;margin-bottom:4px" for="pin">Tournament PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN"><p class="err" id="pinErr"></p><button class="btn" style="width:100%">Sign in</button></form>
 </section>
 
 <style>
@@ -81,6 +81,7 @@ main{padding:14px max(16px,3vw) 140px;max-width:1300px;margin:0 auto}
 .awk{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
 .awk small{color:var(--mut)}.awk .row{flex-wrap:nowrap;gap:6px}.awk .btn{min-height:38px;padding:0 12px}
 .awt{width:100%;border-collapse:collapse;font-size:15px;margin:4px 0 10px}.awt td,.awt th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.awt td.n{text-align:right;font-weight:800}
+.chg{width:100%;border-collapse:collapse;font-size:14px}.chg th,.chg td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}.chg td.t{white-space:nowrap;color:var(--mute)}.chg tr.aft td{background:light-dark(#fff1e6,#2e1a0c)}.aftk{background:light-dark(#fff1e6,#2e1a0c);padding:0 4px;border-radius:4px}
 .awt.fin{border:2px solid var(--or2);border-radius:10px}.awt.fin th{background:var(--or2);color:#fff}
 .awt tr.cut td{border-top:3px solid var(--or2)}.tie{color:#e03131;font-weight:800;font-size:13px}
 .sch{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 14px}.sch th,.sch td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}.sch th{background:var(--bg)}
@@ -104,6 +105,7 @@ textarea{width:100%;min-height:180px}
  </div>
  <div class="card tnOnly" id="bkC"><h2>Brackets</h2><p class="note">Built to bylaws Section 16.3.2: 3-game guarantee, modified double elimination, winner-takes-all championship (round robin for 4 or fewer teams). Teams move into their next games automatically when a game is sent.</p><div id="bkL"></div></div>
  <div class="card tnOnly" id="awC"><h2>Awards</h2><p class="note">Bylaws Section 12.1. Coaches nominate their team’s players for the All-Star ballot, then vote for MVP, MOP, Best Defensive Player and the All-Stars. The Vice President runs it and tallies (no vote). The board votes on Coach of the Tournament and Team Sportsmanship. Everyone gets a private link.</p><div id="awL"></div></div>
+ <div class="card tnOnly" id="corrC"><h2>Stat corrections</h2><p class="note">Changes made to a game after it was sent to nwadb.org: plays added or removed, jersey numbers, reopens and re-sends. Every game’s full history is under <b>Change log</b> on its play log.</p><div id="corrL"></div></div>
  <div class="card lgOnly hide" id="standC"><h2>Standings</h2><div id="stand"></div></div>
  <details class="card"><summary><b>Set up a game</b></summary>
   <div class="row" style="margin-top:12px">
@@ -199,7 +201,7 @@ textarea{width:100%;min-height:180px}
  <div class="view on" id="v-enter">
   <div class="teams" id="teams"></div>
   <div class="tools"><button id="numBtn">Edit jersey numbers</button><label class="row" style="align-items:center;font-weight:600;gap:6px">Timeouts per team <input id="tosIn" inputmode="numeric" size="2" style="width:64px"></label><label class="row" style="align-items:center;font-weight:600;gap:6px">Most carried into 2nd half <input id="carIn" inputmode="numeric" size="2" style="width:64px"></label><label class="row" style="align-items:center;font-weight:600;gap:6px">Format <select id="fmtIn"><option value="h">Two halves</option><option value="q">Four quarters</option></select></label></div>
-  <h3 style="margin:18px 0 6px">Play log</h3>
+  <div class="row" style="margin:18px 0 6px;align-items:center;justify-content:space-between"><h3 style="margin:0">Play log</h3><button class="btn s" id="chgBtn">Change log</button></div>
   <div id="log"></div>
  </div>
  <div class="view" id="v-box"><div id="box"></div></div>
@@ -271,7 +273,7 @@ const KEYS=[['m2','Made 2',''],['x2','Miss 2','m'],['m3','Made 3',''],['x3','Mis
 const LBL={...Object.fromEntries(KEYS.map(k=>[k[0],k[1]])),tm:'Timeout',bt:'Bench/coach technical'};
 const PTS={m2:2,m3:3,mf:1};
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let PIN=LS.get('nwadb-pin','');
+let PIN=LS.get('nwadb-pin',''),WHO=LS.get('nwadb-who','');
 let STATIC=null; // data.json
 let LIVE=null;   // /api/live for year (incl. test)
 let G=null;      // current game from server
@@ -297,7 +299,7 @@ const qKey=()=>'nwadb-q-'+gid, mineKey=()=>'nwadb-mine-'+gid;
 let queue=[], mine=[], online=true;
 
 async function api(path,opt={}){
- const r=await fetch('/api/'+path,{method:opt.body?'POST':'GET',headers:{'content-type':'application/json','x-pin':PIN},body:opt.body?JSON.stringify(opt.body):undefined,cache:'no-store'});
+ const r=await fetch('/api/'+path,{method:opt.body?'POST':'GET',headers:{'content-type':'application/json','x-pin':PIN,'x-who':encodeURIComponent(WHO)},body:opt.body?JSON.stringify(opt.body):undefined,cache:'no-store'});
  const j=await r.json().catch(()=>({error:'Unexpected server response.'}));
  if(!r.ok){const e=new Error(j.error||('Error '+r.status));e.status=r.status;throw e}
  return j;
@@ -311,7 +313,8 @@ function tname(id){return (LIVE&&LIVE.teams[id])||(STATIC&&STATIC.teams[id])||'T
 function pname(id){return (LIVE&&LIVE.players[id])||(STATIC&&STATIC.players[id])||'Player'}
 
 /* ---------- sign in ---------- */
-$('#pinF').onsubmit=async e=>{e.preventDefault();PIN=$('#pin').value.trim();$('#pinErr').textContent='';
+$('#whoIn').value=WHO;
+$('#pinF').onsubmit=async e=>{e.preventDefault();PIN=$('#pin').value.trim();WHO=$('#whoIn').value.trim().slice(0,40);LS.set('nwadb-who',WHO);$('#pinErr').textContent='';
  try{await api('check',{body:{}});LS.set('nwadb-pin',PIN);route()}catch(x){$('#pinErr').textContent=x.message}};
 $('#logout').onclick=()=>{LS.set('nwadb-pin','');PIN='';location.hash='';route()};
 $('#toList').onclick=()=>{location.hash=''};
@@ -353,7 +356,7 @@ async function loadList(){
  $('#ngA').innerHTML=o;$('#ngB').innerHTML=o;if(opts[1])$('#ngB').value=opts[1].k;if(opts[0]&&!LG)$('#ngF').value=opts[0].l==='Women'?'q':'h';
  $('#listNote').textContent=LG?'League games stay in this app and never go to nwadb.org.':sy!==y?`No ${y} rosters are saved yet, so the team list uses ${sy} rosters for practice games.`:'';
  $('#hdMeta').textContent=LG?lgName(y):y+' tournament';
- bracketsV();rostersV();awardsV();
+ bracketsV();rostersV();awardsV();corrV();
 }
 $('#ngA').onchange=()=>{if(isLg($('#yr').value))return;const A=_opts.find(x=>x.k===$('#ngA').value);if(A)$('#ngF').value=A.l==='Women'?'q':'h'};
 $('#games').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=LIVE.games.find(x=>String(x.id)===b.dataset.g);if(g&&(g.tm[0][0]==null||g.tm[1][0]==null)){toast('Waiting for its teams: '+gTeam(g,0)+' vs '+gTeam(g,1));return}location.hash='game-'+b.dataset.g};
@@ -383,7 +386,7 @@ $('#bkL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  if(b.dataset.bkt)timesDlg(bkOf(b.dataset.bkt));
  if(b.dataset.bki)infoDlg(bkOf(b.dataset.bki));
  if(b.dataset.bkd)delBkDlg(bkOf(b.dataset.bkd))});
-$('#dlg').addEventListener('close',()=>{const d=$('#dlg');d.onchange=null;d.oninput=null;if(d._sch){d.onclick=null;d._sch=0;d.classList.remove('wide')}});
+$('#dlg').addEventListener('close',()=>{const d=$('#dlg');d.onchange=null;d.oninput=null;d.classList.remove('wide');if(d._sch){d.onclick=null;d._sch=0}});
 function buildDlg(l){
  const y=$('#yr').value,real=(LIVE.brackets||[]).some(b=>b.y===y&&b.l===l&&!b.test),ys=pastYears(),d=$('#dlg');
  const saved=LIVE.rosters.filter(r=>r.l===l).map(r=>({t:r.t,name:r.name,live:true}));
@@ -946,7 +949,34 @@ $('#tosIn').onchange=async e=>{try{await api('game/'+gid+'/settings',{body:{tos:
 $('#carIn').onchange=async e=>{try{await api('game/'+gid+'/settings',{body:{carry:e.target.value}});await pull()}catch(x){toast(x.message)}};
 $('#fmtIn').onchange=async e=>{try{await api('game/'+gid+'/settings',{body:{fmt:e.target.value}});await pull()}catch(x){toast(x.message);await pull()}};
 $('#numBtn').onclick=()=>{editNums=!editNums;$('#numBtn').textContent=editNums?'Done editing numbers':'Edit jersey numbers';all()};
-$('#reopen').onclick=async()=>{try{await api('game/'+gid+'/reopen',{body:{}});await pull();toast('Reopened')}catch(x){toast(x.message)}};
+$('#reopen').onclick=()=>{const d=$('#dlg');
+ d.innerHTML=`<form method="dialog" class="dl"><h2>Reopen this game?</h2><p class="note">The stats stay on nwadb.org while you fix them. Every change you make is kept in the corrections log, then send the game again.</p>
+ <label>What needs fixing? <input id="roW" placeholder="Example: #23’s three was really #32’s"></label><p class="err" id="roE"></p>
+ <div class="out2"><button type="button" class="btn" id="roGo">Reopen</button><button value="x" class="btn s">Cancel</button></div></form>`;
+ $('#roGo').onclick=async()=>{try{await api('game/'+gid+'/reopen',{body:{why:$('#roW').value}});d.close();await pull();toast('Reopened')}catch(x){$('#roE').textContent=x.message}};d.showModal()};
+/* ---------- corrections log ---------- */
+const fmtTs=t=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+function chgText(e,teamOf){
+ const tm=x=>esc(teamOf(x)),who=p=>esc(pname(p)),stat=s=>esc(LBL[s]||s),per=h=>h?' · '+esc(perName(String(h))):'';
+ const play=d=>`${stat(d.stat)} · ${+d.pid>0?who(d.pid)+' ('+tm(d.team)+')':tm(d.team)}${per(d.half)}`;
+ const d=e.d;
+ if(e.act==='add')return `<b>Added</b> ${play(d)}`;
+ if(e.act==='del')return `<b>Removed</b> ${play(d)}`;
+ if(e.act==='nums')return `<b>Jersey</b> ${who(d.pid)} (${tm(d.team)}): ${d.from?'#'+esc(d.from):'none'} → ${d.to?'#'+esc(d.to):'none'}`;
+ if(e.act==='final')return d.prev?`<b>Sent again</b> ${d.a}–${d.b} <small>(was ${d.prev[0]}–${d.prev[1]})</small>`:`<b>Sent to nwadb.org</b> ${d.a}–${d.b}`;
+ if(e.act==='reopen')return `<b>Reopened</b>${d.a!=null?` <small>(was ${d.a}–${d.b})</small>`:''}${d.why?' · “'+esc(d.why)+'”':''}`;
+ return esc(e.act)}
+const chgRow=(e,teamOf,game)=>`<tr${e.after?' class="aft"':''}><td class="t">${fmtTs(e.ts)}</td>${game?`<td>${game}</td>`:''}<td>${chgText(e,teamOf)}</td><td>${esc(e.who||'—')}</td></tr>`;
+$('#chgBtn').onclick=async()=>{const d=$('#dlg');let L;try{L=(await api('audit',{body:{game:gid}})).log}catch(x){toast(x.message);return}
+ const teamOf=t=>t==='A'?tname(G.tm[0][0]):tname(G.tm[1][0]);
+ d.innerHTML=`<form method="dialog" class="dl"><h2>Change log</h2><p class="note">Removed plays, jersey changes, sends and reopens for this game, newest first. <span class="aftk">Orange</span> rows changed the game after it was sent to nwadb.org.</p>
+ ${L.length?`<div style="max-height:56vh;overflow:auto"><table class="chg"><thead><tr><th>When</th><th>Change</th><th>By</th></tr></thead><tbody>${L.map(e=>chgRow(e,teamOf)).join('')}</tbody></table></div>`:'<p class="empty">No changes yet.</p>'}
+ <div class="out2"><button value="x" class="btn s">Close</button></div></form>`;d.classList.add('wide');d.showModal()};
+async function corrV(){const y=$('#yr').value;if(isLg(y)){$('#corrL').innerHTML='';return}
+ let L;try{L=(await api('audit',{body:{year:y,after:true}})).log.filter(e=>!e.test)}catch(x){$('#corrL').innerHTML=`<p class="err">${esc(x.message)}</p>`;return}
+ if(!L.length){$('#corrL').innerHTML='<p class="empty">No corrections yet.</p>';return}
+ const games=new Set(L.map(e=>e.game)).size;
+ $('#corrL').innerHTML=`<p class="note"><b>${L.filter(e=>e.act==='add'||e.act==='del').length}</b> play change${L.filter(e=>e.act==='add'||e.act==='del').length===1?'':'s'} in <b>${games}</b> game${games>1?'s':''}.</p><div style="max-height:420px;overflow:auto"><table class="chg"><thead><tr><th>When</th><th>Game</th><th>Change</th><th>By</th></tr></thead><tbody>${L.map(e=>chgRow(e,t=>t==='A'?tname(e.ta):tname(e.tb),`<a href="#game-${e.game}">${e.l==='Women'?'W':'M'}${esc(e.g||'')} ${esc(tname(e.ta))} vs ${esc(tname(e.tb))}</a>`)).join('')}</tbody></table></div>`}
 window.addEventListener('online',flush);
 
 /* ---------- routing ---------- */

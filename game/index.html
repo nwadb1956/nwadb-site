@@ -93,6 +93,8 @@ function head(){
  const order=['1','2','Q1','Q2','Q3','Q4'];pers.sort((a,b)=>(order.indexOf(a)<0?99:order.indexOf(a))-(order.indexOf(b)<0?99:order.indexOf(b))||String(a).localeCompare(String(b)));
  const qs=pers.length>1?`<div class="qs"><table><tr><th></th>${pers.map(p=>`<th>${perShort(p)}</th>`).join('')}<th>T</th></tr>${['A','B'].map((t,i)=>`<tr><td>${esc(tn(i))}</td>${pers.map(p=>`<td>${E.filter(e=>e.team===t&&(e.half||'1')===p).reduce((s,e)=>s+(PTS[e.stat]||0),0)}</td>`).join('')}<td><b>${i?sb:sa}</b></td></tr>`).join('')}</table></div>`:'';
  $('#sb').innerHTML=side(0,'A',sa)+`<div class="mid">${mid}</div>`+side(1,'B',sb);
+ const fx=document.getElementById('fx');if(fx)fx.remove();
+ if(G.fixed)$('#sb').insertAdjacentHTML('afterend',`<p id="fx" class="foot" style="text-align:center;margin:8px 0 0">Stats corrected after the game (${G.fixed.n} change${G.fixed.n>1?'s':''}, ${new Date(G.fixed.last).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})})</p>`);
  $('#sb').insertAdjacentHTML('afterend','');const old=document.querySelector('.qs');if(old)old.remove();if(qs)$('#sb').insertAdjacentHTML('beforeend',`<div style="grid-column:1/-1">${qs}</div>`);
 }
 function pbp(){
