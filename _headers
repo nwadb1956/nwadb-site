@@ -6,3 +6,5 @@
   Cache-Control: no-cache
 /awards/*
   Cache-Control: no-cache
+/schedule.js
+  Cache-Control: no-cache

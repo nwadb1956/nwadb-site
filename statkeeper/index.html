@@ -83,6 +83,10 @@ main{padding:14px max(16px,3vw) 140px;max-width:1300px;margin:0 auto}
 .awt{width:100%;border-collapse:collapse;font-size:15px;margin:4px 0 10px}.awt td,.awt th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.awt td.n{text-align:right;font-weight:800}
 .awt.fin{border:2px solid var(--or2);border-radius:10px}.awt.fin th{background:var(--or2);color:#fff}
 .awt tr.cut td{border-top:3px solid var(--or2)}.tie{color:#e03131;font-weight:800;font-size:13px}
+.sch{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 14px}.sch th,.sch td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}.sch th{background:var(--bg)}
+.sch td.t{white-space:nowrap;font-weight:800}.sch .gm b{display:inline-block;min-width:34px;padding:0 5px;border-radius:6px;color:#fff;background:#1f4e8c;font-size:12px;text-align:center;margin-right:4px}.sch .gm.w b{background:#a3246b}.sch .gm small{color:var(--mute)}
+.sdays{display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:6px;align-items:center}.sdays input{min-width:0}
+.warn{background:light-dark(#fff4e5,#3a2a10);border-left:4px solid var(--or2);padding:8px 10px;border-radius:8px;margin:8px 0}
 .tst{font-size:12px;font-weight:700;color:var(--or2);margin-left:6px}
 textarea{width:100%;min-height:180px}
 </style>
@@ -236,6 +240,7 @@ tr.tot td{font-weight:800}
 .tbar .tf{font-size:13px;color:var(--mute)}.bon{color:var(--or2)}
 dialog{border:0;border-radius:18px;padding:0;max-width:min(520px,94vw);width:100%;background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog.wide{max-width:min(1000px,96vw)}
 .dl{padding:20px}.dl h2{margin:0 0 6px}
 .dg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .dg label{display:grid;gap:4px;font-weight:700}.dg input{font-size:28px;font-weight:800;width:100%}.dg small{color:var(--mute);font-weight:600}
@@ -257,6 +262,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="/bracket.js?v=202612141122"></script>
+<script src="/schedule.js?v=202612150130"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -364,6 +370,7 @@ function bracketsV(){
   const k=l+(test?'-t':'');
   out.push(`<div class="bkh"><h3>${l==='Women'?'Women’s':'Men’s'} bracket${test?' <span class="tst">Practice</span>':''}</h3><span class="row"><a class="btn s" style="display:inline-flex;align-items:center;text-decoration:none;min-height:44px;border-radius:12px" target="_blank" href="/bracket/?y=${encodeURIComponent(y)}&l=${l}${test?'&test=1':''}">Printable bracket</a><button class="btn s" data-bkt="${k}">Game times</button><button class="btn s" data-bki="${k}">Title &amp; venue</button><button class="btn d" data-bkd="${k}">Delete</button></span></div><div class="bkw">${NWBracket.draw(o)}</div>`)}));
  const have=l=>(LIVE.brackets||[]).some(b=>b.y===y&&b.l===l&&!b.test);
+ if((LIVE.brackets||[]).some(b=>b.y===y))out.push(`<div class="row" style="margin-top:12px"><button class="btn" data-bksch="1">Schedule helper</button><span class="note" style="margin:0">Fills in dates, times and gyms for every bracket game.</span></div>`);
  out.push(`<div class="row" style="margin-top:12px">${['Men','Women'].map(l=>`<button class="btn${have(l)?' s':''}" data-bkn="${l}">${have(l)?'Build another '+(l==='Women'?'women’s':'men’s')+' bracket (practice)':'Build '+(l==='Women'?'women’s':'men’s')+' bracket'}</button>`).join('')}</div>`);
  $('#bkL').innerHTML=out.join('');
  document.querySelectorAll('#bkL .bkw').forEach(w=>NWBracket.fit(w,.45));
@@ -371,10 +378,11 @@ function bracketsV(){
 const bkOf=k=>{const [l,t]=k.split('-');return {l,test:t==='t'}};
 $('#bkL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.bkn)buildDlg(b.dataset.bkn);
+ if(b.dataset.bksch)schedDlg();
  if(b.dataset.bkt)timesDlg(bkOf(b.dataset.bkt));
  if(b.dataset.bki)infoDlg(bkOf(b.dataset.bki));
  if(b.dataset.bkd)delBkDlg(bkOf(b.dataset.bkd))});
-$('#dlg').addEventListener('close',()=>{$('#dlg').onchange=null});
+$('#dlg').addEventListener('close',()=>{const d=$('#dlg');d.onchange=null;d.oninput=null;if(d._sch){d.onclick=null;d._sch=0;d.classList.remove('wide')}});
 function buildDlg(l){
  const y=$('#yr').value,real=(LIVE.brackets||[]).some(b=>b.y===y&&b.l===l&&!b.test),ys=pastYears(),d=$('#dlg');
  const saved=LIVE.rosters.filter(r=>r.l===l).map(r=>({t:r.t,name:r.name,live:true}));
@@ -430,6 +438,55 @@ function timesDlg(o){
   const bad=rows.filter(r=>!/^\d+$/.test(r.gno)||(r.date&&!/^\d{4}-\d{2}-\d{2}$/.test(r.date))||(r.time&&!/^\d{2}:\d{2}$/.test(r.time)));
   if(bad.length){$('#btE').textContent='Check these lines: '+bad.map(r=>'game '+r.gno).join(', ');return}
   try{await api('bracket/times',{body:{year:$('#yr').value,league:o.l,test:o.test,rows}});d.close();await loadList();toast('Game times saved')}catch(x){$('#btE').textContent=x.message}};
+ d.showModal()}
+/* ---------- schedule helper ---------- */
+function schedDlg(){
+ const y=$('#yr').value,d=$('#dlg'),BK=(LIVE.brackets||[]).filter(b=>b.y===y).sort((a,b)=>a.test-b.test||a.l.localeCompare(b.l));
+ const t12=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);if(!m)return t||'';let h=+m[1];const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+m[2]+' '+ap};
+ const fmtD=v=>{const x=new Date(v+'T12:00:00');return isNaN(x)?v:x.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})};
+ // default days from the bracket's dates, like "March 18–20, 2027"
+ const guess=()=>{const i=(BK.find(b=>b.info&&b.info.dates)||{info:{}}).info.dates||'';const m=i.match(/([A-Za-z]+)\s+(\d{1,2})\s*[–-]\s*(\d{1,2}),?\s*(\d{4})/);
+  if(!m)return [{date:'',start:'17:00',last:'20:00'},{date:'',start:'08:00',last:'20:00'},{date:'',start:'08:00',last:'17:00'}];
+  const mo=new Date(m[1]+' 1, 2000').getMonth()+1,out=[];for(let x=+m[2];x<=+m[3];x++)out.push({date:`${m[4]}-${String(mo).padStart(2,'0')}-${String(x).padStart(2,'0')}`,start:'08:00',last:'20:00'});
+  if(out.length>1){out[0].start='17:00';out[out.length-1].last='17:00'}return out};
+ const st=LS.get('nwadb-sched-'+y,null)||{days:guess(),gyms:'Main Gym, Small Gym',slot:90,rest:60,max:3,fin:true,pick:BK.filter(b=>!b.test).length?BK.filter(b=>!b.test).map(b=>b.l):BK.map(b=>b.l+'-t')};
+ let res=null;
+ const key=b=>b.l+(b.test?'-t':'');
+ d.innerHTML=`<form method="dialog" class="dl"><h2>Schedule helper</h2>
+ <p class="note">Puts every bracket game on a day, time and gym. Teams always get the rest you set between games, and no game is placed before the games that decide who plays in it. Games already played keep their times. Saving replaces the times of games not played yet.</p>
+ <h3 style="margin:12px 0 4px">Brackets</h3><div class="row">${BK.map(b=>`<label class="ck"><input type="checkbox" data-sb="${key(b)}" ${st.pick.includes(key(b))?'checked':''}><span>${b.l==='Women'?'Women’s':'Men’s'}${b.test?' (practice)':''}</span></label>`).join('')}</div>
+ <h3 style="margin:12px 0 4px">Days</h3><p class="note" style="margin-top:0">First and last game start time each day.</p>
+ <div class="sdays" id="shD"></div><button type="button" class="btn s" id="shAdd" style="margin-top:6px">Add a day</button>
+ <h3 style="margin:14px 0 4px">Gyms and rules</h3>
+ <div class="row"><label style="flex:1 1 260px">Gyms, comma between <input id="shG" value="${esc(st.gyms)}"></label>
+ <label>Minutes per game <input id="shS" inputmode="numeric" value="${st.slot}" style="width:90px"></label>
+ <label>Rest between a team’s games (min) <input id="shR" inputmode="numeric" value="${st.rest}" style="width:90px"></label>
+ <label>Most games for a team in one day <input id="shM" inputmode="numeric" value="${st.max}" style="width:90px"></label></div>
+ <label class="ck"><input type="checkbox" id="shF" ${st.fin?'checked':''}><span>Championship games last on the final day, one at a time in the first gym (women’s, then men’s)</span></label>
+ <div class="out2" style="justify-content:flex-start"><button type="button" class="btn" id="shGo">Make schedule</button></div>
+ <div id="shOut"></div><p class="err" id="shE"></p>
+ <div class="out2"><button type="button" class="btn" id="shSave" disabled>Save schedule</button><button value="x" class="btn s">Close</button></div></form>`;
+ const paintDays=()=>{$('#shD').innerHTML='<small><b>Date</b></small><small><b>First game</b></small><small><b>Last game starts</b></small><span></span>'+st.days.map((x,i)=>`<input type="date" data-dd="${i}" value="${x.date}" aria-label="Day ${i+1} date"><input type="time" data-ds="${i}" value="${x.start}" aria-label="Day ${i+1} first game"><input type="time" data-dl="${i}" value="${x.last}" aria-label="Day ${i+1} last game starts"><button type="button" class="btn s d" data-dx="${i}" aria-label="Remove day ${i+1}">✕</button>`).join('')};
+ paintDays();
+ const read=()=>{d.querySelectorAll('[data-dd]').forEach(e=>st.days[+e.dataset.dd].date=e.value);d.querySelectorAll('[data-ds]').forEach(e=>st.days[+e.dataset.ds].start=e.value);d.querySelectorAll('[data-dl]').forEach(e=>st.days[+e.dataset.dl].last=e.value);
+  st.gyms=$('#shG').value;st.slot=+$('#shS').value||90;st.rest=+$('#shR').value||0;st.max=+$('#shM').value||3;st.fin=$('#shF').checked;st.pick=[...d.querySelectorAll('[data-sb]:checked')].map(e=>e.dataset.sb);LS.set('nwadb-sched-'+y,st)};
+ d._sch=1;d.classList.add('wide');d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.dx!=null){read();st.days.splice(+b.dataset.dx,1);paintDays()}if(b.id==='shAdd'){read();const l=st.days[st.days.length-1];let nd='';if(l&&l.date){const x=new Date(l.date+'T12:00:00');x.setDate(x.getDate()+1);nd=x.toISOString().slice(0,10)}st.days.push({date:nd,start:'08:00',last:'20:00'});paintDays()}};
+ d.oninput=()=>{$('#shSave').disabled=true};
+ $('#shGo').onclick=()=>{read();$('#shE').textContent='';
+  const pick=BK.filter(b=>st.pick.includes(key(b)));if(!pick.length){$('#shE').textContent='Pick at least one bracket.';return}
+  if(new Set(pick.map(b=>b.l)).size<pick.length){$('#shE').textContent='Pick one men’s and one women’s bracket at most (real or practice).';return}
+  const brackets=pick.map(b=>({l:b.l,test:b.test,games:bkGames({l:b.l,test:b.test}).map(g=>({gno:+g.g,a:g.sl[0],b:g.sl[1],stage:g.stage,status:g.status,d:g.d,time:g.time,court:g.court}))}));
+  res=NWSchedule.plan({brackets,days:st.days,gyms:st.gyms.split(','),slot:st.slot,rest:st.rest,maxPerDay:st.max,spread:true,finalsLast:st.fin});res.pick=pick;
+  const gyms=st.gyms.split(',').map(x=>x.trim()).filter(Boolean);
+  const cell=r=>{const lbl=r.stage==='F'?'Championship':r.stage==='T'?'3rd place':r.stage==='P'?'Placement':'';return `<div class="gm${r.l==='Women'?' w':''}"><b>${r.l==='Women'?'W':'M'}${r.gno}</b>${lbl?'<small>'+lbl+'</small> ':''}${esc(NWBracket.slotText(r.a))} <small>vs</small> ${esc(NWBracket.slotText(r.b))}</div>`};
+  const byDay={};res.rows.forEach(r=>(byDay[r.date]=byDay[r.date]||[]).push(r));
+  $('#shOut').innerHTML=(res.warn.length?`<div class="warn">${res.warn.map(esc).join('<br>')}</div>`:`<p class="note" style="color:var(--ok)"><b>${res.rows.length} games fit.</b> Check it over, then save.</p>`)+
+   Object.keys(byDay).sort().map(day=>{const ts=[...new Set(byDay[day].map(r=>r.time))].sort();
+    return `<h3 style="margin:12px 0 2px">${fmtD(day)} · ${byDay[day].length} game${byDay[day].length>1?'s':''}</h3><div style="overflow:auto"><table class="sch"><thead><tr><th>Time</th>${gyms.map(g=>`<th>${esc(g)}</th>`).join('')}</tr></thead><tbody>${ts.map(t=>`<tr><td class="t">${t12(t)}</td>${gyms.map(g=>{const r=byDay[day].find(x=>x.time===t&&x.court===g);return `<td>${r?cell(r):''}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`}).join('');
+  $('#shSave').disabled=!res.rows.length};
+ $('#shSave').onclick=async()=>{if(!res)return;const b=$('#shSave');b.disabled=true;
+  try{for(const k of res.pick){const rows=res.rows.filter(r=>r.l===k.l).map(r=>({gno:String(r.gno),date:r.date,time:r.time,court:r.court}));if(rows.length)await api('bracket/times',{body:{year:y,league:k.l,test:k.test,rows}})}
+   d.close();await loadList();toast('Schedule saved')}catch(x){$('#shE').textContent=x.message;b.disabled=false}};
  d.showModal()}
 function infoDlg(o){
  const d=$('#dlg'),b=(LIVE.brackets||[]).find(x=>x.y===$('#yr').value&&x.l===o.l&&!!x.test===!!o.test)||{info:{}};const i=b.info||{},v=i.venue||[];
