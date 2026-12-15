@@ -41,7 +41,7 @@ main{padding:14px max(16px,3vw) 140px;max-width:1300px;margin:0 auto}
 <body>
 
 <header>
- <div class="top"><h1>NWADB stat keeper</h1><span class="meta" id="hdMeta"></span><span><span class="sync hide" id="sync"></span> <button class="lk hide" id="toList">All games</button> <button class="lk hide" id="logout">Sign out</button></span></div>
+ <div class="top"><h1>NWADB stat keeper</h1><span class="meta" id="hdMeta"></span><span><span class="sync hide" id="sync"></span> <button class="lk hide" id="toList">← Home</button> <button class="lk hide" id="logout">Sign out</button></span></div>
  <div id="board" class="hide"></div>
 </header>
 
@@ -51,13 +51,55 @@ main{padding:14px max(16px,3vw) 140px;max-width:1300px;margin:0 auto}
 </style>
 <main>
 <section id="pinV" class="card hide">
- <h2>Stat keeper sign-in</h2>
- <p class="note">Enter the tournament PIN from the NWADB board. This tablet remembers it until you sign out.</p>
- <form id="pinF"><label style="display:block;font-weight:700;margin-bottom:4px" for="whoIn">Your name <small style="font-weight:500;color:var(--mute)">(shows in the corrections log)</small></label><input id="whoIn" autocomplete="name" style="margin-bottom:10px"><label style="display:block;font-weight:700;margin-bottom:4px" for="pin">Tournament PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN"><p class="err" id="pinErr"></p><button class="btn" style="width:100%">Sign in</button></form>
+ <div style="text-align:center"><span style="display:inline-block;background:#111;border-radius:18px;padding:12px 16px"><img src="/logo.png" alt="NWADB" style="height:64px;display:block"></span></div>
+ <h2 style="text-align:center;font-size:26px;margin:14px 0 4px">Welcome, stat keeper!</h2>
+ <p class="note" style="text-align:center;font-size:15px">Type your name and the tournament PIN (ask an NWADB board member). This tablet remembers you until you tap <b>Sign out</b>.</p>
+ <form id="pinF"><label style="display:block;font-weight:700;margin-bottom:4px" for="whoIn">Your name <small style="font-weight:500;color:var(--mute)">(shows in the corrections log)</small></label><input id="whoIn" autocomplete="name" style="margin-bottom:10px"><label style="display:block;font-weight:700;margin-bottom:4px" for="pin">Tournament PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN"><p class="err" id="pinErr"></p><button class="btn" style="width:100%;min-height:56px;font-size:19px;margin-top:6px">Sign in</button></form>
 </section>
 
 <style>
-.gl{display:grid;gap:8px}
+.gl{display:grid;gap:10px}
+.hero{background:var(--card);border-radius:20px;padding:18px;margin-bottom:22px}
+.hrow{display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:space-between;align-items:flex-start}
+h2.big{font-size:24px;margin:0}
+.yrp{display:flex;gap:8px;align-items:center;font-weight:700;font-size:14px}
+.days{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.days button{background:var(--bg);border:2px solid var(--line);font-weight:800;padding:0 16px;min-height:44px;border-radius:999px}
+.days button.on{background:var(--dk2);color:#fff;border-color:var(--dk2)}
+.gc{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:12px 14px;text-align:left;width:100%;min-height:92px}
+.gc:hover{border-color:var(--or)}
+.gc.live{border-color:var(--or);box-shadow:0 0 0 3px light-dark(#ffe2d1,#3a1f10)}
+.gc .when{display:grid;gap:4px;justify-items:start}
+.gc .when b{font:800 18px Archivo,Inter,sans-serif}
+.gc .when small{color:var(--mute);font-size:13px;font-weight:600}
+.chip{font:800 12px Inter,sans-serif;letter-spacing:.04em;padding:4px 10px;border-radius:999px;background:var(--miss);color:var(--ink)}
+.chip.live{background:#e03131;color:#fff}.chip.live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;margin-right:6px;vertical-align:1px;animation:pl 1.3s infinite}
+@keyframes pl{50%{opacity:.25}}
+.chip.final{background:var(--dk2);color:#fff}.chip.tst{background:light-dark(#fff1e6,#3a2414);color:var(--or2)}
+.gc .tms{display:grid;gap:2px}
+.gc .tm{display:flex;justify-content:space-between;gap:10px;font:700 18px/1.25 Archivo,Inter,sans-serif}
+.gc .tm.lo{color:var(--mute)}
+.gc .tm span:last-child{font-variant-numeric:tabular-nums}
+.gc .mt{font-size:13px;color:var(--mute);font-weight:600;margin-top:2px}
+.gc .go{background:var(--or);color:#fff;font-weight:800;border-radius:12px;padding:12px 16px;white-space:nowrap}
+.gc .go.v{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.ghd{font:800 13px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:14px 2px 2px}
+@media (max-width:620px){.gc{grid-template-columns:minmax(0,1fr) auto}.gc .when{grid-column:1/-1;display:flex;gap:8px;align-items:center}.gc .go{padding:10px 12px}}
+.tgrp{margin:0 0 18px}.tgrp h3{font:800 15px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:0 2px 8px}
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.tile{display:flex;gap:14px;align-items:center;background:var(--card);border:2px solid transparent;border-radius:18px;padding:16px;text-align:left;width:100%;min-height:96px;color:var(--ink);text-decoration:none}
+.tile:hover{border-color:var(--or)}
+.ic{flex:none;width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:28px;background:light-dark(#fff1e6,#3a2414)}
+.tile b{display:block;font:800 18px Archivo,Inter,sans-serif}
+.tile small{display:block;color:var(--mute);font-size:14px;line-height:1.3;margin-top:2px}
+.tile{position:relative}.tile .cnt{position:absolute;top:10px;right:12px;font:800 13px Inter,sans-serif;background:var(--or);color:#fff;border-radius:999px;padding:2px 9px}
+.sechd{display:flex;gap:14px;align-items:flex-start;margin:0 0 14px}
+.sechd .back{background:var(--dk2);color:#fff;font-weight:800;font-size:17px;padding:0 18px;min-height:52px;flex:none}
+.sechd>div{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center}
+.sechd .ic{grid-row:span 2}
+.sechd h2{margin:0;font-size:24px}
+[data-sec]>h2:first-child{display:none}.sechd p{margin:0;color:var(--mute)}
+@media (max-width:620px){.sechd{flex-direction:column}}
 .gi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;width:100%}
 .gi b{font-size:16px}
 .gi small{display:block;color:var(--mute);font-size:13px}
@@ -92,23 +134,29 @@ main{padding:14px max(16px,3vw) 140px;max-width:1300px;margin:0 auto}
 textarea{width:100%;min-height:180px}
 </style>
 <section id="listV" class="hide">
- <div class="card" id="testC">
+ <div id="secHd" class="sechd hide"><button class="back" id="secBack">← Home</button><div><span class="ic" id="secIc"></span><h2 id="secT"></h2><p id="secD"></p></div></div>
+ <div id="home">
+  <div class="hero">
+   <div class="hrow"><div><h2 class="big">Which game are you scoring?</h2><p class="note" style="margin:2px 0 0">Tap a game to start. Finished games can be opened to check or fix them.</p></div>
+   <label class="yrp">Showing <select id="yr" style="max-width:62vw"></select></label></div>
+   <div class="days" id="days" role="tablist" aria-label="Game day"></div>
+   <p class="note" id="listNote"></p>
+   <div class="gl" id="games"></div>
+  </div>
+  <div id="tiles"></div>
+ </div>
+ <div class="card" id="testC" data-sec="practice">
   <h2>Test game</h2>
   <p class="note">Try the app with two made-up teams and random players. Test games never appear on nwadb.org.</p>
   <div class="row"><label>Rules <select id="tgR"><option value="Men">Men (two halves)</option><option value="Women">Women (four quarters)</option></select></label><button class="btn" id="tgGo">Start test game</button><button class="btn d hide" id="tgClr">Delete test games</button><button class="btn d" id="rsGo">Reset testing</button></div>
   <p class="err" id="tgErr"></p>
  </div>
- <div class="card">
-  <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Games</h2><label class="row" style="align-items:center;font-weight:600">Showing <select id="yr" style="max-width:62vw"></select></label></div>
-  <p class="note" id="listNote"></p>
-  <div class="gl" id="games"></div>
- </div>
- <div class="card tnOnly" id="bkC"><h2>Brackets</h2><p class="note">Built to bylaws Section 16.3.2: 3-game guarantee, modified double elimination, winner-takes-all championship (round robin for 4 or fewer teams). Teams move into their next games automatically when a game is sent.</p><div id="bkL"></div></div>
- <div class="card tnOnly" id="awC"><h2>Awards</h2><p class="note">Bylaws Section 12.1. Coaches nominate their team’s players for the All-Star ballot, then vote for MVP, MOP, Best Defensive Player and the All-Stars. The Vice President runs it and tallies (no vote). The board votes on Coach of the Tournament and Team Sportsmanship. Everyone gets a private link.</p><div id="awL"></div></div>
- <div class="card tnOnly" id="pushC"><h2>Fan alerts</h2><p class="note">Fans follow teams at <a href="/follow/" target="_blank" rel="noopener">nwadb.org/follow</a> (also linked from the scores banner and every game page). They get an alert when their team’s game starts and the final score with the next game. Practice and test games never send alerts.</p><div id="pushL"></div></div>
- <div class="card tnOnly" id="corrC"><h2>Stat corrections</h2><p class="note">Changes made to a game after it was sent to nwadb.org: plays added or removed, jersey numbers, reopens and re-sends. Every game’s full history is under <b>Change log</b> on its play log.</p><div id="corrL"></div></div>
- <div class="card lgOnly hide" id="standC"><h2>Standings</h2><div id="stand"></div></div>
- <details class="card"><summary><b>Set up a game</b></summary>
+ <div class="card tnOnly" id="bkC" data-sec="brackets"><h2>Brackets</h2><p class="note">Built to bylaws Section 16.3.2: 3-game guarantee, modified double elimination, winner-takes-all championship (round robin for 4 or fewer teams). Teams move into their next games automatically when a game is sent.</p><div id="bkL"></div></div>
+ <div class="card tnOnly" id="awC" data-sec="awards"><h2>Awards</h2><p class="note">Bylaws Section 12.1. Coaches nominate their team’s players for the All-Star ballot, then vote for MVP, MOP, Best Defensive Player and the All-Stars. The Vice President runs it and tallies (no vote). The board votes on Coach of the Tournament, Team Sportsmanship and CODA of the Tournament. Everyone gets a private link.</p><div id="awL"></div></div>
+ <div class="card tnOnly" id="pushC" data-sec="alerts"><h2>Fan alerts</h2><p class="note">Fans follow teams at <a href="/follow/" target="_blank" rel="noopener">nwadb.org/follow</a> (also linked from the scores banner and every game page). They get an alert when their team’s game starts and the final score with the next game. Practice and test games never send alerts.</p><div id="pushL"></div></div>
+ <div class="card tnOnly" id="corrC" data-sec="fixes"><h2>Stat corrections</h2><p class="note">Changes made to a game after it was sent to nwadb.org: plays added or removed, jersey numbers, reopens and re-sends. Every game’s full history is under <b>Change log</b> on its play log.</p><div id="corrL"></div></div>
+ <div class="card lgOnly hide" id="standC" data-sec="league"><h2>Standings</h2><div id="stand"></div></div>
+ <details class="card" data-sec="games" open><summary><b>Set up one game</b></summary>
   <div class="row" style="margin-top:12px">
    <label class="tnOnly">League <select id="ngL"><option>Men</option><option>Women</option></select></label>
    <label>Game # <input id="ngNo" inputmode="numeric" size="4"></label>
@@ -126,13 +174,13 @@ textarea{width:100%;min-height:180px}
   <p class="err" id="ngErr"></p>
   <button class="btn" id="ngGo">Create game</button>
  </details>
- <div class="card">
+ <div class="card" data-sec="teams">
   <h2>Teams &amp; rosters</h2>
   <p class="note" id="rosN"></p>
   <div id="rosL"></div>
   <div class="row" style="margin-top:12px"><button class="btn s" id="rosCopy">Copy teams from a past year</button></div>
  </div>
- <details class="card" id="nrBox"><summary><b>Add a new team</b></summary>
+ <details class="card" id="nrBox" data-sec="teams"><summary><b>Add a new team</b></summary>
   <p class="note">One player per line. Add a jersey number first if you know it, like “12 Johnny Hill”. Add “(CODA)” or “(SODA)” after a CODA/SODA player’s name. Names that match past NWADB players are linked to their career stats automatically.</p>
   <div class="row">
    <label class="tnOnly">League <select id="nrL"><option>Men</option><option>Women</option></select></label>
@@ -144,14 +192,14 @@ textarea{width:100%;min-height:180px}
   <p class="err" id="nrErr"></p>
   <button class="btn" id="nrGo">Save roster</button>
  </details>
- <details class="card"><summary><b>Load the whole schedule</b></summary>
+ <details class="card" data-sec="games"><summary><b>Load the whole schedule</b></summary>
   <p class="note">Save the team rosters first. Then paste one game per line, copied from a spreadsheet or typed with commas: <b>game #, date, time, team 1, team 2, label</b>. For example: <i>1, 2027-03-18, 4:30 PM, Utah Warriors, Grumpy Old Men, Winner’s bracket</i></p>
   <textarea id="scP" aria-label="Schedule, one game per line"></textarea>
   <label class="row" style="margin-top:10px;align-items:center;font-weight:600">Timeouts per team <input id="scTo" inputmode="numeric" size="3" value="4" style="width:70px"></label>
   <p class="note" id="scChk"></p><p class="err" id="scErr"></p>
   <button class="btn" id="scGo">Add these games</button>
  </details>
- <details class="card lgOnly hide"><summary><b>League settings</b></summary>
+ <details class="card lgOnly hide" data-sec="league" open><summary><b>League settings</b></summary>
   <p class="note">League games stay in this app. Nothing from a league goes to nwadb.org.</p>
   <div class="row" style="margin-top:10px">
    <label style="flex:1 1 220px">League name <input id="lsN"></label>
@@ -337,6 +385,53 @@ function standings(games){
  const pct=t=>t.w+t.l?(t.w/(t.w+t.l)).toFixed(3).replace(/^0/,''):'—';
  return `<div class="scroll"><table class="stand"><thead><tr><th>Team</th><th class="n">W</th><th class="n">L</th><th class="n">Pct</th><th class="n">PF</th><th class="n">PA</th><th class="n">+/−</th></tr></thead><tbody>${R.map(t=>`<tr><td>${esc(tname(t.t))}</td><td class="n">${t.w}</td><td class="n">${t.l}</td><td class="n">${pct(t)}</td><td class="n">${t.pf}</td><td class="n">${t.pa}</td><td class="n">${t.pf-t.pa>0?'+':''}${t.pf-t.pa}</td></tr>`).join('')}</tbody></table></div><p class="note">Only games with a saved final score count.</p>`;
 }
+/* ---------- home: game cards, day picker, tool tiles, sections ---------- */
+let DAY=null,DAYY=null;
+const fmt12=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);if(!m)return '';let h=+m[1];const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+m[2]+' '+ap};
+const dayName=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+function gameCard(g,LG){
+ const st=g.status,wait=g.tm[0][0]==null||g.tm[1][0]==null,a=g.tm[0][1],b=g.tm[1][1],fin=st==='final';
+ const chip=g.y==='TEST'?'<span class="chip tst">Test</span>':g.test?'<span class="chip tst">Practice</span>':'';
+ const sc=i=>st==='scheduled'?'':String(g.tm[i][1]);
+ const go=wait?'<span class="go v">Waiting for teams</span>':st==='live'?'<span class="go">Keep scoring ›</span>':fin?'<span class="go v">Open ›</span>':'<span class="go">Start scoring ›</span>';
+ const meta=[LG||g.y==='TEST'?'':(g.l==='Women'?'Women’s':'Men’s'),g.g?'Game '+g.g:'',g.lbl||''].filter(Boolean).join(' · ');
+ return `<button class="gc ${st}" data-g="${g.id}"><span class="when">${st==='live'?'<span class="chip live">LIVE</span>':fin?'<span class="chip final">FINAL</span>':'<span class="chip">NOT STARTED</span>'}${chip}<b>${esc(fmt12(g.time)||(g.d?'':'No time'))}</b><small>${esc(g.court||'')}</small></span>
+  <span class="tms"><span class="tm${fin&&a<b?' lo':''}"><span>${esc(gTeam(g,0))}</span><span>${sc(0)}</span></span><span class="tm${fin&&b<a?' lo':''}"><span>${esc(gTeam(g,1))}</span><span>${sc(1)}</span></span>${meta?`<span class="mt">${esc(meta)}</span>`:''}</span>${go}</button>`}
+function renderGames(gs,LG,y){
+ if(DAYY!==y){DAY=null;DAYY=y}
+ const real=gs.filter(g=>!g.test&&g.y!=='TEST'),prac=gs.filter(g=>g.test||g.y==='TEST');
+ const days=[...new Set(real.map(g=>g.d).filter(Boolean))].sort();
+ if(!DAY||(DAY!=='all'&&!days.includes(DAY))){const t=new Date(),td=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');const lv=real.find(g=>g.status==='live'&&g.d);
+  DAY=lv?lv.d:days.includes(td)?td:(days.find(d=>d>td)||days[days.length-1]||'all')}
+ $('#days').innerHTML=days.length>1?[...days.map(d=>`<button data-day="${d}" class="${DAY===d?'on':''}" role="tab" aria-selected="${DAY===d}">${esc(dayName(d))}</button>`),`<button data-day="all" class="${DAY==='all'?'on':''}" role="tab" aria-selected="${DAY==='all'}">All games</button>`].join(''):'';
+ const shown=real.filter(g=>DAY==='all'||!days.length||g.d===DAY||!g.d).sort((a,b)=>(a.status==='live'?-1:0)-(b.status==='live'?-1:0)||String(a.d||'').localeCompare(String(b.d||''))||String(a.time||'').localeCompare(String(b.time||''))||(+a.g||0)-(+b.g||0));
+ const html=(shown.length?shown.map(g=>gameCard(g,LG)).join(''):`<p class="empty">${real.length?'No games on this day.':`No games set up for ${LG?esc(lgName(y)):esc(y)} yet.`} ${LG?'Use <b>Add games</b> below.':'Build the brackets under <b>Brackets &amp; schedule</b> below, or start a practice game.'}</p>`)+
+  (prac.length?`<div class="ghd">Practice and test games (not on nwadb.org)</div>`+prac.slice().reverse().map(g=>gameCard(g,LG)).join(''):'');
+ $('#games').innerHTML=html}
+$('#days').onclick=e=>{const b=e.target.closest('[data-day]');if(!b)return;DAY=b.dataset.day;renderGames(LIVE.games,isLg($('#yr').value),$('#yr').value)};
+const SECS={
+ teams:{ic:'👥',t:'Teams & rosters',d:'Add teams, players and jersey numbers'},
+ brackets:{ic:'🗓️',t:'Brackets & schedule',d:'Build the brackets, set game times, print them',tn:1},
+ practice:{ic:'🏀',t:'Practice game',d:'Try the app with made-up teams'},
+ games:{ic:'➕',t:'Add games by hand',d:'Set up one game or paste a whole schedule'},
+ tv:{ic:'📺',t:'Gym TV screen',d:'Live scores for the TVs in the gym',href:'/tv/?y=',tn:1},
+ alerts:{ic:'🔔',t:'Fan alerts',d:'Who’s following, and send an announcement',tn:1},
+ fixes:{ic:'✏️',t:'Stat corrections',d:'Every change made after a game was sent',tn:1},
+ awards:{ic:'🏆',t:'Awards',d:'All-Star voting, the committee meeting and results',tn:1},
+ report:{ic:'📄',t:'Tournament report',d:'Results and stats to print or send',href:'/report/?y=',tn:1},
+ league:{ic:'📊',t:'Standings & settings',d:'League table and league rules',lg:1}};
+function tilesV(){const y=$('#yr').value,LG=isLg(y);
+ const grp=LG?[['Your league',['league','teams','games','practice']]]:[['Get ready',['teams','brackets','practice','games']],['Game day',['tv','alerts','fixes']],['After the games',['awards','report']]];
+ const cnt={teams:LIVE.rosters.length};
+ const tile=k=>{const o=SECS[k];const inner=`<span class="ic" aria-hidden="true">${o.ic}</span><span><b>${esc(o.t)}</b><small>${esc(o.d)}</small></span>${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}`;
+  return o.href?`<a class="tile" href="${o.href}${encodeURIComponent(y)}" target="_blank" rel="noopener">${inner}</a>`:`<button class="tile" data-sec-go="${k}">${inner}</button>`};
+ $('#tiles').innerHTML=grp.map(([h,ks])=>`<div class="tgrp"><h3>${h}</h3><div class="tg">${ks.map(tile).join('')}</div></div>`).join('')}
+$('#tiles').onclick=e=>{const b=e.target.closest('[data-sec-go]');if(b)location.hash='#s-'+b.dataset.secGo};
+$('#secBack').onclick=()=>{location.hash=''};
+function setSec(k){const o=SECS[k];
+ $('#home').classList.toggle('hide',!!o);$('#secHd').classList.toggle('hide',!o);
+ document.querySelectorAll('[data-sec]').forEach(e=>e.style.display=o&&e.dataset.sec===k?'':'none');
+ if(o){$('#secIc').textContent=o.ic;$('#secT').textContent=o.t;$('#secD').textContent=o.d;window.scrollTo(0,0)}}
 async function loadList(){
  const y=$('#yr').value||thisYear;const LG=isLg(y);
  document.querySelectorAll('.lgOnly').forEach(e=>e.classList.toggle('hide',!LG));document.querySelectorAll('.tnOnly').forEach(e=>e.classList.toggle('hide',LG));
@@ -346,18 +441,18 @@ async function loadList(){
  $('#tgClr').classList.toggle('hide',!tg.games.length);
  if(LG){const lg=lgOf(y);$('#ngF').value=lg.fmt;$('#ngTo').value=lg.tos;$('#scTo').value=lg.tos;$('#nrL').value='League';$('#lsN').value=lg.name;$('#lsS').value=lg.season;$('#lsTo').value=lg.tos;$('#lsCa').value=lg.carry;$('#lsF').textContent=`Games are played in ${fmtName(lg.fmt)}. The format of a game can still be changed on its own page before the first play.`;$('#stand').innerHTML=standings(LIVE.games)}
  const gs=LIVE.games.sort((a,b)=>(a.d||'').localeCompare(b.d||'')||(+a.g||0)-(+b.g||0)||a.id-b.id);
- $('#games').innerHTML=gs.length?gs.map(g=>`<button class="gi" data-g="${g.id}"><span><b>${esc(gTeam(g,0))} vs ${esc(gTeam(g,1))}</b>${g.y==='TEST'?'<span class="tst">Test game</span>':g.test?'<span class="tst">Practice</span>':''}<small>${[LG&&g.y!=='TEST'?'':esc(g.l),g.g?'Game '+esc(g.g):'',g.lbl?esc(g.lbl):'',g.d?esc(g.d)+(g.time?' '+esc(g.time):''):'',g.tm[0][1]+'–'+g.tm[1][1]].filter(Boolean).join(' · ')}</small></span><span class="st ${g.status}">${g.status==='final'?'Final':g.status==='live'?'Live':'Not started'}</span></button>`).join(''):`<p class="empty">No games set up for ${LG?esc(lgName(y)):esc(y)} yet. ${LG&&!LIVE.rosters.length?'Add the team rosters below first, then set up games.':'Set one up below.'}</p>`;
+ renderGames(gs,LG,y);
  // team choices: rosters saved for this year, then the most recent year on file (for practice games)
  const opts=[];
  LIVE.rosters.forEach(r=>opts.push({k:'L'+r.t+'|'+r.l,label:LG?r.name:r.name+' ('+r.l+')',l:r.l,t:r.t,live:true}));
- const sy=LG?y:s.rosters.filter(r=>r.y===y).length?y:[...new Set(s.rosters.map(r=>r.y))].sort().pop();
+ const sy=LG||LIVE.rosters.length?y:s.rosters.filter(r=>r.y===y).length?y:[...new Set(s.rosters.map(r=>r.y))].sort().pop();
  if(!LG)s.rosters.filter(r=>r.y===sy&&!LIVE.rosters.some(q=>q.t===r.t&&q.l===r.l)).forEach(r=>opts.push({k:'S'+r.t+'|'+r.l,label:r.name+' ('+r.l+(sy!==y?', '+sy+' roster':'')+')',l:r.l,t:r.t,r}));
  window._opts=opts;
  const o=opts.map(x=>`<option value="${esc(x.k)}">${esc(x.label)}</option>`).join('');
  $('#ngA').innerHTML=o;$('#ngB').innerHTML=o;if(opts[1])$('#ngB').value=opts[1].k;if(opts[0]&&!LG)$('#ngF').value=opts[0].l==='Women'?'q':'h';
  $('#listNote').textContent=LG?'League games stay in this app and never go to nwadb.org.':sy!==y?`No ${y} rosters are saved yet, so the team list uses ${sy} rosters for practice games.`:'';
  $('#hdMeta').textContent=LG?lgName(y):y+' tournament';
- bracketsV();rostersV();awardsV();corrV();pushV();
+ bracketsV();rostersV();awardsV();corrV();pushV();tilesV();
 }
 $('#ngA').onchange=()=>{if(isLg($('#yr').value))return;const A=_opts.find(x=>x.k===$('#ngA').value);if(A)$('#ngF').value=A.l==='Women'?'q':'h'};
 $('#games').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=LIVE.games.find(x=>String(x.id)===b.dataset.g);if(g&&(g.tm[0][0]==null||g.tm[1][0]==null)){toast('Waiting for its teams: '+gTeam(g,0)+' vs '+gTeam(g,1));return}location.hash='game-'+b.dataset.g};
@@ -573,10 +668,10 @@ async function awardsV(){
  const y=$('#yr').value;if(isLg(y)){$('#awL').innerHTML='';return}
  const out=[];
  for(const l of ['Men','Women']){
-  if(!LIVE.rosters.some(r=>r.l===l)){continue}
+  if(!LIVE.rosters.some(r=>r.l===l)){out.push(`<div class="aws"><h3>${l==='Women'?'Women’s':'Men’s'} awards</h3><p class="note">Add the ${y} ${l==='Women'?'women’s':'men’s'} teams first. Each team’s coach gets an awards link once its roster is saved.</p><button class="btn s" onclick="location.hash='#s-teams'">Go to Teams &amp; rosters</button></div>`);continue}
   try{AWS[l]=(await api('aw/admin',{body:{year:y,league:l,act:'get'}})).state}catch(x){AWS[l]=null}
   out.push(`<div class="aws" data-awl="${l}">${awSection(y,l,AWS[l])}</div>`)}
- $('#awL').innerHTML=out.join('')||'<p class="empty">Save team rosters first.</p>';
+ $('#awL').innerHTML=out.join('');
 }
 function awSection(y,l,S){
  const L=l==='Women'?'Women’s':'Men’s';
@@ -1057,7 +1152,7 @@ async function route(){
  if(!PIN){show('pinV');$('#hdMeta').textContent='';return}
  const m=location.hash.match(/^#game-(\d+)$/);
  if(m){openGame(m[1]);return}
- show('listV');
+ show('listV');const sm=location.hash.match(/^#s-(\w+)$/);setSec(sm?sm[1]:null);
  try{if(!$('#yr').options.length){await loadLeagues();compOpts();lastComp=$('#yr').value}await loadList()}catch(e){$('#games').innerHTML=`<p class="err">${esc(e.message)}</p>`;if(e.status===401){LS.set('nwadb-pin','');PIN='';show('pinV')}}
 }
 window.addEventListener('hashchange',route);
