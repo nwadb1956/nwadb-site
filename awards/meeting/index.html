@@ -34,6 +34,11 @@ main{padding:16px 20px 40px}
 .pl .st{font:600 16px Inter,sans-serif;color:var(--mute);margin-top:3px;font-variant-numeric:tabular-nums}
 .pl .st b{color:var(--ink)}
 .pl.sel{border-color:var(--gold);background:#2b2412}
+.pl.out{opacity:.42;background:#141414}.pl.out .nm{text-decoration:line-through;text-decoration-thickness:3px;text-decoration-color:#e03131}
+.pl.out .st{text-decoration:line-through}
+.pl .xo{font:800 13px Inter,sans-serif;color:#ff8080;margin-top:4px}
+body.striking .pl:not(.out){border-color:#7a2a2a;border-style:dashed}
+.left{font-weight:800;color:var(--ink);background:#2d4a7a;border-radius:999px;padding:2px 12px;font-size:17px}
 .pl .bd{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
 .pl .bd span{font:800 13px Inter,sans-serif;padding:2px 8px;border-radius:999px;background:var(--or2);color:#fff}
 .pl .bd span.g{background:var(--gold);color:#111}
@@ -68,7 +73,9 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const Q=new URLSearchParams(location.search),Y=Q.get('y')||'',L=Q.get('l')==='Women'?'Women':'Men';
 let PIN=(()=>{try{return JSON.parse(localStorage.getItem('nwadb-pin')||'""')}catch(e){return ''}})();
-let S=null,ST={},tab='mvp',showPoll=false,edit=false;
+let S=null,ST={},tab='mvp',showPoll=false,edit=false,strike=false,strikeAll=false,hideOut=false;
+const XK={mvp:'xmvp',mop:'xmop',def:'xdef',as1:'xas',as2:'xas'},XALL=['xmvp','xmop','xdef','xas'];
+const outOf=a=>new Set(fin(XK[a]||''));
 const TABS=[['mvp','MVP',1],['mop','MOP',1],['def','Best Defense',1],['as1','1st Team All-Stars',5],['as2','2nd Team All-Stars',5],['res','Results',0]];
 const BADGE={mvp:'MVP',mop:'MOP',def:'DEF',as1:'1st Team',as2:'2nd Team'};
 function toast(t){const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',2200)}
@@ -96,26 +103,31 @@ async function load(){
 function render(){
  const lg=L==='Women'?'Women’s':'Men’s',votes=S.votes.some(v=>!['coach','sport','coda'].includes(v.award));
  $('#app').innerHTML=`<header><div class="hd"><img src="/logo.png" alt="" onerror="this.remove()"><h1>${esc(Y)} ${lg} All-Star Committee<small>Coaches decide together · the Vice President leads and records the picks</small></h1>
- <div class="tools">${votes?`<button id="poll" class="${showPoll?'on':''}" aria-pressed="${showPoll}">${showPoll?'Hide':'Show'} straw poll</button>`:''}<button id="ed" class="${edit?'on':''}" aria-pressed="${edit}">${edit?'Done editing':'Edit nominees'}</button><button id="fs">Full screen</button></div></div>
+ <div class="tools">${votes?`<button id="poll" class="${showPoll?'on':''}" aria-pressed="${showPoll}">${showPoll?'Hide':'Show'} straw poll</button>`:''}<button id="xo" class="${strike?'on':''}" aria-pressed="${strike}">${strike?'Done crossing out':'Cross out players'}</button>${strike?`<button id="xa" class="${strikeAll?'on':''}" aria-pressed="${strikeAll}">${strikeAll?'✓ ':''}Out of every award</button>`:''}<button id="xh" class="${hideOut?'on':''}" aria-pressed="${hideOut}">${hideOut?'Show':'Hide'} crossed out</button><button id="ed" class="${edit?'on':''}" aria-pressed="${edit}">${edit?'Done editing':'Edit nominees'}</button><button id="fs">Full screen</button></div></div>
  <div class="tabs" role="tablist">${tabs().map(([a,t,n])=>`<button role="tab" data-t="${a}" class="${tab===a?'on':''}" aria-selected="${tab===a}">${t}${n?`<span class="c">${fin(a).length}/${n}</span>`:''}</button>`).join('')}</div></header>
  <main id="mn"></main>`;
  $('#mn').innerHTML=tab==='res'?resultsV():boardV();
  $('header').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.t){tab=b.dataset.t;render();return}
   if(b.id==='poll'){showPoll=!showPoll;render()}
-  if(b.id==='ed'){edit=!edit;render()}
+  if(b.id==='ed'){edit=!edit;strike=false;render()}
+  if(b.id==='xo'){strike=!strike;edit=false;render()}
+  if(b.id==='xa'){strikeAll=!strikeAll;render()}
+  if(b.id==='xh'){hideOut=!hideOut;render()}
   if(b.id==='fs'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}};
  $('#mn').onclick=onBoard;
+ document.body.classList.toggle('striking',strike&&tab!=='res');
 }
 function boardV(){
- const T=TABS.find(t=>t[0]===tab),cur=fin(tab),P=poll(tab),noms=new Set(S.noms.map(n=>n.pid));
+ const T=TABS.find(t=>t[0]===tab),cur=fin(tab),P=poll(tab),noms=new Set(S.noms.map(n=>n.pid)),OUT=outOf(tab);
+ const live=[...noms].filter(p=>!OUT.has(p)&&rOf(p)).length;
  const where={};['mvp','mop','def','as1','as2'].forEach(a=>fin(a).forEach(p=>(where[p]=where[p]||[]).push(a)));
  const R=S.rosters.slice().sort((a,b)=>a.name.localeCompare(b.name));
  const pickTxt=cur.length?cur.map(p=>`<b>${esc(pname(p))}</b>`).join(', '):'<span class="hint">Not decided yet</span>';
- const card=p=>{const own=!S.cfg.opts.ownVote;return `<button class="pl${cur.includes(p)?' sel':''}${showPoll&&P[p]?' hasp':''}" data-p="${p}" aria-pressed="${cur.includes(p)}">${showPoll&&P[p]?`<span class="sp">${P[p]} vote${P[p]>1?'s':''}</span>`:''}<div class="nm">${esc(num(p)+pname(p))}</div><div class="st">${statLine(p)}</div>${where[p]?`<div class="bd">${where[p].map(a=>`<span class="${a===tab?'g':''}">${BADGE[a]}</span>`).join('')}</div>`:''}${edit?`<span class="x" role="button" data-rm="${p}">Remove</span>`:''}</button>`};
- const teams=R.map(r=>{const ps=r.pl.filter(p=>noms.has(p)).sort((a,b)=>ppg(b)-ppg(a));if(!ps.length&&!edit)return '';
+ const card=p=>{const own=!S.cfg.opts.ownVote;const out=OUT.has(p);return `<button class="pl${cur.includes(p)?' sel':''}${out?' out':''}${showPoll&&P[p]?' hasp':''}" data-p="${p}" aria-pressed="${cur.includes(p)}">${showPoll&&P[p]?`<span class="sp">${P[p]} vote${P[p]>1?'s':''}</span>`:''}<div class="nm">${esc(num(p)+pname(p))}</div><div class="st">${statLine(p)}</div>${out?`<div class="xo">Crossed out${strike?' · tap to bring back':''}</div>`:''}${where[p]?`<div class="bd">${where[p].map(a=>`<span class="${a===tab?'g':''}">${BADGE[a]}</span>`).join('')}</div>`:''}${edit?`<span class="x" role="button" data-rm="${p}">Remove</span>`:''}</button>`};
+ const teams=R.map(r=>{const ps=r.pl.filter(p=>noms.has(p)&&!(hideOut&&OUT.has(p))).sort((a,b)=>OUT.has(a)-OUT.has(b)||ppg(b)-ppg(a));if(!ps.length&&!edit)return '';
   return `<section class="team"><h2>${esc(r.name)}</h2>${ps.map(card).join('')||'<p class="empty" style="padding:6px 4px;font-size:16px">No nominees</p>'}${edit?`<button class="add" data-add="${r.t}">+ Add a nominee</button>`:''}</section>`}).join('');
- return `<div class="pick">${esc(T[1])}: ${pickTxt}<span class="hint">${T[2]>1?`Tap players to add or remove (up to ${T[2]}).`:'Tap a player to pick. Tap again to clear.'}${showPoll?' Blue numbers are the online straw poll.':''}</span></div>
+ return `<div class="pick">${esc(T[1])}: ${pickTxt}<span class="left">${live} still in the running</span><span class="hint">${strike?`Tap a player the coaches agree is out${strikeAll?' of every award':' for '+esc(T[1])}. Tap again to bring them back.`:T[2]>1?`Tap players to add or remove (up to ${T[2]}).`:'Tap a player to pick. Tap again to clear.'}${showPoll?' Blue numbers are the online straw poll.':''}</span></div>
  <div class="board">${teams||'<p class="empty">No players have been nominated yet. Use “Edit nominees” to add them in the room.</p>'}</div>`;
 }
 function resultsV(){
@@ -129,6 +141,12 @@ async function onBoard(e){
  const rm=e.target.closest('[data-rm]');if(rm){e.stopPropagation();const p=+rm.dataset.rm,r=rOf(p);try{S=(await api({act:'nom',team_id:r.t,pid:p,on:false})).state;render();toast('Removed from the ballot')}catch(x){toast(x.message)}return}
  const ad=e.target.closest('[data-add]');if(ad)return addDlg(+ad.dataset.add);
  const b=e.target.closest('[data-p]');if(!b||edit)return;const p=+b.dataset.p,T=TABS.find(t=>t[0]===tab);let cur=fin(tab);
+ if(strike){const k=XK[tab],was=outOf(tab).has(p),keys=strikeAll&&!was?XALL:strikeAll&&was?XALL.filter(x=>fin(x).includes(p)):[k];
+  try{for(const x of keys){const now=fin(x);S=(await api({act:'final',award:x,picks:was?now.filter(q=>q!==p):[...now.filter(q=>q!==p),p]})).state}
+   // crossing someone out also takes them off any pick they had for that award
+   if(!was)for(const a of Object.keys(XK).filter(a=>keys.includes(XK[a])))if(fin(a).includes(p))S=(await api({act:'final',award:a,picks:fin(a).filter(q=>q!==p)})).state;
+   render()}catch(x){toast(x.message)}return}
+ if(outOf(tab).has(p)){toast('Crossed out for this award. Use “Cross out players” to bring them back.');return}
  if(T[2]===1)return save(tab,cur[0]===p?[]:[p]);
  if(cur.includes(p))return save(tab,cur.filter(x=>x!==p));
  if(cur.length>=T[2]){toast(`${T[1]} already has ${T[2]}. Tap one to remove it first.`);return}

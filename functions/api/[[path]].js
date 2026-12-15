@@ -111,7 +111,7 @@ async function resolveBracket(db, year, league, test) {
   return warn;
 }
 
-const AW_COACH = ['mvp', 'mop', 'def', 'allstar'], AW_BOARD = ['coach', 'sport'], AW_BOARD_P = ['coda'], AW_FINAL = ['mvp', 'mop', 'def', 'as1', 'as2'];
+const AW_COACH = ['mvp', 'mop', 'def', 'allstar'], AW_BOARD = ['coach', 'sport'], AW_BOARD_P = ['coda'], AW_FINAL = ['mvp', 'mop', 'def', 'as1', 'as2'], AW_OUT = ['xmvp', 'xmop', 'xdef', 'xas']; // x…: players the committee crossed out
 const awCode = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; const r = crypto.getRandomValues(new Uint8Array(10)); for (const x of r) s += a[x % a.length]; return s; };
 async function awState(db, year, league) {
   const cfg = await db.prepare('SELECT * FROM aw_cfg WHERE year = ? AND league = ?').bind(year, league).first();
@@ -344,11 +344,11 @@ export async function onRequest(ctx) {
         await db.batch([db.prepare('UPDATE aw_keys SET code = ? WHERE code = ?').bind(c, k.code), db.prepare('UPDATE aw_votes SET code = ? WHERE code = ?').bind(c, k.code)]);
       } else if (body.act === 'final') {
         // committee decision from the meeting screen: picks replace that award's decision
-        const a = body.award; if (!AW_FINAL.includes(a)) return err('Unknown award.');
+        const a = body.award; if (!AW_FINAL.includes(a) && !AW_OUT.includes(a)) return err('Unknown award.');
         const cfg = await db.prepare('SELECT opts FROM aw_cfg WHERE year = ? AND league = ?').bind(y, lg).first(); if (!cfg) return err('Set up awards first.', 404);
         const o = JSON.parse(cfg.opts || '{}');
         const picks = [...new Set((body.picks || []).map(Number))];
-        const max = a === 'as1' ? 5 : a === 'as2' ? (o.allStars === 10 ? 5 : 0) : 1;
+        const max = a[0] === 'x' ? 500 : a === 'as1' ? 5 : a === 'as2' ? (o.allStars === 10 ? 5 : 0) : 1;
         if (picks.length > max) return err(a === 'as2' && !max ? 'Only 1st Team All-Stars with fewer than 4 teams.' : `Pick up to ${max}.`);
         const ok = new Set((await db.prepare('SELECT pid FROM aw_noms WHERE year = ? AND league = ?').bind(y, lg).all()).results.map(r => r.pid));
         if (picks.some(p => !ok.has(p))) return err('Pick a nominated player.');
