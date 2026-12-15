@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>NWADB All-Star Committee meeting</title>
+<link rel="icon" href="/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--or:#f2661c;--or2:#d4520e;--bg:#0b0b0b;--card:#171717;--card2:#202020;--ink:#f4f4f4;--mute:#a9a9a9;--line:#2e2e2e;--gold:#ffc94a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#000;border-bottom:3px solid var(--or);padding:12px 20px}
+.hd{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.hd img{height:46px}
+.hd h1{font:800 28px/1.1 Archivo,Inter,sans-serif;margin:0;flex:1;min-width:280px}
+.hd h1 small{display:block;font:600 15px Inter,sans-serif;color:var(--mute)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+button{font:800 16px Inter,sans-serif;min-height:46px;padding:0 16px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;cursor:pointer}
+button.on{background:var(--or2);border-color:var(--or2);color:#fff}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tabs button{font-size:19px;min-height:52px;padding:0 20px}
+.tabs button .c{display:inline-block;min-width:26px;margin-left:8px;padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.15);font-size:15px}
+main{padding:16px 20px 40px}
+.pick{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card2);border:2px solid var(--or2);border-radius:14px;padding:12px 16px;margin-bottom:16px;font-size:22px}
+.pick b{color:var(--gold)}
+.pick .hint{color:var(--mute);font-size:16px}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.team{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.team h2{font:800 20px Archivo,Inter,sans-serif;margin:2px 4px 8px;color:var(--or)}
+.pl{position:relative;display:block;width:100%;text-align:left;background:var(--card2);border:3px solid transparent;border-radius:12px;padding:10px 12px;margin:0 0 8px;min-height:0}
+.pl .nm{font:800 23px/1.15 Archivo,Inter,sans-serif}
+.pl .st{font:600 16px Inter,sans-serif;color:var(--mute);margin-top:3px;font-variant-numeric:tabular-nums}
+.pl .st b{color:var(--ink)}
+.pl.sel{border-color:var(--gold);background:#2b2412}
+.pl .bd{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.pl .bd span{font:800 13px Inter,sans-serif;padding:2px 8px;border-radius:999px;background:var(--or2);color:#fff}
+.pl .bd span.g{background:var(--gold);color:#111}
+.pl.hasp .nm{padding-right:86px}
+.pl .sp{position:absolute;top:8px;right:10px;font:800 15px Inter,sans-serif;background:#2d4a7a;color:#fff;border-radius:999px;padding:2px 10px}
+.pl .x{position:absolute;bottom:8px;right:8px;min-height:34px;padding:0 10px;font-size:14px;background:#5a1d1d;border-color:#7a2a2a}
+.team .add{width:100%;min-height:40px;font-size:15px;border-style:dashed;color:var(--mute)}
+.empty{color:var(--mute);font-size:20px;padding:30px 4px}
+.res{max-width:1100px;margin:0 auto}
+.res h2{font:800 30px Archivo,Inter,sans-serif;color:var(--or);margin:24px 0 8px}
+.res .row{display:grid;grid-template-columns:260px 1fr;gap:14px;font-size:28px;padding:10px 0;border-bottom:1px solid var(--line)}
+.res .row span{color:var(--mute);font-weight:700}
+.res .row b small{color:var(--mute);font-weight:600;font-size:22px;margin-left:10px}
+.res ol{font-size:28px;margin:0;padding-left:40px}.res li{padding:6px 0;border-bottom:1px solid var(--line)}
+.res li small{color:var(--mute);font-size:22px;margin-left:10px}
+.msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#fff;color:#111;font-weight:800;padding:12px 20px;border-radius:12px;display:none;z-index:9}
+.pin{max-width:420px;margin:12vh auto;padding:20px}
+.pin input{font:700 24px Inter,sans-serif;width:100%;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);margin:10px 0}
+dialog{background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:16px;padding:20px;max-width:520px;width:92vw}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+dialog select{font:700 18px Inter,sans-serif;width:100%;padding:10px;border-radius:10px;background:var(--card2);color:var(--ink);border:2px solid var(--line);margin:6px 0 12px}
+.err{color:#ff8080;font-weight:700}
+@media (max-width:640px){header{position:static}.hd h1{font-size:22px}.tabs button{font-size:16px;min-height:46px;padding:0 12px}.pl .nm{font-size:20px}.res .row{grid-template-columns:1fr;font-size:22px}.res ol{font-size:22px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="msg" id="msg"></div>
+<dialog id="dlg"></dialog>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const Q=new URLSearchParams(location.search),Y=Q.get('y')||'',L=Q.get('l')==='Women'?'Women':'Men';
+let PIN=(()=>{try{return JSON.parse(localStorage.getItem('nwadb-pin')||'""')}catch(e){return ''}})();
+let S=null,ST={},tab='mvp',showPoll=false,edit=false;
+const TABS=[['mvp','MVP',1],['mop','MOP',1],['def','Best Defense',1],['as1','1st Team All-Stars',5],['as2','2nd Team All-Stars',5],['res','Results',0]];
+const BADGE={mvp:'MVP',mop:'MOP',def:'DEF',as1:'1st Team',as2:'2nd Team'};
+function toast(t){const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',2200)}
+async function api(body){const r=await fetch('/api/aw/admin',{method:'POST',headers:{'content-type':'application/json','x-pin':PIN},body:JSON.stringify({year:Y,league:L,...body}),cache:'no-store'});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'Something went wrong');e.status=r.status;throw e}return j}
+const two=()=>S.cfg.opts.allStars===10;
+const tabs=()=>TABS.filter(t=>t[0]!=='as2'||two());
+const pname=p=>S.names[p]||'Player';
+const rOf=p=>S.rosters.find(r=>r.pl.includes(p));
+const num=p=>{const r=rOf(p);return r&&r.nums&&r.nums[p]?'#'+r.nums[p]+' ':''};
+const fin=a=>S.finals.filter(f=>f.award===a).sort((x,y)=>x.rank-y.rank).map(f=>f.choice);
+const per=(p,f)=>{const o=ST[p];return o&&o.g?(o[f]/o.g).toFixed(1):'–'};
+const ppg=p=>{const o=ST[p];return o&&o.g?o.pts/o.g:-1};
+const statLine=p=>{const o=ST[p];if(!o||!o.g)return 'No stats yet';return `<b>${per(p,'pts')}</b> pts · <b>${per(p,'reb')}</b> reb · <b>${per(p,'ast')}</b> ast · <b>${((o.stl+o.blk)/o.g).toFixed(1)}</b> stl+blk${o.fga?' · '+Math.round(100*o.fgm/o.fga)+'% FG':''} · ${o.g} g`};
+function poll(a){const k=a==='as1'||a==='as2'?'allstar':a,c={};S.votes.filter(v=>v.award===k).forEach(v=>c[v.choice]=(c[v.choice]||0)+1);return c}
+async function stats(){ST={};try{const J=await fetch('/api/live?year='+encodeURIComponent(Y),{cache:'no-store'}).then(r=>r.json());
+ J.games.filter(g=>g.l===L&&!g.test&&g.status!=='scheduled').forEach(g=>g.box.forEach(([p,t,pts,reb,ast,stl,blk])=>{const o=ST[p]||(ST[p]={g:0,pts:0,reb:0,ast:0,stl:0,blk:0,fgm:0,fga:0});o.g++;o.pts+=pts;o.reb+=reb;o.ast+=ast;o.stl+=stl;o.blk+=blk;const e=(g.ext||{})[p];if(e){o.fgm+=e.fgm;o.fga+=e.fga}}))}catch(e){}}
+function pinV(m){$('#app').innerHTML=`<form class="pin" id="pf"><h1 style="font:800 28px Archivo,Inter,sans-serif">All-Star Committee meeting</h1><p style="color:var(--mute)">Enter the tournament PIN.</p><input id="pi" type="password" inputmode="numeric" autocomplete="off" aria-label="Tournament PIN"><p class="err">${esc(m||'')}</p><button class="on" style="width:100%">Open</button></form>`;
+ $('#pf').onsubmit=async e=>{e.preventDefault();PIN=$('#pi').value.trim();try{localStorage.setItem('nwadb-pin',JSON.stringify(PIN))}catch(x){}load()};$('#pi').focus()}
+async function load(){
+ if(!Y){$('#app').innerHTML='<p class="empty" style="padding:30px">Open this screen from the Awards card in the stat keeper.</p>';return}
+ if(!PIN)return pinV();
+ try{S=(await api({act:'get'})).state}catch(e){if(e.status===401)return pinV('That PIN didn’t work.');$('#app').innerHTML=`<p class="empty" style="padding:30px">${esc(e.message)}</p>`;return}
+ if(!S){$('#app').innerHTML=`<p class="empty" style="padding:30px">${L==='Women'?'Women’s':'Men’s'} awards aren’t set up yet. Set them up in the stat keeper’s Awards card.</p>`;return}
+ await stats();render()}
+function render(){
+ const lg=L==='Women'?'Women’s':'Men’s',votes=S.votes.some(v=>!['coach','sport','coda'].includes(v.award));
+ $('#app').innerHTML=`<header><div class="hd"><img src="/logo.png" alt="" onerror="this.remove()"><h1>${esc(Y)} ${lg} All-Star Committee<small>Coaches decide together · the Vice President leads and records the picks</small></h1>
+ <div class="tools">${votes?`<button id="poll" class="${showPoll?'on':''}" aria-pressed="${showPoll}">${showPoll?'Hide':'Show'} straw poll</button>`:''}<button id="ed" class="${edit?'on':''}" aria-pressed="${edit}">${edit?'Done editing':'Edit nominees'}</button><button id="fs">Full screen</button></div></div>
+ <div class="tabs" role="tablist">${tabs().map(([a,t,n])=>`<button role="tab" data-t="${a}" class="${tab===a?'on':''}" aria-selected="${tab===a}">${t}${n?`<span class="c">${fin(a).length}/${n}</span>`:''}</button>`).join('')}</div></header>
+ <main id="mn"></main>`;
+ $('#mn').innerHTML=tab==='res'?resultsV():boardV();
+ $('header').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.t){tab=b.dataset.t;render();return}
+  if(b.id==='poll'){showPoll=!showPoll;render()}
+  if(b.id==='ed'){edit=!edit;render()}
+  if(b.id==='fs'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}};
+ $('#mn').onclick=onBoard;
+}
+function boardV(){
+ const T=TABS.find(t=>t[0]===tab),cur=fin(tab),P=poll(tab),noms=new Set(S.noms.map(n=>n.pid));
+ const where={};['mvp','mop','def','as1','as2'].forEach(a=>fin(a).forEach(p=>(where[p]=where[p]||[]).push(a)));
+ const R=S.rosters.slice().sort((a,b)=>a.name.localeCompare(b.name));
+ const pickTxt=cur.length?cur.map(p=>`<b>${esc(pname(p))}</b>`).join(', '):'<span class="hint">Not decided yet</span>';
+ const card=p=>{const own=!S.cfg.opts.ownVote;return `<button class="pl${cur.includes(p)?' sel':''}${showPoll&&P[p]?' hasp':''}" data-p="${p}" aria-pressed="${cur.includes(p)}">${showPoll&&P[p]?`<span class="sp">${P[p]} vote${P[p]>1?'s':''}</span>`:''}<div class="nm">${esc(num(p)+pname(p))}</div><div class="st">${statLine(p)}</div>${where[p]?`<div class="bd">${where[p].map(a=>`<span class="${a===tab?'g':''}">${BADGE[a]}</span>`).join('')}</div>`:''}${edit?`<span class="x" role="button" data-rm="${p}">Remove</span>`:''}</button>`};
+ const teams=R.map(r=>{const ps=r.pl.filter(p=>noms.has(p)).sort((a,b)=>ppg(b)-ppg(a));if(!ps.length&&!edit)return '';
+  return `<section class="team"><h2>${esc(r.name)}</h2>${ps.map(card).join('')||'<p class="empty" style="padding:6px 4px;font-size:16px">No nominees</p>'}${edit?`<button class="add" data-add="${r.t}">+ Add a nominee</button>`:''}</section>`}).join('');
+ return `<div class="pick">${esc(T[1])}: ${pickTxt}<span class="hint">${T[2]>1?`Tap players to add or remove (up to ${T[2]}).`:'Tap a player to pick. Tap again to clear.'}${showPoll?' Blue numbers are the online straw poll.':''}</span></div>
+ <div class="board">${teams||'<p class="empty">No players have been nominated yet. Use “Edit nominees” to add them in the room.</p>'}</div>`;
+}
+function resultsV(){
+ const row=(a,t)=>{const p=fin(a)[0];return `<div class="row"><span>${t}</span><b>${p?esc(pname(p))+`<small>${esc((rOf(p)||{}).name||'')}</small>`:'<i style="color:var(--mute)">not decided</i>'}</b></div>`};
+ const list=(a,t)=>{const ps=fin(a);return `<h2>${t}</h2>${ps.length?`<ol>${ps.map(p=>`<li><b>${esc(pname(p))}</b><small>${esc((rOf(p)||{}).name||'')}</small></li>`).join('')}</ol>`:'<p class="empty" style="font-size:24px">Not decided</p>'}`};
+ return `<div class="res"><h2>Individual awards</h2>${row('mvp','MVP')}${row('mop','MOP')}${row('def','Best Defense')}${list('as1','1st Team All-Stars')}${two()?list('as2','2nd Team All-Stars'):''}
+ <p style="color:var(--mute);margin-top:24px">Per the bylaws, the Vice President shares these results with the coaches before they’re announced.</p></div>`;
+}
+async function save(a,picks){try{S=(await api({act:'final',award:a,picks})).state;render()}catch(e){toast(e.message)}}
+async function onBoard(e){
+ const rm=e.target.closest('[data-rm]');if(rm){e.stopPropagation();const p=+rm.dataset.rm,r=rOf(p);try{S=(await api({act:'nom',team_id:r.t,pid:p,on:false})).state;render();toast('Removed from the ballot')}catch(x){toast(x.message)}return}
+ const ad=e.target.closest('[data-add]');if(ad)return addDlg(+ad.dataset.add);
+ const b=e.target.closest('[data-p]');if(!b||edit)return;const p=+b.dataset.p,T=TABS.find(t=>t[0]===tab);let cur=fin(tab);
+ if(T[2]===1)return save(tab,cur[0]===p?[]:[p]);
+ if(cur.includes(p))return save(tab,cur.filter(x=>x!==p));
+ if(cur.length>=T[2]){toast(`${T[1]} already has ${T[2]}. Tap one to remove it first.`);return}
+ const other=tab==='as1'?'as2':'as1';
+ if(fin(other).includes(p)){try{S=(await api({act:'final',award:other,picks:fin(other).filter(x=>x!==p)})).state}catch(x){toast(x.message);return}}
+ save(tab,[...cur,p]);
+}
+function addDlg(t){const r=S.rosters.find(r=>r.t===t),noms=new Set(S.noms.map(n=>n.pid)),d=$('#dlg');
+ const ps=r.pl.filter(p=>!noms.has(p)).sort((a,b)=>ppg(b)-ppg(a));
+ d.innerHTML=`<form method="dialog"><h2 style="margin-top:0">Add a ${esc(r.name)} nominee</h2>${ps.length?`<select id="ap">${ps.map(p=>`<option value="${p}">${esc(num(p)+pname(p))} · ${per(p,'pts')} ppg</option>`).join('')}</select>`:'<p>Everyone on this roster is already nominated.</p>'}<p class="err" id="ae"></p>
+ <div style="display:flex;gap:8px">${ps.length?'<button type="button" class="on" id="ag">Add</button>':''}<button value="x">Cancel</button></div></form>`;
+ if(ps.length)$('#ag').onclick=async()=>{try{S=(await api({act:'nom',team_id:t,pid:+$('#ap').value,on:true})).state;d.close();render()}catch(x){$('#ae').textContent=x.message}};d.showModal()}
+load();
+</script>
+</body>
+</html>

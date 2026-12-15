@@ -4,3 +4,5 @@
   Cache-Control: no-cache
 /bracket/*
   Cache-Control: no-cache
+/awards/*
+  Cache-Control: no-cache

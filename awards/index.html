@@ -49,8 +49,9 @@ h2{font:800 20px Archivo,Inter,sans-serif;margin:22px 0 6px}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const k=new URLSearchParams(location.search).get('k')||'';
-let S=null,ST={},pick={mvp:null,mop:null,def:null,allstar:new Set(),coach:null,sport:null},nom=new Set(),sortBy='ppg';
+let S=null,ST={},pick={mvp:null,mop:null,def:null,allstar:new Set(),coach:null,sport:null,coda:null},nom=new Set(),sortBy='ppg';
 const AW=[['mvp','MVP','Most Valuable Player'],['mop','MOP','Most Outstanding Player'],['def','Best Defense','Best Defensive Player']];
+const CRIT=['CODA/SODA status verified (deaf parent or family member)','Active tournament participation','Teamwork, sportsmanship or leadership that supports Deaf culture inclusion','Athletic effort, improvement or on-court performance','Positive representation of the CODA community through respect for Deaf culture, language and community values'];
 const tname=t=>(S.rosters.find(r=>r.t===t)||{}).name||'Team';
 const pname=p=>S.names[p]||'Player';
 const teamOf=p=>{const r=S.rosters.find(r=>r.pl.includes(p));return r?r.t:null};
@@ -73,6 +74,7 @@ function render(){
  if(S.status==='setup'){m.innerHTML=`<p class="big">${me.role==='coach'?'Nominations haven’t opened yet.':'Voting hasn’t opened yet.'} The Vice President will let you know when it opens. Keep this link.</p>`;bar(false);return}
  if(S.status==='closed'){m.innerHTML=`<p class="big">Voting is closed. Thank you. The Vice President is tallying the votes and will share the results with the coaches before announcing the winners.</p>`;bar(false);return}
  if(me.role==='coach'&&S.status==='nominate')return nominateV();
+ if(me.role==='coach'&&S.status==='vote'&&S.opts.mode==='meeting'){m.innerHTML=`<p class="big">The All-Star Committee picks MVP, MOP, Best Defense and the All-Stars together in the committee meeting this year, so there’s no online vote. Bring your thoughts to the meeting.</p>`;bar(false);return}
  if(me.role==='coach'&&S.status==='vote')return voteV();
  if(me.role==='board'&&S.status==='vote')return boardV();
  m.innerHTML=`<p class="big">Nothing to do yet. The board votes once voting opens.</p>`;bar(false);
@@ -93,7 +95,7 @@ function voteV(){
  const card=p=>{const mine=teamOf(p)===S.me.team&&!own;
   return `<div class="pl"><div><div class="nm">${esc(numOf(p)+pname(p))}<small>${esc(tname(teamOf(p)))}</small></div><div class="st">${statLine(p)}</div></div><span></span>
   <div class="ch">${AW.map(([a,s])=>`<button data-a="${a}" data-p="${p}" class="${pick[a]===p?'on':''}" ${mine?'disabled':''} aria-pressed="${pick[a]===p}">${s}</button>`).join('')}<button data-a="allstar" data-p="${p}" class="${pick.allstar.has(p)?'on':''}" ${mine?'disabled':''} aria-pressed="${pick.allstar.has(p)}">All-Star</button></div>${mine?'<div class="own">Your team’s player. Coaches don’t vote for their own players.</div>':''}</div>`};
- $('#m').innerHTML=`<h2>All-Star ballot</h2><p class="note">Pick one MVP, one MOP and one Best Defensive Player, and up to ${nA} All-Stars${nA===10?' (the top 5 vote-getters make 1st Team, the next 5 make 2nd Team)':''}. The Vice President tallies the votes. You can change your ballot until voting closes.</p>
+ $('#m').innerHTML=`<h2>All-Star ballot</h2><p class="note">Pick one MVP, one MOP and one Best Defensive Player, and up to ${nA} All-Stars${nA===10?' (the top 5 vote-getters make 1st Team, the next 5 make 2nd Team)':''}. ${S.opts.mode==='both'?'Your ballot is a straw poll: the committee makes the final picks together in the meeting, with the Vice President leading.':'The Vice President tallies the votes.'} You can change your ballot until voting closes.</p>
  <div class="tabs" role="group" aria-label="Sort by">${[['ppg','Points'],['rpg','Rebounds'],['apg','Assists'],['def','Steals + blocks']].map(([s,l])=>`<button data-s="${s}" class="${sortBy===s?'on':''}">${l}</button>`).join('')}</div>
  <div class="card">${noms.length?noms.map(card).join(''):'<p class="big">No players have been nominated.</p>'}</div>`;
  $('#m').onclick=e=>{const s=e.target.closest('[data-s]');if(s){sortBy=s.dataset.s;voteV();return}
@@ -106,11 +108,14 @@ function voteV(){
 function boardV(){
  const R=S.rosters.slice().sort((a,b)=>a.name.localeCompare(b.name));
  const grp=(a,title,lab)=>`<h2>${title}</h2><div class="card">${R.map(r=>`<div class="pl"><div><div class="nm">${esc(lab(r))}</div><div class="st">${esc(r.name)}</div></div><div class="ch" style="grid-column:auto"><button data-a="${a}" data-t="${r.t}" class="${pick[a]===r.t?'on':''}" aria-pressed="${pick[a]===r.t}">${pick[a]===r.t?'Picked':'Pick'}</button></div></div>`).join('')}</div>`;
- $('#m').innerHTML=`<p class="note">The Board of Directors votes on these two awards. You can change your ballot until voting closes.</p>${grp('coach','Coach of the Tournament',r=>r.coach||r.name+' coach')}${grp('sport','Team Sportsmanship',r=>r.name)}`;
- $('#m').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,t=+b.dataset.t;pick[a]=pick[a]===t?null:t;msg('');boardV()};
+ const codas=S.rosters.flatMap(r=>(r.cd||[]).map(p=>[p,r])).sort((a,b)=>sortKey(b[0])-sortKey(a[0]));
+ const codaG=`<h2>CODA of the Tournament</h2><p class="note">Criteria (2026 Motion #13):</p><ol class="note" style="margin-top:0">${CRIT.map(c=>`<li>${c}</li>`).join('')}</ol>
+ <div class="card">${codas.length?codas.map(([p,r])=>`<div class="pl"><div><div class="nm">${esc(numOf(p)+pname(p))}<small>${esc(r.name)}</small></div><div class="st">${statLine(p)}</div></div><div class="ch" style="grid-column:auto"><button data-a="coda" data-p="${p}" class="${pick.coda===p?'on':''}" aria-pressed="${pick.coda===p}">${pick.coda===p?'Picked':'Pick'}</button></div></div>`).join(''):'<p class="big">No players are marked CODA/SODA on the team rosters yet. The Vice President marks them in the stat keeper.</p>'}</div>`;
+ $('#m').innerHTML=`<p class="note">The Board of Directors votes on these three awards. You can change your ballot until voting closes.</p>${grp('coach','Coach of the Tournament',r=>r.coach||r.name+' coach')}${grp('sport','Team Sportsmanship',r=>r.name)}${codaG}`;
+ $('#m').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=+(b.dataset.t||b.dataset.p);pick[a]=pick[a]===v?null:v;msg('');boardV()};
  const cn=t=>{const r=S.rosters.find(r=>r.t===t);return r?esc(r.coach||r.name):'<i>not picked</i>'};
- bar(true,`Coach: <b>${cn(pick.coach)}</b> · Sportsmanship: <b>${pick.sport?esc(tname(pick.sport)):'<i>not picked</i>'}</b>`,'Submit ballot');
- $('#go').onclick=()=>send({coach:pick.coach,sport:pick.sport});
+ bar(true,`Coach: <b>${cn(pick.coach)}</b> · Sportsmanship: <b>${pick.sport?esc(tname(pick.sport)):'<i>not picked</i>'}</b> · CODA: <b>${pick.coda?esc(pname(pick.coda)):'<i>not picked</i>'}</b>`,'Submit ballot');
+ $('#go').onclick=()=>send({coach:pick.coach,sport:pick.sport,coda:pick.coda});
 }
 async function send(votes){$('#go').disabled=true;try{const r=await fetch('/api/aw/vote',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({k,votes})});const j=await r.json();if(!r.ok)throw new Error(j.error);msg('Ballot saved',1)}catch(x){msg(x.message||'Couldn’t save')}$('#go').disabled=false}
 async function load(){

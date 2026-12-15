@@ -81,6 +81,7 @@ main{padding:14px max(16px,3vw) 140px;max-width:1300px;margin:0 auto}
 .awk{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
 .awk small{color:var(--mut)}.awk .row{flex-wrap:nowrap;gap:6px}.awk .btn{min-height:38px;padding:0 12px}
 .awt{width:100%;border-collapse:collapse;font-size:15px;margin:4px 0 10px}.awt td,.awt th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.awt td.n{text-align:right;font-weight:800}
+.awt.fin{border:2px solid var(--or2);border-radius:10px}.awt.fin th{background:var(--or2);color:#fff}
 .awt tr.cut td{border-top:3px solid var(--or2)}.tie{color:#e03131;font-weight:800;font-size:13px}
 .tst{font-size:12px;font-weight:700;color:var(--or2);margin-left:6px}
 textarea{width:100%;min-height:180px}
@@ -125,7 +126,7 @@ textarea{width:100%;min-height:180px}
   <div class="row" style="margin-top:12px"><button class="btn s" id="rosCopy">Copy teams from a past year</button></div>
  </div>
  <details class="card" id="nrBox"><summary><b>Add a new team</b></summary>
-  <p class="note">One player per line. Add a jersey number first if you know it, like “12 Johnny Hill”. Names that match past NWADB players are linked to their career stats automatically.</p>
+  <p class="note">One player per line. Add a jersey number first if you know it, like “12 Johnny Hill”. Add “(CODA)” or “(SODA)” after a CODA/SODA player’s name. Names that match past NWADB players are linked to their career stats automatically.</p>
   <div class="row">
    <label class="tnOnly">League <select id="nrL"><option>Men</option><option>Women</option></select></label>
    <label style="flex:1 1 220px">Team name <input id="nrN"></label>
@@ -502,7 +503,8 @@ $('#ngGo').onclick=async()=>{
  }catch(x){$('#ngErr').textContent=x.message}
 };
 /* ---------- awards (VP) ---------- */
-const AWN={mvp:'MVP',mop:'MOP (Most Outstanding Player)',def:'Best Defensive Player',allstar:'All-Stars',coach:'Coach of the Tournament',sport:'Team Sportsmanship'};
+const AWN={mvp:'MVP',mop:'MOP (Most Outstanding Player)',def:'Best Defensive Player',allstar:'All-Stars',coach:'Coach of the Tournament',sport:'Team Sportsmanship',coda:'CODA of the Tournament'};
+const AWMODE={ballot:'Online ballot decides',both:'Online ballot as a straw poll, then the committee meeting decides',meeting:'Committee meeting decides (no online coach vote)'};
 const AWS={};
 async function awardsV(){
  const y=$('#yr').value;if(isLg(y)){$('#awL').innerHTML='';return}
@@ -524,7 +526,8 @@ function awSection(y,l,S){
  const keyRow=k=>`<div class="awk"><div><b>${esc(k.name)}</b><br><small>${k.role==='coach'?nomBy(k.team_id)+' nominated · ':''}${voted.has(k.code)?'Ballot in':'No ballot yet'}</small></div><span class="row"><button class="btn s" data-awcopy="${esc(link(k.code))}">Copy link</button><button class="btn s" data-awnew="${k.code}" data-l="${l}" title="Makes a new link and stops the old one">New link</button></span></div>`;
  return `<h3>${L} awards</h3>
  <div class="awstep">${steps.map(([s,t])=>`<button class="btn s${S.cfg.status===s?' on':''}" data-awst="${s}" data-l="${l}">${t}</button>`).join('')}</div>
- <p class="note">Up to ${S.cfg.opts.maxNoms} nominees per team · ${S.cfg.opts.allStars===10?'1st and 2nd Team All-Stars (5 each)':'1st Team All-Stars only (fewer than 4 teams)'} · Coaches ${S.cfg.opts.ownVote?'can':'can’t'} vote for their own players.</p>
+ <p class="note">${AWMODE[S.cfg.opts.mode||'ballot']} · Up to ${S.cfg.opts.maxNoms} nominees per team · ${S.cfg.opts.allStars===10?'1st and 2nd Team All-Stars (5 each)':'1st Team All-Stars only (fewer than 4 teams)'} · Coaches ${S.cfg.opts.ownVote?'can':'can’t'} vote for their own players · ${S.rosters.reduce((n,r)=>n+(r.cd||[]).length,0)} CODA/SODA players marked on rosters.</p>
+ ${(S.cfg.opts.mode||'ballot')!=='ballot'?`<p><button class="btn" data-awmeet="/awards/meeting/?y=${encodeURIComponent(y)}&l=${l}">Open committee meeting screen</button></p>`:''}
  <details><summary><b>Coach links (${coaches.length})</b></summary>${coaches.map(keyRow).join('')}</details>
  <details><summary><b>Board links (${board.length})</b></summary>${board.map(keyRow).join('')}<button class="btn s" style="margin-top:8px" data-aw="board" data-l="${l}">Edit board members</button></details>
  <details${S.cfg.status==='closed'?' open':''}><summary><b>Tally (for the Vice President)</b></summary>${awTally(l,S)}</details>
@@ -533,7 +536,7 @@ function awSection(y,l,S){
 function awTally(l,S){
  const pn=p=>S.names[p]||'Player',team=t=>(S.rosters.find(r=>r.t===t)||{}).name||'Team',tOf=p=>{const r=S.rosters.find(r=>r.pl.includes(p));return r?r.t:null};
  const count=a=>{const c={};S.votes.filter(v=>v.award===a).forEach(v=>c[v.choice]=(c[v.choice]||0)+1);return Object.entries(c).map(([k,n])=>[+k,n]).sort((x,y)=>y[1]-x[1])};
- const ballots=new Set(S.votes.filter(v=>!['coach','sport'].includes(v.award)).map(v=>v.code)).size,bb=new Set(S.votes.filter(v=>['coach','sport'].includes(v.award)).map(v=>v.code)).size;
+ const BA=['coach','sport','coda'],ballots=new Set(S.votes.filter(v=>!BA.includes(v.award)).map(v=>v.code)).size,bb=new Set(S.votes.filter(v=>BA.includes(v.award)).map(v=>v.code)).size;
  const single=(a,isTeam)=>{const c=count(a);if(!c.length)return `<p class="note">${AWN[a]}: no votes yet.</p>`;const tie=c.length>1&&c[0][1]===c[1][1];
   return `<table class="awt"><thead><tr><th>${AWN[a]}${tie?' <span class="tie">TIE</span>':''}</th><th></th><th>Votes</th></tr></thead><tbody>${c.slice(0,5).map(([k,n])=>`<tr><td>${esc(isTeam?(a==='coach'?((S.rosters.find(r=>r.t===k)||{}).coach||team(k)):team(k)):pn(k))}</td><td>${isTeam?(a==='coach'?esc(team(k)):''):esc(team(tOf(k)))}</td><td class="n">${n}</td></tr>`).join('')}</tbody></table>`};
  const as=count('allstar'),n1=5,two=S.cfg.opts.allStars===10;
@@ -543,9 +546,13 @@ function awTally(l,S){
  G.forEach(g=>{const aw=g.tm[0][1]>g.tm[1][1];if(g.place.w)pl[g.place.w]=aw?g.tm[0][0]:g.tm[1][0];if(g.place.l)pl[g.place.l]=aw?g.tm[1][0]:g.tm[0][0]});
  const nT=S.rosters.length;
  const places=nT>=6?`<table class="awt"><thead><tr><th>Team places</th><th></th></tr></thead><tbody>${[1,2,3,4].map(p=>`<tr><td>${p===1?'Champion':NWBracket.ord(p)+' place'}</td><td>${pl[p]!=null?esc(team(pl[p])):'<i>not decided</i>'}</td></tr>`).join('')}</tbody></table>`:`<p class="note">Team places: the bylaws recognize 1st–4th place when there are 6 or more teams (${nT} this year).</p>`;
- return `<p class="note">${ballots} coach ballot${ballots===1?'':'s'} and ${bb} board ballot${bb===1?'':'s'} in. Only you see this. Share results with the coaches before announcing.</p>${single('mvp')}${single('mop')}${single('def')}${asT}${single('coach',1)}${single('sport',1)}${places}<button class="btn s" data-awres="${l}">Copy results text</button>`;
+ // committee decisions from the meeting screen come first
+ const F=a=>S.finals.filter(f=>f.award===a).map(f=>f.choice),fin=['mvp','mop','def','as1','as2'].some(a=>F(a).length);
+ const finT=fin?`<table class="awt fin"><thead><tr><th>Committee decision</th><th></th></tr></thead><tbody>${[['mvp','MVP'],['mop','MOP'],['def','Best Defensive Player']].map(([a,t])=>`<tr><td><b>${t}</b> · ${F(a).length?esc(pn(F(a)[0])):'<i>not decided</i>'}</td><td>${F(a).length?esc(team(tOf(F(a)[0]))):''}</td></tr>`).join('')}${[['as1','1st Team'],...(two?[['as2','2nd Team']]:[])].map(([a,t])=>F(a).map(p=>`<tr><td><b>${t}</b> · ${esc(pn(p))}</td><td>${esc(team(tOf(p)))}</td></tr>`).join('')||`<tr><td><b>${t} All-Stars</b> · <i>not decided</i></td><td></td></tr>`).join('')}</tbody></table>`:'';
+ return `${finT}<p class="note">${S.cfg.opts.mode==='both'&&fin?'The online votes below were the straw poll. ':''}${ballots} coach ballot${ballots===1?'':'s'} and ${bb} board ballot${bb===1?'':'s'} in. Only you see this. Share results with the coaches before announcing.</p>${single('mvp')}${single('mop')}${single('def')}${asT}${single('coach',1)}${single('sport',1)}${single('coda')}${places}<button class="btn s" data-awres="${l}">Copy results text</button>`;
 }
 $('#awL').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const y=$('#yr').value,l=b.dataset.l;
+ if(b.dataset.awmeet){window.open(b.dataset.awmeet,'_blank','noopener');return}
  if(b.dataset.awcopy){try{await navigator.clipboard.writeText(b.dataset.awcopy);toast('Link copied')}catch(x){prompt('Copy this link',b.dataset.awcopy)}return}
  if(b.dataset.awst){try{AWS[l]=(await api('aw/admin',{body:{year:y,league:l,act:'status',status:b.dataset.awst}})).state;toast('Awards: '+b.textContent);awardsV()}catch(x){toast(x.message)}return}
  if(b.dataset.awnew){try{await api('aw/admin',{body:{year:y,league:l,act:'newlink',code:b.dataset.awnew}});toast('New link made. The old one no longer works.');awardsV()}catch(x){toast(x.message)}return}
@@ -555,11 +562,13 @@ $('#awL').addEventListener('click',async e=>{const b=e.target.closest('button');
   d.innerHTML=`<form method="dialog" class="dl"><h2>${l==='Women'?'Women’s':'Men’s'} awards settings</h2>
   <div class="row"><label>Nominees per team <input id="awM" inputmode="numeric" value="${o.maxNoms}" style="width:80px"></label></div>
   <label class="ck"><input type="checkbox" id="awO" ${o.ownVote?'checked':''}><span>Coaches can vote for their own players</span></label>
+  <p style="margin:12px 0 4px"><b>How the All-Star Committee decides</b></p>
+  ${Object.entries(AWMODE).map(([v,t])=>`<label class="ck"><input type="radio" name="awMd" value="${v}" ${(o.mode||'both')===v?'checked':''}><span>${t}</span></label>`).join('')}
   <p class="note">Each team with a saved roster gets a private coach link. Teams added later get one when you save this again.</p><p class="err" id="awE"></p>
   <div class="out2"><button type="button" class="btn" id="awGo">Save</button><button value="x" class="btn s">Cancel</button></div></form>`;
-  $('#awGo').onclick=async()=>{try{await api('aw/admin',{body:{year:y,league:l,act:'setup',maxNoms:$('#awM').value,ownVote:$('#awO').checked}});d.close();awardsV()}catch(x){$('#awE').textContent=x.message}};d.showModal()}
+  $('#awGo').onclick=async()=>{try{await api('aw/admin',{body:{year:y,league:l,act:'setup',maxNoms:$('#awM').value,ownVote:$('#awO').checked,mode:(d.querySelector('[name=awMd]:checked')||{}).value}});d.close();awardsV()}catch(x){$('#awE').textContent=x.message}};d.showModal()}
  if(act==='board'){const cur=S.keys.filter(k=>k.role==='board').map(k=>k.name);
-  d.innerHTML=`<form method="dialog" class="dl"><h2>Board members who vote</h2><p class="note">One name per line. Each gets a private link for Coach of the Tournament and Team Sportsmanship. Removing a name deletes that person’s ballot.</p>
+  d.innerHTML=`<form method="dialog" class="dl"><h2>Board members who vote</h2><p class="note">One name per line. Each gets a private link for Coach of the Tournament, Team Sportsmanship and CODA of the Tournament. Removing a name deletes that person’s ballot.</p>
   <textarea id="awB" style="min-height:160px">${esc(cur.join('\n'))}</textarea><p class="err" id="awE"></p>
   <div class="out2"><button type="button" class="btn" id="awGo">Save</button><button value="x" class="btn s">Cancel</button></div></form>`;
   $('#awGo').onclick=async()=>{try{await api('aw/admin',{body:{year:y,league:l,act:'board',names:$('#awB').value.split('\n')}});d.close();awardsV()}catch(x){$('#awE').textContent=x.message}};d.showModal()}
@@ -572,15 +581,15 @@ const pastYears=()=>[...new Set((STATIC?STATIC.rosters:[]).map(r=>r.y))].sort().
 function rostersV(){
  const y=$('#yr').value,LG=isLg(y),R=LIVE.rosters.slice().sort((a,b)=>a.l.localeCompare(b.l)||a.name.localeCompare(b.name));
  $('#rosN').textContent=R.length?`${R.length} team${R.length>1?'s':''} saved for ${LG?lgName(y):y}.`:`No teams saved for ${LG?lgName(y):y} yet. Copy last year’s teams or add a new one.`;
- const row=r=>`<div class="rl"><div><b>${esc(r.name)}</b><small>${[r.c&&r.c[0]?'Coach '+esc(r.c[0]):'',r.pl.length+' player'+(r.pl.length===1?'':'s')].filter(Boolean).join(' · ')}</small></div><span class="row"><button class="btn s" data-re="${r.t}|${esc(r.l)}">View / edit</button><button class="btn d" data-rd="${r.t}|${esc(r.l)}">Delete</button></span></div>`;
+ const row=r=>`<div class="rl"><div><b>${esc(r.name)}</b><small>${[r.c&&r.c[0]?'Coach '+esc(r.c[0]):'',r.pl.length+' player'+(r.pl.length===1?'':'s'),(r.cd||[]).length?r.cd.length+' CODA/SODA':''].filter(Boolean).join(' · ')}</small></div><span class="row"><button class="btn s" data-re="${r.t}|${esc(r.l)}">View / edit</button><button class="btn d" data-rd="${r.t}|${esc(r.l)}">Delete</button></span></div>`;
  const groups=LG?[['',R]]:['Men','Women'].map(l=>[l,R.filter(r=>r.l===l)]).filter(g=>g[1].length);
  $('#rosL').innerHTML=groups.map(([l,rs])=>(l?`<div class="rlh">${l==='Women'?'Women’s':'Men’s'} teams</div>`:'')+rs.map(row).join('')).join('');
 }
 const rosOf=k=>{const [t,l]=k.split('|');return LIVE.rosters.find(r=>String(r.t)===t&&r.l===l)};
 $('#rosL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.re)rosEdit(rosOf(b.dataset.re));if(b.dataset.rd)rosDel(rosOf(b.dataset.rd))});
 function rosEdit(r){if(!r)return;const d=$('#dlg');
- const lines=r.pl.map(p=>((r.nums||{})[p]?r.nums[p]+' ':'')+pnm(p)).join('\n');
- d.innerHTML=`<form method="dialog" class="dl"><h2>${esc(r.name)}</h2><p class="note">${isLg(r.y)?'':esc(r.l)+' · '}${esc(r.y)} roster. One player per line, jersey number first if you know it.</p>
+ const cd=new Set(r.cd||[]),lines=r.pl.map(p=>((r.nums||{})[p]?r.nums[p]+' ':'')+pnm(p)+(cd.has(p)?' (CODA)':'')).join('\n');
+ d.innerHTML=`<form method="dialog" class="dl"><h2>${esc(r.name)}</h2><p class="note">${isLg(r.y)?'':esc(r.l)+' · '}${esc(r.y)} roster. One player per line, jersey number first if you know it. Add <b>(CODA)</b> or <b>(SODA)</b> after a CODA/SODA player’s name.</p>
  <div class="row"><label style="flex:1 1 220px">Team name <input id="reN" value="${esc(r.name)}"></label><label style="flex:1 1 200px">Coach <input id="reC" value="${esc((r.c||[])[0]||'')}"></label></div>
  <textarea id="reP" aria-label="Players, one per line" style="margin-top:10px;min-height:260px">${esc(lines)}</textarea>
  <p class="note">A new team name shows everywhere this team appears on nwadb.org.</p><p class="err" id="reE"></p>
@@ -609,13 +618,11 @@ $('#rosCopy').onclick=()=>{const y=$('#yr').value,LG=isLg(y),ys=pastYears(),d=$(
  d.showModal()};
 function parsePlayers(txt){
  const byName={};Object.entries(STATIC?STATIC.players:{}).forEach(([id,n])=>{byName[norm(n)]=+id});Object.entries(LIVE?LIVE.players:{}).forEach(([id,n])=>{byName[norm(n)]=+id});
- return txt.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^#?(\d{1,2})[\s.,-]+(.+)$/);const num=m?m[1]:'';const name=(m?m[2]:l).trim();return [byName[norm(name)]||null,name,num]});
+ // "(CODA)" or "(SODA)" at the end of a line marks a CODA/SODA player (bylaws 17.2.3)
+ return txt.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const cm=/\s*[([]?\b(coda|soda|coda\/soda)\b[)\]]?\s*$/i;const cd=cm.test(l);l=l.replace(cm,'').trim();const m=l.match(/^#?(\d{1,2})[\s.,-]+(.+)$/);const num=m?m[1]:'';const name=(m?m[2]:l).trim();return [byName[norm(name)]||null,name,num,cd?1:0]});
 }
-function parseRoster(){
- const byName={};Object.entries(STATIC?STATIC.players:{}).forEach(([id,n])=>{byName[norm(n)]=+id});Object.entries(LIVE?LIVE.players:{}).forEach(([id,n])=>{byName[norm(n)]=+id});
- return $('#nrP').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^#?(\d{1,2})[\s.,-]+(.+)$/);const num=m?m[1]:'';const name=(m?m[2]:l).trim();return [byName[norm(name)]||null,name,num]});
-}
-$('#nrP').oninput=()=>{const P=parseRoster();const k=P.filter(p=>p[0]).length;$('#nrMatch').textContent=P.length?`${P.length} players · ${k} matched to past NWADB players · ${P.length-k} new`:''};
+function parseRoster(){return parsePlayers($('#nrP').value)}
+$('#nrP').oninput=()=>{const P=parseRoster();const k=P.filter(p=>p[0]).length,c=P.filter(p=>p[3]).length;$('#nrMatch').textContent=P.length?`${P.length} players · ${k} matched to past NWADB players · ${P.length-k} new${c?' · '+c+' CODA/SODA':''}`:''};
 $('#nrGo').onclick=async()=>{
  $('#nrErr').textContent='';const P=parseRoster();const name=$('#nrN').value.trim();
  if(!name||!P.length){$('#nrErr').textContent='Add a team name and at least one player.';return}
