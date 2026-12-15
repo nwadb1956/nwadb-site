@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>NWADB awards ballot</title>
+<link rel="icon" href="/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--or:#f2661c;--or2:#d4520e;--bg:light-dark(#f4f4f4,#0d0d0d);--card:light-dark(#fff,#161616);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#5a5a5a,#a8a8a8);--line:light-dark(#e2e2e2,#2b2b2b);--ok:light-dark(#1d6b2f,#8fe0a3)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:120px}
+.top{background:#111;color:#fff;padding:14px 16px}.top .in{max-width:860px;margin:0 auto}
+.top b{display:block;font:800 22px/1.2 Archivo,Inter,sans-serif;color:var(--or)}.top span{color:#cfcfcf;font-size:15px}
+main{max-width:860px;margin:0 auto;padding:16px}
+h2{font:800 20px Archivo,Inter,sans-serif;margin:22px 0 6px}
+.note{color:var(--mute);margin:4px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px}
+.pl{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.pl:first-child{border-top:0}
+.pl .nm{font-weight:800;font-size:17px}.pl .nm small{font-weight:600;color:var(--mute);font-size:14px;margin-left:6px}
+.pl .st{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.pl .st b{color:var(--ink)}
+.ch{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}
+.ch button{font:800 14px Inter,sans-serif;min-height:40px;padding:0 14px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;cursor:pointer}
+.ch button.on{background:var(--or2);border-color:var(--or2);color:#fff}
+.ch button:disabled{opacity:.35;cursor:not-allowed}
+.own{grid-column:1/-1;font-size:13px;color:var(--mute)}
+.tog{display:flex;align-items:center;gap:10px;font-weight:700}
+.tog input{width:24px;height:24px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#111;color:#fff;padding:12px 16px;box-shadow:0 -6px 20px rgba(0,0,0,.25)}
+.bar .in{max-width:860px;margin:0 auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.bar .sum{flex:1;font-size:14px;color:#ddd;min-width:220px}.bar .sum b{color:#fff}
+.btn{font:800 16px Inter,sans-serif;min-height:50px;padding:0 22px;border:0;border-radius:12px;background:var(--or);color:#fff;cursor:pointer}
+.btn:disabled{opacity:.5}
+.msg{font-weight:700}.msg.ok{color:var(--ok)}.msg.bad{color:#e03131}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.tabs button{font:700 14px Inter,sans-serif;min-height:38px;padding:0 14px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;cursor:pointer}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.big{font-size:18px;padding:24px 4px}
+</style>
+</head>
+<body>
+<div class="top"><div class="in"><b id="tt">NWADB awards</b><span id="who">Loading…</span></div></div>
+<main id="m"></main>
+<div class="bar" id="bar" hidden><div class="in"><div class="sum" id="sum"></div><span class="msg" id="msg"></span><button class="btn" id="go">Save</button></div></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const k=new URLSearchParams(location.search).get('k')||'';
+let S=null,ST={},pick={mvp:null,mop:null,def:null,allstar:new Set(),coach:null,sport:null},nom=new Set(),sortBy='ppg';
+const AW=[['mvp','MVP','Most Valuable Player'],['mop','MOP','Most Outstanding Player'],['def','Best Defense','Best Defensive Player']];
+const tname=t=>(S.rosters.find(r=>r.t===t)||{}).name||'Team';
+const pname=p=>S.names[p]||'Player';
+const teamOf=p=>{const r=S.rosters.find(r=>r.pl.includes(p));return r?r.t:null};
+const numOf=p=>{const r=S.rosters.find(r=>r.pl.includes(p));return r&&r.nums&&r.nums[p]?'#'+r.nums[p]+' ':''};
+async function stats(){
+ // tournament totals from every game sent or being played in this league (practice games left out)
+ try{const L=await fetch('/api/live?year='+encodeURIComponent(S.me.y),{cache:'no-store'}).then(r=>r.json());
+  L.games.filter(g=>g.l===S.me.l&&g.status!=='scheduled').forEach(g=>g.box.forEach(([p,t,pts,reb,ast,stl,blk])=>{const o=ST[p]||(ST[p]={g:0,pts:0,reb:0,ast:0,stl:0,blk:0,fgm:0,fga:0});o.g++;o.pts+=pts;o.reb+=reb;o.ast+=ast;o.stl+=stl;o.blk+=blk;const e=(g.ext||{})[p];if(e){o.fgm+=e.fgm;o.fga+=e.fga}}))}catch(e){}
+}
+const per=(p,f)=>{const o=ST[p];return o&&o.g?(o[f]/o.g).toFixed(1):'–'};
+const statLine=p=>{const o=ST[p];if(!o||!o.g)return 'No stats yet';return `<b>${per(p,'pts')}</b> pts · <b>${per(p,'reb')}</b> reb · <b>${per(p,'ast')}</b> ast · ${per(p,'stl')} stl · ${per(p,'blk')} blk · ${o.fga?Math.round(100*o.fgm/o.fga)+'% FG':''} · ${o.g} game${o.g>1?'s':''}`};
+const sortKey=p=>{const o=ST[p];if(!o||!o.g)return -1;return sortBy==='ppg'?o.pts/o.g:sortBy==='rpg'?o.reb/o.g:sortBy==='apg'?o.ast/o.g:(o.stl+o.blk)/o.g};
+function bar(show,sum,label){$('#bar').hidden=!show;$('#sum').innerHTML=sum||'';$('#go').textContent=label||'Save'}
+function msg(t,ok){$('#msg').textContent=t;$('#msg').className='msg '+(ok?'ok':'bad')}
+function render(){
+ const me=S.me,lg=me.l==='Women'?'Women’s':'Men’s';
+ $('#tt').textContent=`${me.y} ${lg} Tournament awards`;
+ $('#who').textContent=me.role==='coach'?`All-Star Committee · ${me.name}`:`Board of Directors · ${me.name}`;
+ const m=$('#m');
+ if(S.status==='setup'){m.innerHTML=`<p class="big">${me.role==='coach'?'Nominations haven’t opened yet.':'Voting hasn’t opened yet.'} The Vice President will let you know when it opens. Keep this link.</p>`;bar(false);return}
+ if(S.status==='closed'){m.innerHTML=`<p class="big">Voting is closed. Thank you. The Vice President is tallying the votes and will share the results with the coaches before announcing the winners.</p>`;bar(false);return}
+ if(me.role==='coach'&&S.status==='nominate')return nominateV();
+ if(me.role==='coach'&&S.status==='vote')return voteV();
+ if(me.role==='board'&&S.status==='vote')return boardV();
+ m.innerHTML=`<p class="big">Nothing to do yet. The board votes once voting opens.</p>`;bar(false);
+}
+function nominateV(){
+ const r=S.rosters.find(r=>r.t===S.me.team);const max=S.opts.maxNoms||3;
+ if(!r){$('#m').innerHTML='<p class="big">Your team’s roster isn’t in this tournament.</p>';return}
+ const pl=r.pl.slice().sort((a,b)=>sortKey(b)-sortKey(a));
+ $('#m').innerHTML=`<h2>Nominate ${esc(r.name)} players for the All-Star ballot</h2><p class="note">Pick up to ${max} of your players. Every coach’s nominees make up the ballot for MVP, MOP, Best Defense and the All-Stars. You can change your picks until voting opens.</p>
+ <div class="card">${pl.map(p=>`<div class="pl"><div><div class="nm">${esc(numOf(p)+pname(p))}</div><div class="st">${statLine(p)}</div></div><div class="ch" style="grid-column:auto"><button data-n="${p}" class="${nom.has(p)?'on':''}" aria-pressed="${nom.has(p)}">${nom.has(p)?'Nominated':'Nominate'}</button></div></div>`).join('')}</div>`;
+ $('#m').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const p=+b.dataset.n;if(nom.has(p))nom.delete(p);else{if(nom.size>=max){msg(`Up to ${max} players.`);return}nom.add(p)}msg('');nominateV()};
+ bar(true,`<b>${nom.size}</b> of ${max} nominated`,'Save nominations');
+ $('#go').onclick=async()=>{$('#go').disabled=true;try{const r=await fetch('/api/aw/nominate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({k,pids:[...nom]})});const j=await r.json();if(!r.ok)throw new Error(j.error);msg('Saved',1)}catch(x){msg(x.message||'Couldn’t save')}$('#go').disabled=false};
+}
+function voteV(){
+ const own=S.opts.ownVote,nA=S.opts.allStars||10;
+ const noms=S.noms.map(n=>n.pid).filter((p,i,a)=>a.indexOf(p)===i).sort((a,b)=>sortKey(b)-sortKey(a));
+ const card=p=>{const mine=teamOf(p)===S.me.team&&!own;
+  return `<div class="pl"><div><div class="nm">${esc(numOf(p)+pname(p))}<small>${esc(tname(teamOf(p)))}</small></div><div class="st">${statLine(p)}</div></div><span></span>
+  <div class="ch">${AW.map(([a,s])=>`<button data-a="${a}" data-p="${p}" class="${pick[a]===p?'on':''}" ${mine?'disabled':''} aria-pressed="${pick[a]===p}">${s}</button>`).join('')}<button data-a="allstar" data-p="${p}" class="${pick.allstar.has(p)?'on':''}" ${mine?'disabled':''} aria-pressed="${pick.allstar.has(p)}">All-Star</button></div>${mine?'<div class="own">Your team’s player. Coaches don’t vote for their own players.</div>':''}</div>`};
+ $('#m').innerHTML=`<h2>All-Star ballot</h2><p class="note">Pick one MVP, one MOP and one Best Defensive Player, and up to ${nA} All-Stars${nA===10?' (the top 5 vote-getters make 1st Team, the next 5 make 2nd Team)':''}. The Vice President tallies the votes. You can change your ballot until voting closes.</p>
+ <div class="tabs" role="group" aria-label="Sort by">${[['ppg','Points'],['rpg','Rebounds'],['apg','Assists'],['def','Steals + blocks']].map(([s,l])=>`<button data-s="${s}" class="${sortBy===s?'on':''}">${l}</button>`).join('')}</div>
+ <div class="card">${noms.length?noms.map(card).join(''):'<p class="big">No players have been nominated.</p>'}</div>`;
+ $('#m').onclick=e=>{const s=e.target.closest('[data-s]');if(s){sortBy=s.dataset.s;voteV();return}
+  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,p=+b.dataset.p;
+  if(a==='allstar'){if(pick.allstar.has(p))pick.allstar.delete(p);else{if(pick.allstar.size>=nA){msg(`Up to ${nA} All-Stars.`);return}pick.allstar.add(p)}}else pick[a]=pick[a]===p?null:p;msg('');voteV()};
+ const nm=p=>p?esc(pname(p)):'<i>not picked</i>';
+ bar(true,`MVP: <b>${nm(pick.mvp)}</b> · MOP: <b>${nm(pick.mop)}</b> · Defense: <b>${nm(pick.def)}</b> · All-Stars: <b>${pick.allstar.size}</b>/${nA}`,'Submit ballot');
+ $('#go').onclick=()=>send({mvp:pick.mvp,mop:pick.mop,def:pick.def,allstar:[...pick.allstar]});
+}
+function boardV(){
+ const R=S.rosters.slice().sort((a,b)=>a.name.localeCompare(b.name));
+ const grp=(a,title,lab)=>`<h2>${title}</h2><div class="card">${R.map(r=>`<div class="pl"><div><div class="nm">${esc(lab(r))}</div><div class="st">${esc(r.name)}</div></div><div class="ch" style="grid-column:auto"><button data-a="${a}" data-t="${r.t}" class="${pick[a]===r.t?'on':''}" aria-pressed="${pick[a]===r.t}">${pick[a]===r.t?'Picked':'Pick'}</button></div></div>`).join('')}</div>`;
+ $('#m').innerHTML=`<p class="note">The Board of Directors votes on these two awards. You can change your ballot until voting closes.</p>${grp('coach','Coach of the Tournament',r=>r.coach||r.name+' coach')}${grp('sport','Team Sportsmanship',r=>r.name)}`;
+ $('#m').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,t=+b.dataset.t;pick[a]=pick[a]===t?null:t;msg('');boardV()};
+ const cn=t=>{const r=S.rosters.find(r=>r.t===t);return r?esc(r.coach||r.name):'<i>not picked</i>'};
+ bar(true,`Coach: <b>${cn(pick.coach)}</b> · Sportsmanship: <b>${pick.sport?esc(tname(pick.sport)):'<i>not picked</i>'}</b>`,'Submit ballot');
+ $('#go').onclick=()=>send({coach:pick.coach,sport:pick.sport});
+}
+async function send(votes){$('#go').disabled=true;try{const r=await fetch('/api/aw/vote',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({k,votes})});const j=await r.json();if(!r.ok)throw new Error(j.error);msg('Ballot saved',1)}catch(x){msg(x.message||'Couldn’t save')}$('#go').disabled=false}
+async function load(){
+ try{const r=await fetch('/api/aw/me?k='+encodeURIComponent(k),{cache:'no-store'});const j=await r.json();if(!r.ok)throw new Error(j.error);S=j}catch(x){$('#who').textContent='';$('#m').innerHTML=`<p class="big">${esc(x.message||'Couldn’t load this ballot.')}</p>`;return}
+ S.myVotes.forEach(v=>{if(v.award==='allstar')pick.allstar.add(v.choice);else pick[v.award]=v.choice});
+ S.noms.filter(n=>n.team_id===S.me.team).forEach(n=>nom.add(n.pid));
+ await stats();render();
+}
+load();
+</script>
+</body>
+</html>

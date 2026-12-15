@@ -11,6 +11,12 @@ const SCHEMA = [
   // League mode: a league's games and rosters are stored with year = 'L' + league id and never appear on nwadb.org
   // Brackets (bylaws 16.3.2): bracket games carry slots such as S3 (3rd seed), W5 (winner of game 5), L5, R1 (round robin rank)
   `CREATE TABLE IF NOT EXISTS brackets (year TEXT, league TEXT, test INTEGER DEFAULT 0, fmt TEXT, seeds TEXT, info TEXT, created INTEGER, PRIMARY KEY (year, league, test))`,
+  // Awards (bylaws 12.1): coaches nominate their team's players for the All-Star ballot and vote on it; the VP tallies.
+  // The board votes on Coach of the Tournament and Team Sportsmanship. Each coach and board member has a private link code.
+  `CREATE TABLE IF NOT EXISTS aw_cfg (year TEXT, league TEXT, status TEXT DEFAULT 'setup', opts TEXT, PRIMARY KEY (year, league))`,
+  `CREATE TABLE IF NOT EXISTS aw_keys (code TEXT PRIMARY KEY, year TEXT, league TEXT, role TEXT, team_id INTEGER, name TEXT, created INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS aw_noms (year TEXT, league TEXT, team_id INTEGER, pid INTEGER, PRIMARY KEY (year, league, team_id, pid))`,
+  `CREATE TABLE IF NOT EXISTS aw_votes (code TEXT, award TEXT, choice INTEGER, PRIMARY KEY (code, award, choice))`,
   `CREATE TABLE IF NOT EXISTS leagues (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, season TEXT, fmt TEXT DEFAULT 'h', tos INTEGER DEFAULT 4, carry INTEGER DEFAULT 3, created INTEGER)`
 ];
 const isLg = y => /^L\d+$/.test(String(y || ''));
@@ -101,6 +107,20 @@ async function resolveBracket(db, year, league, test) {
   return warn;
 }
 
+const AW_COACH = ['mvp', 'mop', 'def', 'allstar'], AW_BOARD = ['coach', 'sport'];
+const awCode = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; const r = crypto.getRandomValues(new Uint8Array(10)); for (const x of r) s += a[x % a.length]; return s; };
+async function awState(db, year, league) {
+  const cfg = await db.prepare('SELECT * FROM aw_cfg WHERE year = ? AND league = ?').bind(year, league).first();
+  if (!cfg) return null;
+  const keys = (await db.prepare('SELECT * FROM aw_keys WHERE year = ? AND league = ? ORDER BY role, name').bind(year, league).all()).results;
+  const noms = (await db.prepare('SELECT team_id, pid FROM aw_noms WHERE year = ? AND league = ?').bind(year, league).all()).results;
+  const votes = keys.length ? (await db.prepare(`SELECT code, award, choice FROM aw_votes WHERE code IN (${keys.map(() => '?').join(',')})`).bind(...keys.map(k => k.code)).all()).results : [];
+  const rosters = (await db.prepare('SELECT team_id, team_name, coach, players, nums FROM rosters WHERE year = ? AND league = ?').bind(year, league).all()).results.map(r => ({ t: r.team_id, name: r.team_name, coach: r.coach || '', pl: JSON.parse(r.players || '[]'), nums: JSON.parse(r.nums || '{}') }));
+  const ids = [...new Set(rosters.flatMap(r => r.pl))];
+  const names = ids.length ? Object.fromEntries((await db.prepare(`SELECT id, name FROM players WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results.map(r => [r.id, r.name])) : {};
+  return { cfg: { status: cfg.status, opts: JSON.parse(cfg.opts || '{}') }, keys, noms, votes, rosters, names };
+}
+
 async function rosterFor(db, year, league, tid) {
   const r = await db.prepare('SELECT * FROM rosters WHERE year = ? AND league = ? AND team_id = ?').bind(year, league, tid).first();
   return r ? { t: r.team_id, name: r.team_name, pl: JSON.parse(r.players || '[]'), nums: JSON.parse(r.nums || '{}'), c: r.coach ? [r.coach] : [] } : null;
@@ -114,12 +134,13 @@ export async function onRequest(ctx) {
   const path = (params.path || []).join('/');
   const url = new URL(request.url);
   const m = request.method;
-  const write = m !== 'GET';
+  // Awards ballots use the voter's private link code instead of the stat PIN.
+  const write = m !== 'GET' && !(m === 'POST' && (path === 'aw/nominate' || path === 'aw/vote'));
   if (write) {
     if (!env.STAT_PIN) return err('No stat-keeper PIN has been set up yet.', 503);
     if (request.headers.get('x-pin') !== String(env.STAT_PIN)) return err('Wrong PIN.', 401);
   }
-  const body = write ? await request.json().catch(() => ({})) : {};
+  const body = m !== 'GET' ? await request.json().catch(() => ({})) : {};
   const now = Date.now();
   try {
     // ---------- reads ----------
@@ -144,6 +165,50 @@ export async function onRequest(ctx) {
     if (m === 'GET' && path === 'leagues') {
       const r = (await db.prepare("SELECT l.*, (SELECT COUNT(*) FROM games g WHERE g.year = 'L' || l.id) AS games FROM leagues l ORDER BY l.id DESC").all()).results;
       return json({ leagues: r.map(x => ({ id: x.id, key: 'L' + x.id, name: x.name, season: x.season || '', fmt: x.fmt || 'h', tos: x.tos ?? 4, carry: x.carry ?? 3, games: x.games })) });
+    }
+    if (m === 'GET' && path === 'aw/me') {
+      const k = await db.prepare('SELECT * FROM aw_keys WHERE code = ?').bind(String(url.searchParams.get('k') || '')).first();
+      if (!k) return err('This awards link isn’t valid. Ask the Vice President for a new one.', 404);
+      const s = await awState(db, k.year, k.league); if (!s) return err('Awards aren’t set up yet.', 404);
+      // a voter sees only their own votes, never the tally
+      return json({ me: { role: k.role, team: k.team_id, name: k.name, y: k.year, l: k.league }, status: s.cfg.status, opts: s.cfg.opts, rosters: s.rosters, names: s.names,
+        noms: s.noms, myVotes: s.votes.filter(v => v.code === k.code).map(v => ({ award: v.award, choice: v.choice })) });
+    }
+    if (m === 'POST' && (path === 'aw/nominate' || path === 'aw/vote')) {
+      const k = await db.prepare('SELECT * FROM aw_keys WHERE code = ?').bind(String(body.k || '')).first();
+      if (!k) return err('This awards link isn’t valid.', 404);
+      const cfg = await db.prepare('SELECT * FROM aw_cfg WHERE year = ? AND league = ?').bind(k.year, k.league).first();
+      const opts = JSON.parse((cfg && cfg.opts) || '{}');
+      if (path === 'aw/nominate') {
+        if (k.role !== 'coach') return err('Only coaches nominate players.', 403);
+        if (!cfg || cfg.status !== 'nominate') return err('Nominations aren’t open.', 409);
+        const r = await db.prepare('SELECT players FROM rosters WHERE year = ? AND league = ? AND team_id = ?').bind(k.year, k.league, k.team_id).first();
+        const mine = new Set(JSON.parse((r && r.players) || '[]'));
+        const pids = [...new Set((body.pids || []).map(Number))].filter(p => mine.has(p));
+        const max = +opts.maxNoms || 3;
+        if (pids.length > max) return err(`Nominate up to ${max} players.`);
+        await db.batch([db.prepare('DELETE FROM aw_noms WHERE year = ? AND league = ? AND team_id = ?').bind(k.year, k.league, k.team_id),
+          ...pids.map(p => db.prepare('INSERT INTO aw_noms (year, league, team_id, pid) VALUES (?, ?, ?, ?)').bind(k.year, k.league, k.team_id, p))]);
+        return json({ ok: true });
+      }
+      if (!cfg || cfg.status !== 'vote') return err('Voting isn’t open.', 409);
+      const v = body.votes || {}; const st = [db.prepare('DELETE FROM aw_votes WHERE code = ?').bind(k.code)];
+      if (k.role === 'coach') {
+        const noms = (await db.prepare('SELECT team_id, pid FROM aw_noms WHERE year = ? AND league = ?').bind(k.year, k.league).all()).results;
+        const ok = new Map(noms.map(n => [n.pid, n.team_id]));
+        const allowed = p => ok.has(p) && (opts.ownVote || ok.get(p) !== k.team_id);
+        const why = p => (!ok.has(p) ? 'One of your picks isn’t on the ballot.' : 'Coaches can’t vote for their own team’s players.');
+        for (const a of ['mvp', 'mop', 'def']) if (v[a] != null) { const p = +v[a]; if (!allowed(p)) return err(why(p)); st.push(db.prepare('INSERT INTO aw_votes (code, award, choice) VALUES (?, ?, ?)').bind(k.code, a, p)); }
+        const as = [...new Set((v.allstar || []).map(Number))];
+        const n = +opts.allStars || 10;
+        if (as.length > n) return err(`Pick up to ${n} All-Stars.`);
+        for (const p of as) { if (!allowed(p)) return err(why(p)); st.push(db.prepare('INSERT INTO aw_votes (code, award, choice) VALUES (?, ?, ?)').bind(k.code, 'allstar', p)); }
+      } else {
+        const teams = new Set((await db.prepare('SELECT team_id FROM rosters WHERE year = ? AND league = ?').bind(k.year, k.league).all()).results.map(r => r.team_id));
+        for (const a of AW_BOARD) if (v[a] != null) { const t = +v[a]; if (!teams.has(t)) return err('Pick a team in this tournament.'); st.push(db.prepare('INSERT INTO aw_votes (code, award, choice) VALUES (?, ?, ?)').bind(k.code, a, t)); }
+      }
+      await db.batch(st);
+      return json({ ok: true });
     }
     if (m === 'GET' && path === 'fb/status') return json({ connected: !!(env.FB_PAGE_ID && env.FB_PAGE_TOKEN) });
     let mm;
@@ -240,6 +305,42 @@ export async function onRequest(ctx) {
       return json({ ok: true });
     }
     // Test games (made-up teams from the stat keeper's "Start test game") are stored with year = 'TEST'
+    if (m === 'POST' && path === 'aw/admin') {
+      // body: {year, league, act: 'get'|'setup'|'status'|'board'|'newlink', ...}
+      const y = String(body.year || ''), lg = body.league; if (!y || !lg) return err('Pick a tournament and league.');
+      if (body.act === 'setup') {
+        const opts = { maxNoms: Math.max(1, Math.min(15, +body.maxNoms || 3)), ownVote: !!body.ownVote };
+        const teams = await db.prepare('SELECT COUNT(*) AS n FROM rosters WHERE year = ? AND league = ?').bind(y, lg).first();
+        opts.allStars = teams.n >= 4 ? 10 : 5;
+        await db.prepare("INSERT INTO aw_cfg (year, league, status, opts) VALUES (?, ?, 'setup', ?) ON CONFLICT(year, league) DO UPDATE SET opts = excluded.opts").bind(y, lg, JSON.stringify(opts)).run();
+        // one link per team coach (new teams get one; existing links stay)
+        const R = (await db.prepare('SELECT team_id, team_name, coach FROM rosters WHERE year = ? AND league = ?').bind(y, lg).all()).results;
+        const have = new Set((await db.prepare("SELECT team_id FROM aw_keys WHERE year = ? AND league = ? AND role = 'coach'").bind(y, lg).all()).results.map(r => r.team_id));
+        const st = R.filter(r => !have.has(r.team_id)).map(r => db.prepare('INSERT INTO aw_keys (code, year, league, role, team_id, name, created) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(awCode(), y, lg, 'coach', r.team_id, r.coach ? `${r.coach} (${r.team_name})` : `${r.team_name} coach`, now));
+        if (st.length) await db.batch(st);
+      } else if (body.act === 'board') {
+        const names = (body.names || []).map(s => String(s).trim()).filter(Boolean).slice(0, 15);
+        const old = (await db.prepare("SELECT code, name FROM aw_keys WHERE year = ? AND league = ? AND role = 'board'").bind(y, lg).all()).results;
+        const keep = new Set(names); const st = [];
+        old.filter(o => !keep.has(o.name)).forEach(o => { st.push(db.prepare('DELETE FROM aw_votes WHERE code = ?').bind(o.code), db.prepare('DELETE FROM aw_keys WHERE code = ?').bind(o.code)); });
+        const oldN = new Set(old.map(o => o.name));
+        names.filter(n => !oldN.has(n)).forEach(n => st.push(db.prepare('INSERT INTO aw_keys (code, year, league, role, team_id, name, created) VALUES (?, ?, ?, ?, NULL, ?, ?)').bind(awCode(), y, lg, 'board', n, now)));
+        if (st.length) await db.batch(st);
+      } else if (body.act === 'status') {
+        if (!['setup', 'nominate', 'vote', 'closed'].includes(body.status)) return err('Unknown step.');
+        await db.prepare('UPDATE aw_cfg SET status = ? WHERE year = ? AND league = ?').bind(body.status, y, lg).run();
+      } else if (body.act === 'newlink') {
+        const k = await db.prepare('SELECT * FROM aw_keys WHERE code = ?').bind(String(body.code || '')).first();
+        if (!k) return err('Link not found.', 404);
+        const c = awCode();
+        await db.batch([db.prepare('UPDATE aw_keys SET code = ? WHERE code = ?').bind(c, k.code), db.prepare('UPDATE aw_votes SET code = ? WHERE code = ?').bind(c, k.code)]);
+      } else if (body.act === 'reset') {
+        const ks = (await db.prepare('SELECT code FROM aw_keys WHERE year = ? AND league = ?').bind(y, lg).all()).results;
+        await db.batch([...ks.map(k => db.prepare('DELETE FROM aw_votes WHERE code = ?').bind(k.code)), db.prepare('DELETE FROM aw_noms WHERE year = ? AND league = ?').bind(y, lg), db.prepare('DELETE FROM aw_keys WHERE year = ? AND league = ?').bind(y, lg), db.prepare('DELETE FROM aw_cfg WHERE year = ? AND league = ?').bind(y, lg)]);
+        return json({ ok: true, state: null });
+      }
+      return json({ ok: true, state: await awState(db, y, lg) });
+    }
     if (m === 'POST' && path === 'reset') {
       // Clears testing data: practice games and brackets (every year) and test games with made-up teams.
       // body.year + body.all: also clears that tournament year's real games and brackets (rosters stay).
