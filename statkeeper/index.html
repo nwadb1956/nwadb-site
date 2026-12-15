@@ -370,7 +370,7 @@ function bracketsV(){
   const k=l+(test?'-t':'');
   out.push(`<div class="bkh"><h3>${l==='Women'?'Women’s':'Men’s'} bracket${test?' <span class="tst">Practice</span>':''}</h3><span class="row"><a class="btn s" style="display:inline-flex;align-items:center;text-decoration:none;min-height:44px;border-radius:12px" target="_blank" href="/bracket/?y=${encodeURIComponent(y)}&l=${l}${test?'&test=1':''}">Printable bracket</a><button class="btn s" data-bkt="${k}">Game times</button><button class="btn s" data-bki="${k}">Title &amp; venue</button><button class="btn d" data-bkd="${k}">Delete</button></span></div><div class="bkw">${NWBracket.draw(o)}</div>`)}));
  const have=l=>(LIVE.brackets||[]).some(b=>b.y===y&&b.l===l&&!b.test);
- if((LIVE.brackets||[]).some(b=>b.y===y))out.push(`<div class="row" style="margin-top:12px"><button class="btn" data-bksch="1">Schedule helper</button><span class="note" style="margin:0">Fills in dates, times and gyms for every bracket game.</span></div>`);
+ if((LIVE.brackets||[]).some(b=>b.y===y))out.push(`<div class="row" style="margin-top:12px"><button class="btn" data-bksch="1">Schedule helper</button><button class="btn s" data-awmeet="/tv/?y=${encodeURIComponent(y)}">Gym TV screen</button><span class="note" style="margin:0">Fills in dates, times and gyms for every bracket game.</span></div>`);
  out.push(`<div class="row" style="margin-top:12px">${['Men','Women'].map(l=>`<button class="btn${have(l)?' s':''}" data-bkn="${l}">${have(l)?'Build another '+(l==='Women'?'women’s':'men’s')+' bracket (practice)':'Build '+(l==='Women'?'women’s':'men’s')+' bracket'}</button>`).join('')}</div>`);
  $('#bkL').innerHTML=out.join('');
  document.querySelectorAll('#bkL .bkw').forEach(w=>NWBracket.fit(w,.45));
@@ -379,6 +379,7 @@ const bkOf=k=>{const [l,t]=k.split('-');return {l,test:t==='t'}};
 $('#bkL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.bkn)buildDlg(b.dataset.bkn);
  if(b.dataset.bksch)schedDlg();
+ if(b.dataset.awmeet){window.open(b.dataset.awmeet,'_blank','noopener');return}
  if(b.dataset.bkt)timesDlg(bkOf(b.dataset.bkt));
  if(b.dataset.bki)infoDlg(bkOf(b.dataset.bki));
  if(b.dataset.bkd)delBkDlg(bkOf(b.dataset.bkd))});

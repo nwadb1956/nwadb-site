@@ -8,3 +8,5 @@
   Cache-Control: no-cache
 /schedule.js
   Cache-Control: no-cache
+/tv/*
+  Cache-Control: no-cache

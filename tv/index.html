@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>NWADB gym screen</title>
+<link rel="icon" href="/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Sized in vw/vh so it reads from across a gym on any TV */
+:root{--or:#f2661c;--or2:#d4520e;--bg:#070707;--card:#151515;--card2:#1f1f1f;--ink:#f6f6f6;--mute:#a3a3a3;--line:#2c2c2c;--live:#ff3b30;--w:#c2387f;--m:#2f6fc0}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100vh}
+.top{display:flex;align-items:center;gap:1.4vw;padding:1.2vh 2vw;background:#000;border-bottom:.5vh solid var(--or);flex:none}
+.top img{height:6.2vh}
+.top .t{flex:1;min-width:0}
+.top .t b{display:block;font:800 3.3vh/1.1 Archivo,Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .t span{font:600 2.1vh Inter,sans-serif;color:var(--mute)}
+.top .clk{font:800 4.4vh Archivo,Inter,sans-serif;font-variant-numeric:tabular-nums}
+.stage{flex:1;min-height:0;padding:2vh 2vw 1vh;position:relative}
+.ttl{font:800 4.2vh Archivo,Inter,sans-serif;margin:0 0 1.6vh;display:flex;align-items:center;gap:1.2vw}
+.ttl .tag{font:800 2.2vh Inter,sans-serif;padding:.4vh 1vw;border-radius:99px;background:var(--live);color:#fff;letter-spacing:.06em}
+.ttl .dot{width:2vh;height:2vh;border-radius:50%;background:var(--live);animation:p 1.4s infinite}
+@keyframes p{50%{opacity:.25}}
+.foot{flex:none;height:.7vh;background:#1a1a1a}.foot i{display:block;height:100%;background:var(--or);width:0}
+.lg{display:inline-block;font:800 1.9vh Inter,sans-serif;padding:.2vh .7vw;border-radius:.8vh;color:#fff;background:var(--m);vertical-align:middle}.lg.w{background:var(--w)}
+/* live scoreboards */
+.boards{display:grid;gap:2vh 1.6vw;height:calc(100% - 7vh)}
+.boards.n1{grid-template-columns:1fr}.boards.n2{grid-template-columns:1fr 1fr}.boards.n3,.boards.n4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.sb{background:var(--card);border:.3vh solid var(--line);border-radius:2vh;padding:2vh 2vw;display:flex;flex-direction:column;justify-content:center;min-height:0}
+.sb .meta{display:flex;justify-content:space-between;align-items:center;font:700 2.4vh Inter,sans-serif;color:var(--mute);margin-bottom:1vh}
+.sb .meta .per{color:#fff;font-weight:800}
+.sb .tm{display:grid;grid-template-columns:1fr auto;align-items:center;gap:1vw;padding:.6vh 0}
+.sb .tm .nm{font:800 var(--nm,4.6vh)/1.1 Archivo,Inter,sans-serif;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb .tm .sc{font:900 var(--sc,10vh)/1 Archivo,Inter,sans-serif;font-variant-numeric:tabular-nums;transition:color .3s}
+.sb .tm .sc.flash{color:var(--or);animation:fl 1.6s}
+@keyframes fl{0%{transform:scale(1.15)}100%{transform:scale(1)}}
+.sb .tm .sub{grid-column:1/-1;font:600 2.3vh Inter,sans-serif;color:var(--mute);margin-top:-.2vh}
+.sb .tm .sub b{color:#fff}.sb .tm .sub .bn{color:#ffd24a;font-weight:800}
+.sb .tm.lead .nm{color:#fff}.sb .tm.trail .nm{color:#cfcfcf}
+.n1 .sb{--nm:8vh;--sc:20vh}.n2 .sb{--nm:5.4vh;--sc:14vh}
+/* schedule */
+.sched{display:grid;grid-template-columns:repeat(var(--cols,2),1fr);gap:1.2vh 1.6vw;align-content:start}
+.row{display:grid;grid-template-columns:13vw 1fr auto;gap:1vw;align-items:center;background:var(--card);border-radius:1.4vh;padding:1.2vh 1.2vw;border-left:.8vh solid var(--line)}
+.row.live{border-left-color:var(--live);background:#241311}.row.final{opacity:.75}
+.row .tm1{font:800 2.8vh Archivo,Inter,sans-serif;font-variant-numeric:tabular-nums}
+.row .tm1 small{display:block;font:600 1.8vh Inter,sans-serif;color:var(--mute)}
+.row .mu{min-width:0;font:700 2.7vh/1.25 Inter,sans-serif}
+.row .mu div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .mu .l{color:var(--mute)}.row .mu .wn{font-weight:900}
+.row .sc{font:900 3vh Archivo,Inter,sans-serif;text-align:right;font-variant-numeric:tabular-nums;line-height:1.25}
+.row .st{font:800 1.8vh Inter,sans-serif;color:var(--mute);text-align:right}.row.live .st{color:#ff7a6b}
+/* leaders */
+.lead3{display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vw;height:calc(100% - 7vh)}
+.lb{background:var(--card);border-radius:2vh;padding:1.6vh 1.4vw}
+.lb h3{font:800 3vh Archivo,Inter,sans-serif;margin:0 0 1vh;color:var(--or)}
+.lb ol{list-style:none;margin:0;padding:0}
+.lb li{display:grid;grid-template-columns:3vh 1fr auto;gap:.8vw;align-items:center;padding:1.1vh 0;border-top:.2vh solid var(--line)}
+.lb li:first-child{border-top:0}
+.lb .r{font:900 2.6vh Archivo,Inter,sans-serif;color:var(--mute)}
+.lb .p{min-width:0}.lb .p b{display:block;font:800 2.9vh/1.15 Archivo,Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb .p span{font:600 1.9vh Inter,sans-serif;color:var(--mute)}
+.lb .v{font:900 4vh Archivo,Inter,sans-serif;font-variant-numeric:tabular-nums}
+.lb li:first-child .v{color:var(--or)}
+/* bracket */
+.bkw{position:absolute;left:2vw;right:2vw;top:8.5vh;bottom:1vh;background:#fff;border-radius:2vh;overflow:hidden;display:flex;align-items:flex-start;justify-content:center;padding:1vh}
+.bkw .nwbk{transform-origin:top left}
+/* one gym: next game countdown */
+.next{display:flex;flex-direction:column;align-items:center;justify-content:center;height:calc(100% - 7vh);text-align:center}
+.next .when{font:800 5vh Archivo,Inter,sans-serif;color:var(--or)}
+.next .vs{font:900 9vh/1.1 Archivo,Inter,sans-serif;margin:2vh 0}
+.next .vs small{display:block;font:700 4vh Inter,sans-serif;color:var(--mute);margin:1vh 0}
+.next .cd{font:800 4vh Inter,sans-serif;color:var(--mute)}
+.strip{display:flex;gap:1.2vw;margin-top:2vh}.strip .row{flex:1;grid-template-columns:9vw 1fr}
+.empty{font:700 4vh Inter,sans-serif;color:var(--mute);text-align:center;margin-top:20vh}
+/* setup chooser (shows on mouse move / key press) */
+#cfg{position:fixed;right:1.5vw;bottom:2vh;background:#111;border:2px solid var(--or);border-radius:14px;padding:14px 16px;font-size:16px;display:none;z-index:9;max-width:420px}
+#cfg.on{display:block}
+#cfg h4{margin:0 0 8px;font:800 18px Archivo,Inter,sans-serif}
+#cfg label{display:block;margin:8px 0 4px;font-weight:700}
+#cfg select,#cfg button{font:700 16px Inter,sans-serif;width:100%;min-height:42px;border-radius:10px;background:#222;color:#fff;border:1px solid #444;padding:0 10px}
+#cfg button{background:var(--or2);border:0;margin-top:12px;cursor:pointer}
+#cfg p{color:var(--mute);margin:8px 0 0;font-size:14px}
+</style>
+</head>
+<body>
+<div id="app"><div class="top"><img src="/logo.png" alt="NWADB"><div class="t"><b id="hd">NWADB Tournament</b><span id="sub"></span></div><div class="clk" id="clk"></div></div>
+<div class="stage" id="st"><p class="empty">Loading…</p></div><div class="foot"><i id="bar"></i></div></div>
+<div id="cfg" role="dialog" aria-label="Screen settings"></div>
+<script src="/bracket.js?v=202612141122"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const Q=new URLSearchParams(location.search);
+const GYM=Q.get('gym')||'',LGQ=Q.get('l')||'',SECS=Math.max(8,+Q.get('secs')||15);
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:NWBracket.CSS}));
+const PTS={m2:2,m3:3,mf:1};
+const t12=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);if(!m)return '';let h=+m[1];const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+m[2]+' '+ap};
+const per=(p,fmt)=>p==='1'?'1st half':p==='2'?'2nd half':/^Q\d/.test(p)?['1st','2nd','3rd','4th'][+p[1]-1]+' quarter':'Overtime';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const toMin=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:null};
+const ordn=n=>n+(n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th');
+let L=null,Y=null,DET={},lastScore={},panels=[],pi=0,tick=0;
+const tn=t=>(L.teams&&L.teams[t])||'Team';
+const pn=p=>(L.players&&L.players[p])||'Player';
+function side(g,i){const t=g.tm[i][0];if(t!=null)return tn(t);const s=(g.sl||[])[i];return s?NWBracket.slotText(s).replace('Winner of Game','Winner G').replace('Loser of Game','Loser G'):'To be decided'}
+const lgTag=g=>`<span class="lg${g.l==='Women'?' w':''}">${g.l==='Women'?'W':'M'}${g.g?esc(g.g):''}</span>`;
+function yearGames(){return L.games.filter(g=>g.y===Y&&!g.test&&(!LGQ||g.l===LGQ))}
+function pickDay(gs){const ds=[...new Set(gs.map(g=>g.d).filter(Boolean))].sort();if(!ds.length)return null;const t=today();
+ const live=gs.find(g=>g.status==='live'&&g.d);if(live)return live.d;return ds.includes(t)?t:ds.find(d=>d>t)||ds[ds.length-1]}
+// team fouls in the current foul window (same rule as the game page)
+function fouls(g,d,t){if(!d)return null;const p=d.period;const inW=h=>d.fmt==='q'?(/^OT/.test(p)?(h==='Q4'||/^OT/.test(h)):h===p):(p==='1'?h==='1':(h==='2'||/^OT/.test(h)));return (d.events||[]).filter(e=>!e.del&&e.team===t&&['pf','tf','bt'].includes(e.stat)&&inW(e.half||'1')).length}
+const bonus=(n,fmt)=>n==null?'':fmt==='q'?(n>=5?'Bonus':''):(n>=10?'Double bonus':n>=7?'Bonus':'');
+function topScorer(g,i){const t=g.tm[i][0];const r=(g.box||[]).filter(b=>b[1]===t).sort((a,b)=>b[2]-a[2])[0];return r&&r[2]?`<b>${esc(pn(r[0]))}</b> ${r[2]} pts`:''}
+function board(g){
+ const d=DET[g.id],sa=g.tm[0][1],sb=g.tm[1][1];
+ const tm=(i,t,s,o)=>{const f=fouls(g,d,t),b=bonus(f,d&&d.fmt),k=g.id+':'+i,fl=lastScore[k]!=null&&lastScore[k]!==s;lastScore[k]=s;
+  return `<div class="tm ${s>o?'lead':s<o?'trail':''}"><div class="nm">${esc(side(g,i))}</div><div class="sc${fl?' flash':''}">${s}</div><div class="sub">${[topScorer(g,i),f!=null?`Team fouls <b>${f}</b>${b?` · <span class="bn">${b}</span>`:''}`:''].filter(Boolean).join(' · ')}</div></div>`};
+ return `<div class="sb"><div class="meta"><span>${lgTag(g)} ${esc(g.court||'')}</span><span class="per">${esc(per(g.period))}</span></div>${tm(0,'A',sa,sb)}${tm(1,'B',sb,sa)}</div>`}
+function liveP(){const gs=yearGames().filter(g=>g.status==='live').sort((a,b)=>String(a.court).localeCompare(String(b.court))).slice(0,4);if(!gs.length)return null;
+ return `<div class="ttl"><span class="dot"></span>Live now</div><div class="boards n${gs.length}">${gs.map(board).join('')}</div>`}
+function schedP(){const gs=yearGames(),day=pickDay(gs);if(!day)return null;
+ let list=gs.filter(g=>g.d===day).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||''))||String(a.court).localeCompare(String(b.court)));
+ if(!list.length)return null;
+ // keep the screen to what fits: live and upcoming first, then the latest finals
+ const up=list.filter(g=>g.status!=='final'),fin=list.filter(g=>g.status==='final');const MAX=14;
+ list=up.length>=MAX?up.slice(0,MAX):fin.slice(-(MAX-up.length)).concat(up);
+ const row=g=>{const live=g.status==='live',f=g.status==='final',sa=g.tm[0][1],sb=g.tm[1][1];
+  return `<div class="row${live?' live':f?' final':''}"><div class="tm1">${live?'LIVE':f?'Final':esc(t12(g.time)||'TBD')}<small>${esc(g.court||'')}</small></div><div class="mu"><div class="${f&&sa<sb?'l':f?'wn':''}">${lgTag(g)} ${esc(side(g,0))}</div><div class="${f&&sb<sa?'l':f?'wn':''}" style="padding-left:calc(1.9vh*2.2)">${esc(side(g,1))}</div></div><div>${live||f?`<div class="sc">${sa}<br>${sb}</div>`:''}${live?`<div class="st">${esc(per(g.period))}</div>`:''}</div></div>`};
+ const dn=new Date(day+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+ return `<div class="ttl">${day===today()?'Today':esc(dn)}${day===today()?` <span style="font-size:2.6vh;color:var(--mute);font-weight:700">${esc(dn)}</span>`:''}</div><div class="sched" style="--cols:${list.length>7?2:1}">${list.map(row).join('')}</div>`}
+function leaders(l){const S={};yearGames().filter(g=>g.l===l&&g.status!=='scheduled').forEach(g=>(g.box||[]).forEach(([p,t,pts,reb,ast])=>{const o=S[p]||(S[p]={p,t,g:0,pts:0,reb:0,ast:0});o.g++;o.pts+=pts;o.reb+=reb;o.ast+=ast;o.t=t}));return Object.values(S)}
+function leadP(l){const A=leaders(l);if(A.length<3)return null;
+ const col=(k,t)=>`<div class="lb"><h3>${t}</h3><ol>${A.slice().sort((a,b)=>b[k]/b.g-a[k]/a.g||b[k]-a[k]).slice(0,7).map((o,i)=>`<li><span class="r">${i+1}</span><span class="p"><b>${esc(pn(o.p))}</b><span>${esc(tn(o.t))} · ${o.g} game${o.g>1?'s':''}</span></span><span class="v">${(o[k]/o.g).toFixed(1)}</span></li>`).join('')}</ol></div>`;
+ return `<div class="ttl">${l==='Women'?'Women’s':'Men’s'} tournament leaders <span style="font-size:2.4vh;color:var(--mute);font-weight:700">per game</span></div><div class="lead3">${col('pts','Points')}${col('reb','Rebounds')}${col('ast','Assists')}</div>`}
+function bracketP(l){const o=NWBracket.fromLive(L,Y,l,false,tn);if(!o)return null;
+ return {html:`<div class="ttl">${l==='Women'?'Women’s':'Men’s'} bracket</div><div class="bkw">${NWBracket.draw(o,{aspect:(innerWidth*.96)/(innerHeight*.8)})}</div>`,after:fitBk}}
+function fitBk(){const w=$('.bkw'),b=w&&w.querySelector('.nwbk');if(!b)return;const k=Math.min((w.clientWidth-20)/b.offsetWidth,(w.clientHeight-20)/b.offsetHeight);b.style.transform=`scale(${k})`;b.style.marginRight=(b.offsetWidth*k-b.offsetWidth)+'px';b.style.marginBottom=(b.offsetHeight*k-b.offsetHeight)+'px'}
+// one gym: its live game, or the next game there with a countdown
+function gymP(){const gs=yearGames().filter(g=>g.court===GYM);const live=gs.find(g=>g.status==='live');
+ const day=pickDay(gs),rest=gs.filter(g=>g.d===day&&g.status==='scheduled').sort((a,b)=>String(a.time).localeCompare(String(b.time)));
+ const strip=list=>list.length?`<div class="strip">${list.slice(0,3).map(g=>`<div class="row"><div class="tm1">${esc(t12(g.time)||'TBD')}</div><div class="mu"><div>${lgTag(g)} ${esc(side(g,0))}</div><div style="padding-left:calc(1.9vh*2.2)">${esc(side(g,1))}</div></div></div>`).join('')}</div>`:'';
+ if(live)return `<div class="ttl"><span class="dot"></span>${esc(GYM)}</div><div class="boards n1" style="height:calc(100% - 7vh - ${rest.length?'15vh':'0px'})">${board(live)}</div>${strip(rest)}`;
+ const nx=rest[0];if(!nx){const last=gs.filter(g=>g.status==='final').sort((a,b)=>(a.d+a.time).localeCompare(b.d+b.time)).pop();
+  return `<div class="ttl">${esc(GYM)}</div>${last?`<div class="boards n1" style="height:calc(100% - 7vh)"><div class="sb"><div class="meta"><span>${lgTag(last)} Final</span></div>${[0,1].map(i=>`<div class="tm"><div class="nm">${esc(side(last,i))}</div><div class="sc">${last.tm[i][1]}</div></div>`).join('')}</div></div>`:'<p class="empty">No more games in this gym today.</p>'}`}
+ const m=toMin(nx.time),mins=nx.d===today()&&m!=null?m-nowMin():null;
+ return `<div class="ttl">${esc(GYM)}</div><div class="next" style="height:calc(100% - 7vh - ${rest.length>1?'15vh':'0px'})"><div class="when">Next game · ${esc(t12(nx.time)||'TBD')} ${lgTag(nx)}</div><div class="vs">${esc(side(nx,0))}<small>vs</small>${esc(side(nx,1))}</div>${mins!=null&&mins>0?`<div class="cd">Starts in ${mins>=60?Math.floor(mins/60)+' h ':''}${mins%60} min</div>`:''}</div>${strip(rest.slice(1))}`}
+function build(){
+ if(GYM)return [gymP];
+ const P=[liveP,schedP];['Men','Women'].filter(l=>!LGQ||l===LGQ).forEach(l=>P.push(()=>leadP(l),()=>bracketP(l)));
+ return P}
+function show(){
+ const st=$('#st');if(!L){return}
+ const P=build();let out=null;
+ if(GYM)out=P[0]();
+ else{
+  // live games come back every other screen while any game is live; the rest rotate in turn
+  const others=P.slice(1),anyLive=yearGames().some(g=>g.status==='live');
+  if(anyLive&&tick%2===0)out=P[0]();
+  for(let k=0;!out&&k<others.length;k++){out=others[pi%others.length]();pi++}
+  tick++}
+ if(!out)out=`<p class="empty">No games scheduled yet. Check back soon.</p>`;
+ const html=typeof out==='string'?out:out.html;st.innerHTML=html;if(out.after)requestAnimationFrame(out.after);
+ const bar=$('#bar');bar.style.transition='none';bar.style.width='0';requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transition=`width ${GYM?0:SECS}s linear`;bar.style.width=GYM?'0':'100%'}));
+}
+function header(){
+ const yrs=[...new Set(L.games.filter(g=>g.d&&/^\d{4}$/.test(g.y)).map(g=>g.y))].sort();Y=Q.get('y')||yrs[yrs.length-1]||String(new Date().getFullYear());
+ const b=(L.brackets||[]).find(b=>b.y===Y&&!b.test&&b.info&&(b.info.venue||[]).length)||{info:{}};
+ const ed=[(!LGQ||LGQ==='Men')?ordn(+Y-1955)+' Men’s':'',(!LGQ||LGQ==='Women')?ordn(+Y-1992)+' Women’s':''].filter(Boolean).join(' & ');
+ $('#hd').textContent=`${Y} NWADB Tournament${GYM?' · '+GYM:''}`;$('#sub').textContent=[ed+' Annual',(b.info.venue||[]).join(', ')].filter(Boolean).join(' · ')}
+async function details(){const live=yearGames().filter(g=>g.status==='live');DET={};
+ await Promise.all(live.map(g=>fetch('/api/game/'+g.id,{cache:'no-store'}).then(r=>r.json()).then(j=>{DET[g.id]=j.game||j}).catch(()=>{})))}
+async function load(){try{L=await fetch('/api/live'+(Q.get('y')?'?year='+encodeURIComponent(Q.get('y')):''),{cache:'no-store'}).then(r=>r.json());header();await details()}catch(e){}}
+function clock(){$('#clk').textContent=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}
+// refresh data every 8 s; live panels redraw in place so score changes flash right away
+async function refresh(){await load();const s=$('#st');if(s.querySelector('.boards')||GYM){const keep=pi,kt=tick;tick=Math.max(0,tick-1);if(s.querySelector('.boards')&&!GYM){s.innerHTML=(liveP()||'');}else show();pi=keep;tick=kt}}
+(async()=>{await load();clock();show();setInterval(clock,10000);setInterval(refresh,8000);if(!GYM)setInterval(show,SECS*1000)})();
+// settings: move the mouse or press a key to pick a gym, league or speed
+function cfg(){const c=$('#cfg'),gyms=[...new Set(yearGames().map(g=>g.court).filter(Boolean))].sort();
+ c.innerHTML=`<h4>Screen settings</h4><label for="cg">Show</label><select id="cg"><option value="">Everything (rotates)</option>${gyms.map(g=>`<option${g===GYM?' selected':''}>${esc(g)}</option>`).join('')}</select>
+ <label for="cl">League</label><select id="cl"><option value="">Men and women</option><option${LGQ==='Men'?' selected':''}>Men</option><option${LGQ==='Women'?' selected':''}>Women</option></select>
+ <label for="cs">Seconds per screen</label><select id="cs">${[10,15,20,30].map(n=>`<option${n===SECS?' selected':''}>${n}</option>`).join('')}</select>
+ <button id="cgo">Apply</button><p>Then press F11 (or the browser’s full-screen option) on the TV computer.</p>`;
+ $('#cgo').onclick=()=>{const q=new URLSearchParams();if(Q.get('y'))q.set('y',Q.get('y'));if($('#cg').value)q.set('gym',$('#cg').value);if($('#cl').value)q.set('l',$('#cl').value);if(+$('#cs').value!==15)q.set('secs',$('#cs').value);location.search=q.toString()};
+ c.classList.add('on');clearTimeout(cfg.t);cfg.t=setTimeout(()=>{if(!c.matches(':hover')&&!c.contains(document.activeElement))c.classList.remove('on')},6000)}
+let mv=0;addEventListener('mousemove',()=>{if(++mv>3&&L&&!$('#cfg').classList.contains('on'))cfg()});addEventListener('keydown',e=>{if(L&&e.key!=='F11')cfg()});
+</script>
+</body>
+</html>
