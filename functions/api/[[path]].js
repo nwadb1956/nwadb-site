@@ -217,7 +217,8 @@ export async function onRequest(ctx) {
   const write = m !== 'GET' && !(m === 'POST' && (path === 'aw/nominate' || path === 'aw/vote' || path === 'push/sub' || path === 'push/unsub' || path === 'push/mine'));
   if (write) {
     if (!env.STAT_PIN) return err('No stat-keeper PIN has been set up yet.', 503);
-    if (request.headers.get('x-pin') !== String(env.STAT_PIN)) return err('Wrong PIN.', 401);
+    // spaces or a line break pasted into the Cloudflare secret or typed on the tablet don't count
+    if (String(request.headers.get('x-pin') || '').trim() !== String(env.STAT_PIN).trim()) return err('Wrong PIN.', 401);
   }
   const body = m !== 'GET' ? await request.json().catch(() => ({})) : {};
   const now = Date.now();
