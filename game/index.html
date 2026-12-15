@@ -94,6 +94,9 @@ function head(){
  const qs=pers.length>1?`<div class="qs"><table><tr><th></th>${pers.map(p=>`<th>${perShort(p)}</th>`).join('')}<th>T</th></tr>${['A','B'].map((t,i)=>`<tr><td>${esc(tn(i))}</td>${pers.map(p=>`<td>${E.filter(e=>e.team===t&&(e.half||'1')===p).reduce((s,e)=>s+(PTS[e.stat]||0),0)}</td>`).join('')}<td><b>${i?sb:sa}</b></td></tr>`).join('')}</table></div>`:'';
  $('#sb').innerHTML=side(0,'A',sa)+`<div class="mid">${mid}</div>`+side(1,'B',sb);
  const fx=document.getElementById('fx');if(fx)fx.remove();
+ const pg=document.getElementById('pg');if(pg)pg.remove();
+ if(G.potg&&G.status==='final'){const r=(G.box||[]).find(b=>b[0]===G.potg);if(r){const ti=r[1]===G.tm[0][0]?0:1,st=[r[2]+(r[2]===1?' pt':' pts'),r[3]?r[3]+' reb':'',r[4]?r[4]+' ast':'',r[5]?r[5]+' stl':'',r[6]?r[6]+' blk':''].filter(Boolean).join(' · ');
+  $('#sb').insertAdjacentHTML('afterend',`<div id="pg" style="display:flex;gap:12px;align-items:center;background:#1a120c;border:2px solid #f2661c;color:#fff;border-radius:14px;padding:10px 14px;margin:10px 0 0"><span style="font-size:26px" aria-hidden="true">⭐</span><div><div style="font:800 12px Inter,sans-serif;letter-spacing:.08em;color:#f2661c">PLAYER OF THE GAME</div><div style="font:800 18px Archivo,Inter,sans-serif">${esc(pn(G.potg))} <span style="font:600 14px Inter,sans-serif;color:#cfcfcf">${esc(tn(ti))}</span></div><div style="font:600 14px Inter,sans-serif;color:#e6e6e6">${esc(st)}</div></div></div>`)}}
  if(G.fixed)$('#sb').insertAdjacentHTML('afterend',`<p id="fx" class="foot" style="text-align:center;margin:8px 0 0">Stats corrected after the game (${G.fixed.n} change${G.fixed.n>1?'s':''}, ${new Date(G.fixed.last).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})})</p>`);
  $('#sb').insertAdjacentHTML('afterend','');const old=document.querySelector('.qs');if(old)old.remove();if(qs)$('#sb').insertAdjacentHTML('beforeend',`<div style="grid-column:1/-1">${qs}</div>`);
 }

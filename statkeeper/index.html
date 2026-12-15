@@ -200,7 +200,7 @@ textarea{width:100%;min-height:180px}
  <div class="lock hide" id="lockMsg"><span><b id="lockT">Submitted to nwadb.org.</b> This game is locked.</span><span class="row"><button class="btn s" id="fbOpen">Facebook post…</button><button class="btn s" id="reopen">Reopen to fix a mistake</button></span></div>
  <div class="view on" id="v-enter">
   <div class="teams" id="teams"></div>
-  <div class="tools"><button id="numBtn">Edit jersey numbers</button><label class="row" style="align-items:center;font-weight:600;gap:6px">Timeouts per team <input id="tosIn" inputmode="numeric" size="2" style="width:64px"></label><label class="row" style="align-items:center;font-weight:600;gap:6px">Most carried into 2nd half <input id="carIn" inputmode="numeric" size="2" style="width:64px"></label><label class="row" style="align-items:center;font-weight:600;gap:6px">Format <select id="fmtIn"><option value="h">Two halves</option><option value="q">Four quarters</option></select></label></div>
+  <div class="tools"><span id="kpr" class="row" style="align-items:center;gap:8px;font-weight:600"></span><button id="numBtn">Edit jersey numbers</button><label class="row" style="align-items:center;font-weight:600;gap:6px">Timeouts per team <input id="tosIn" inputmode="numeric" size="2" style="width:64px"></label><label class="row" style="align-items:center;font-weight:600;gap:6px">Most carried into 2nd half <input id="carIn" inputmode="numeric" size="2" style="width:64px"></label><label class="row" style="align-items:center;font-weight:600;gap:6px">Format <select id="fmtIn"><option value="h">Two halves</option><option value="q">Four quarters</option></select></label></div>
   <div class="row" style="margin:18px 0 6px;align-items:center;justify-content:space-between"><h3 style="margin:0">Play log</h3><button class="btn s" id="chgBtn">Change log</button></div>
   <div id="log"></div>
  </div>
@@ -386,6 +386,7 @@ $('#bkL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  if(b.dataset.bkt)timesDlg(bkOf(b.dataset.bkt));
  if(b.dataset.bki)infoDlg(bkOf(b.dataset.bki));
  if(b.dataset.bkd)delBkDlg(bkOf(b.dataset.bkd))});
+$('#dlg').addEventListener('cancel',e=>{if($('#dlg')._kp)e.preventDefault()});
 $('#dlg').addEventListener('close',()=>{const d=$('#dlg');d.onchange=null;d.oninput=null;d.classList.remove('wide');if(d._sch){d.onclick=null;d._sch=0}});
 function buildDlg(l){
  const y=$('#yr').value,real=(LIVE.brackets||[]).some(b=>b.y===y&&b.l===l&&!b.test),ys=pastYears(),d=$('#dlg');
@@ -797,12 +798,49 @@ function templateRecap(F){
  const def=P.filter(p=>!used.has(p.name)&&(p.stl>=4||p.blk>=4))[0];if(def&&out.length<5){const d=def.stl>=4?def.stl+' steals':def.blk+' blocks';out.push(RND([`${def.name} locked in on defense with ${d}.`,`${def.name} made life hard on defense with ${d}.`,`${def.name} added ${d}.`]));used.add(def.name)}
  const lt=P.find(p=>p.team===L&&!used.has(p.name));if(lt&&lt.pts>=10&&out.length<5)out.push(RND([`${lt.name} had ${lt.pts} for ${L}.`,`${lt.name} led ${L} with ${lt.pts}.`,`${lt.name} scored ${lt.pts} in the loss.`]));
  return out.join(' ')}
+/* ---------- Player of the Game ---------- */
+// best all-around line (Hollinger game score), winning team first by default
+function gscore(L){const fgm=L.m2+L.m3,fga=fgm+L.x2+L.x3,fta=L.mf+L.xf;return L.pts+.4*fgm-.7*fga-.4*(fta-L.mf)+.7*L.or+.3*L.dr+L.st+.7*L.as+.7*L.bl-.4*L.pf-L.to}
+function potgCands(){const E=events(),sa=score('A',E),sb=score('B',E),win=sa===sb?null:sa>sb?'A':'B';
+ return ['A','B'].flatMap(t=>sortPl(t).map(p=>({t,p,L:line(t,p,E)}))).filter(c=>Object.values(c.L).some(v=>v)).map(c=>({...c,g:gscore(c.L),w:c.t===win})).sort((a,b)=>(b.w-a.w)||(b.g-a.g))}
+const potgLine=c=>{const L=c.L,a=[`${L.pts} pt${L.pts===1?'':'s'}`];if(L.reb)a.push(`${L.reb} reb`);if(L.as)a.push(`${L.as} ast`);if(L.st)a.push(`${L.st} stl`);if(L.bl)a.push(`${L.bl} blk`);return a.join(', ')};
+let POTG={pid:null,inc:true};
+async function potgPng(c){
+ const S=1080,cv=document.createElement('canvas');cv.width=S;cv.height=S;const x=cv.getContext('2d');const F='Archivo, Inter, Arial, sans-serif',OR='#f2661c';
+ const fit=(t,w,px,wt)=>{let z=px;do{x.font=`${wt} ${z}px ${F}`;z-=2}while(x.measureText(t).width>w&&z>18);return x.font};
+ const E=events(),L=c.L,nm=pname(c.p),jn=num(c.t,c.p),team=tname(G.tm[c.t==='A'?0:1][0]);
+ x.fillStyle='#0b0b0b';x.fillRect(0,0,S,S);
+ const g=x.createRadialGradient(S*.78,S*.3,40,S*.78,S*.3,S*.75);g.addColorStop(0,'rgba(242,102,28,.42)');g.addColorStop(1,'rgba(242,102,28,0)');x.fillStyle=g;x.fillRect(0,0,S,S);
+ // big jersey number behind the name
+ if(jn){x.save();x.globalAlpha=.09;x.fillStyle='#fff';x.textAlign='right';x.font=`900 620px ${F}`;x.fillText(jn,S+30,640);x.restore()}
+ x.fillStyle=OR;x.fillRect(0,0,S,12);
+ const logo=await loadLogo();if(logo)x.drawImage(logo,56,44,110,110*logo.height/logo.width);
+ x.fillStyle='rgba(255,255,255,.75)';x.font=`700 26px ${F}`;x.fillText(G.y==='TEST'?'TEST GAME':isLg(G.y)?lgName(G.y).toUpperCase():`NWADB ${G.y} ${G.l==='Women'?'WOMEN’S':'MEN’S'} TOURNAMENT`,190,88);
+ x.fillText([G.g?'GAME '+G.g:'',G.lbl?G.lbl.toUpperCase():''].filter(Boolean).join(' · '),190,124);
+ // title
+ x.fillStyle=OR;x.font=`900 64px ${F}`;x.fillText('PLAYER',56,270);x.fillText('OF THE GAME',56,338);
+ x.fillStyle='#fff';x.font=fit(nm,S-112,112,900);x.fillText(nm,56,470);
+ x.fillStyle='rgba(255,255,255,.8)';x.font=`700 36px ${F}`;x.fillText((jn?'#'+jn+' · ':'')+team,56,526);
+ // stat tiles
+ const fgm=L.m2+L.m3,fga=fgm+L.x2+L.x3;
+ const tiles=[['PTS',L.pts],['REB',L.reb],['AST',L.as],['STL',L.st],['BLK',L.bl],['FG',fga?fgm+'-'+fga:'0-0']].filter(([k,v],i)=>i<3||v&&v!=='0-0'||k==='FG').slice(0,6);
+ const n=tiles.length,gap=16,tw=(S-112-gap*(n-1))/n;
+ tiles.forEach(([k,v],i)=>{const x0=56+i*(tw+gap),y0=600;x.fillStyle=i===0?OR:'rgba(255,255,255,.08)';x.beginPath();x.roundRect(x0,y0,tw,200,22);x.fill();
+  x.textAlign='center';x.fillStyle='#fff';x.font=fit(String(v),tw-20,String(v).length>3?70:104,900);x.fillText(String(v),x0+tw/2,y0+128);
+  x.fillStyle=i===0?'#fff':'rgba(255,255,255,.65)';x.font=`800 26px ${F}`;x.fillText(k,x0+tw/2,y0+174);x.textAlign='left'});
+ // final score
+ const sa=score('A',E),sb=score('B',E),ta=tname(G.tm[0][0]),tb=tname(G.tm[1][0]);
+ x.fillStyle='rgba(255,255,255,.12)';x.fillRect(56,852,S-112,2);
+ x.fillStyle='rgba(255,255,255,.6)';x.font=`800 22px ${F}`;x.fillText('FINAL',56,900);
+ x.fillStyle='#fff';x.font=fit(`${ta} ${sa}  ·  ${tb} ${sb}`,S-200,38,800);x.fillText(`${ta} ${sa}  ·  ${tb} ${sb}`,150,902);
+ x.fillStyle=OR;x.fillRect(0,S-70,S,70);x.fillStyle='#fff';x.font=`800 26px ${F}`;x.fillText(isLg(G.y)?'NWADB stat keeper':'nwadb.org',56,S-25);
+ return cv.toDataURL('image/png')}
 function fbText(recap){
  const E=events(),ta=tname(G.tm[0][0]),tb=tname(G.tm[1][0]),sa=score('A',E),sb=score('B',E);
  const [w,l,ws,ls,wt,lt]=sa>=sb?[ta,tb,sa,sb,'A','B']:[tb,ta,sb,sa,'B','A'];
  const ot=isOT(half())?(+half().slice(2)>1?' ('+half().slice(2)+'OT)':' (OT)'):'';
  const head=G.y==='TEST'?'Test game':isLg(G.y)?lgName(G.y):`${G.y} NWADB ${G.l==='Women'?'Women’s':'Men’s'} Tournament`;
- return [`🏀 FINAL${ot} · ${head}${G.g?', Game '+G.g:''}${G.lbl&&G.y!=='TEST'?' · '+G.lbl:''}`,`${w} ${ws}, ${l} ${ls}`,...(recap?['',recap]:[]),'',`${w}: ${leaders(wt,E)}`,`${l}: ${leaders(lt,E)}`,'',isLg(G.y)?'':'Full box score and stats: nwadb.org/#results'].join('\n').trim()}
+ return [`🏀 FINAL${ot} · ${head}${G.g?', Game '+G.g:''}${G.lbl&&G.y!=='TEST'?' · '+G.lbl:''}`,`${w} ${ws}, ${l} ${ls}`,...(recap?['',recap]:[]),'',`${w}: ${leaders(wt,E)}`,`${l}: ${leaders(lt,E)}`,...(()=>{const c=POTG.inc&&POTG.pid&&potgCands().find(c=>c.p===POTG.pid);return c?['',`⭐ Player of the Game: ${pname(c.p)}, ${tname(G.tm[c.t==='A'?0:1][0])} (${potgLine(c)})`]:[]})(),'',isLg(G.y)?'':'Full box score and stats: nwadb.org/#results'].join('\n').trim()}
 function boxPng(){
  const E=events(),W=1200,rowH=34,pad=36,cols=[['PTS',L=>L.pts],['REB',L=>L.reb],['AST',L=>L.as],['STL',L=>L.st],['BLK',L=>L.bl],['FG',L=>(L.m2+L.m3)+'-'+(L.m2+L.x2+L.m3+L.x3)],['3PT',L=>L.m3+'-'+(L.m3+L.x3)],['FT',L=>L.mf+'-'+(L.mf+L.xf)],['PF',L=>L.pf]];
  const T=['A','B'].map(t=>({t,n:tname(G.tm[t==='A'?0:1][0]),s:score(t,E),rows:sortPl(t).map(p=>[p,line(t,p,E)]).filter(([,L])=>Object.keys(L).some(k=>L[k]))}));
@@ -854,28 +892,41 @@ async function summaryPng(){
  const L0=300,cw=(S-56-L0)/CMP.length;CMP.forEach(([lb,f],i)=>{const cx=L0+cw*i+cw/2;x.textAlign='center';x.fillStyle='rgba(255,255,255,.55)';x.font=`800 22px ${F}`;x.fillText(lb,cx,830);
   x.font=`700 32px ${F}`;x.fillStyle='#fff';x.fillText(String(f(T[0].tot)),cx,884);x.fillText(String(f(T[1].tot)),cx,938)});
  x.textAlign='left';x.fillStyle='#fff';T.forEach((t,i)=>{x.font=fit(t.n,L0-80,28,700);x.fillText(t.n,56,884+i*54)});
- x.fillStyle=OR;x.fillRect(0,S-70,S,70);x.fillStyle='#fff';x.textAlign='left';x.font=`800 26px ${F}`;x.fillText(isLg(G.y)?'NWADB stat keeper':'nwadb.org',56,S-25);x.textAlign='right';x.font=`600 22px ${F}`;x.fillText('Full box score in the next photo',S-56,S-27);
+ x.fillStyle=OR;x.fillRect(0,S-70,S,70);x.fillStyle='#fff';x.textAlign='left';x.font=`800 26px ${F}`;x.fillText(isLg(G.y)?'NWADB stat keeper':'nwadb.org',56,S-25);x.textAlign='right';x.font=`600 22px ${F}`;x.fillText('Full box score in this post',S-56,S-27);
  return c.toDataURL('image/png')}
 let FBOK=null;
 async function fbDlg(){
  if(FBOK===null)FBOK=await api('fb/status').then(r=>!!r.connected).catch(()=>false);
  const canPost=!G.test&&!isLg(G.y)&&G.y!=='TEST'&&locked();
  const why=!locked()?'Send the game first.':!canPost?'Only tournament games are posted to the NWADB Facebook Page. You can still copy the post and download the images.':!FBOK?'Facebook isn’t connected yet. Copy the post and download the images to post them by hand.':G.fb?'This game is already on Facebook.':'';
- const imgs=[await summaryPng(),boxPng()],d=$('#dlg');const F=gameFacts();let recap=templateRecap(F);
+ const C=potgCands();if(!POTG.pid||POTG.gid!==gid){POTG={gid,pid:G.potg||(C[0]&&C[0].p)||null,inc:true}}
+ const sum=await summaryPng(),box=boxPng();let imgs=[],pimg=null;const d=$('#dlg');const F=gameFacts();let recap=templateRecap(F);
  d.innerHTML=`<form method="dialog" class="dl"><h2>Facebook post</h2><p class="note">Check the post, edit it if needed, then approve it.</p>
  <textarea id="fbT" aria-label="Post text" style="min-height:240px;margin-top:8px">${esc(fbText(recap))}</textarea>
  <div class="row" style="align-items:center;margin-top:6px"><span class="note" id="fbAi">Recap written from the game’s stats.</span><button type="button" class="btn s" id="fbRe" style="min-height:36px">New recap</button></div>
- <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;align-items:start">${imgs.map((m,i)=>`<img src="${m}" alt="${i?'Box score image':'Score graphic'}" style="width:100%;border:1px solid var(--line);border-radius:10px">`).join('')}</div>
+ <div class="row" style="align-items:center;margin-top:12px;gap:8px"><label style="flex:1 1 260px">Player of the Game <select id="pgSel">${C.map(c=>`<option value="${c.p}"${c.p===POTG.pid?' selected':''}>${esc(pname(c.p))} · ${esc(tname(G.tm[c.t==='A'?0:1][0]))} · ${esc(potgLine(c))}</option>`).join('')}</select></label><label class="ck" style="margin:0"><input type="checkbox" id="pgInc" ${POTG.inc?'checked':''}><span>Include in the post</span></label></div>
+ <p class="note" style="margin-top:4px">Picked for the best all-around stat line on the winning team. Choose someone else if the coaches or officers agree.</p>
+ <div id="fbImgs" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;align-items:start"></div>
  <p class="res" id="fbR">${G.fb?`Already posted: <a href="https://www.facebook.com/${esc(G.fb)}" target="_blank" rel="noopener">view on Facebook</a>`:esc(why)}</p>
- <div class="out2">${canPost&&FBOK?`<button type="button" class="btn" id="fbGo">${G.fb?'Post again':'Approve and post'}</button>`:''}<button type="button" class="btn s" id="fbCp">Copy text</button>${imgs.map((m,i)=>`<a class="btn s" href="${m}" download="${i?'box-score':'score'}.png" style="display:inline-flex;align-items:center;text-decoration:none">Download ${i?'box score':'score graphic'}</a>`).join('')}</div>
+ <div class="out2">${canPost&&FBOK?`<button type="button" class="btn" id="fbGo">${G.fb?'Post again':'Approve and post'}</button>`:''}<button type="button" class="btn s" id="fbCp">Copy text</button><span id="fbDl" style="display:contents"></span></div>
  <button value="x" class="btn s" style="margin-top:10px">Close</button></form>`;
+ const NM=['score','player-of-the-game','box-score'],LB=['score graphic','Player of the Game','box score'];
+ const paint=async()=>{const c=C.find(c=>c.p===POTG.pid);pimg=c&&POTG.inc?await potgPng(c):null;const all=[[sum,0],...(pimg?[[pimg,1]]:[]),[box,2]];imgs=all.map(a=>a[0]);
+  $('#fbImgs').innerHTML=all.map(([m,k])=>`<img src="${m}" alt="${LB[k]} image" style="width:100%;border:1px solid var(--line);border-radius:10px">`).join('');
+  $('#fbDl').innerHTML=all.map(([m,k])=>`<a class="btn s" href="${m}" download="${NM[k]}.png" style="display:inline-flex;align-items:center;text-decoration:none">Download ${LB[k]}</a>`).join('')};
+ await paint();
+ const potgChanged=async()=>{const old=$('#fbT').value,before=fbText(recap);POTG.pid=+$('#pgSel').value||null;POTG.inc=$('#pgInc').checked;await paint();
+  const after=fbText(recap);if(old===before)$('#fbT').value=after;else{const ln=s=>(s.split('\n').find(x=>x.startsWith('⭐ Player of the Game'))||'');const o=ln(before),n=ln(after);if(o&&old.includes(o))$('#fbT').value=old.replace(o,n);else if(n&&!old.includes(n))$('#fbT').value=old+'\n\n'+n}
+  if(locked()&&!G.test&&G.y!=='TEST')api('game/'+gid+'/potg',{body:{pid:POTG.inc?POTG.pid:null}}).then(()=>{G.potg=POTG.inc?POTG.pid:null}).catch(x=>toast(x.message))};
+ $('#pgSel').onchange=potgChanged;$('#pgInc').onchange=potgChanged;
+ if(!C.length){$('#pgSel').closest('.row').remove()}
  d.querySelector('#fbCp').onclick=async()=>{try{await navigator.clipboard.writeText($('#fbT').value);toast('Post copied')}catch(e){$('#fbT').select();toast('Select all and copy')}};
  let edited=false;$('#fbT').addEventListener('input',()=>{edited=true});
  const aiRecap=async()=>{const ai=$('#fbAi');ai.textContent='Writing a recap…';
   try{const r=await api('recap',{body:{facts:F}});if(r.text){const cur=$('#fbT').value;if(recap&&cur.includes(recap))$('#fbT').value=cur.replace(recap,r.text);else if(!edited)$('#fbT').value=fbText(r.text);else{ai.textContent='You’ve edited the recap, so the AI version wasn’t put in. Tap New recap to replace it.';return}recap=r.text;ai.textContent='Recap written by AI from the game’s stats. Check it before posting.'}else ai.textContent='Recap written from the game’s stats.'}
   catch(x){ai.textContent='Recap written from the game’s stats.'}};
  d.querySelector('#fbRe').onclick=()=>{edited=false;$('#fbT').value=fbText(recap);aiRecap()};aiRecap();
- const go=d.querySelector('#fbGo');if(go)go.onclick=async()=>{go.disabled=true;$('#fbR').className='res';$('#fbR').textContent='Posting…';
+ const go=d.querySelector('#fbGo');if(go)go.onclick=async()=>{go.disabled=true;if(POTG.inc&&POTG.pid&&G.potg!==POTG.pid)api('game/'+gid+'/potg',{body:{pid:POTG.pid}}).then(()=>{G.potg=POTG.pid}).catch(()=>{});$('#fbR').className='res';$('#fbR').textContent='Posting…';
   try{const r=await api('game/'+gid+'/facebook',{body:{message:$('#fbT').value,images:imgs,again:!!G.fb}});G.fb=r.url.split('/').pop();$('#fbR').className='res ok';$('#fbR').innerHTML=`Posted. <a href="${esc(r.url)}" target="_blank" rel="noopener">View on Facebook</a>`;go.remove()}
   catch(x){$('#fbR').className='res bad';$('#fbR').textContent=x.message;go.disabled=false}};
  d.showModal()}
@@ -919,7 +970,18 @@ let timer;
 async function openGame(id){gid=id;queue=LS.get(qKey(),[]);mine=LS.get(mineKey(),[]);sel=null;ast=null;tab='enter';mode='both';
  if(!STATIC)STATIC=await fetch('/data.json').then(r=>r.json());
  try{const g=await api('game/'+id);if(g.tm[0][0]==null||g.tm[1][0]==null){toast('This bracket game is waiting for its teams.');location.hash='';return}if(isLg(g.y)&&!lgOf(g.y))await loadLeagues();G=g;const l=await api('live?year='+g.y+(g.test?'&test=1':''));LIVE={teams:l.teams,players:l.players,rosters:l.rosters,games:l.games}}catch(e){toast(e.message);location.hash='';return}
- show('gameV');all();clearInterval(timer);timer=setInterval(()=>{flush();pull()},3000)}
+ show('gameV');keeperChip();all();clearInterval(timer);timer=setInterval(()=>{flush();pull()},3000);
+ if(G.status!=='final')keeperDlg()}
+// ask who is keeping stats before scoring starts; their name goes on every change in the corrections log
+function keeperDlg(){const d=$('#dlg');
+ d.innerHTML=`<form method="dialog" class="dl" id="kpF"><h2>Who’s keeping stats?</h2><p class="note">${esc(tname(G.tm[0][0]))} vs ${esc(tname(G.tm[1][0]))}${G.g?' · Game '+esc(G.g):''}. Your name is saved with this game and with any changes you make.</p>
+ <label style="display:block">Your name <input id="kpN" style="display:block;width:100%;margin-top:4px" autocomplete="name" value="${esc(WHO)}" required minlength="2" maxlength="40"></label><p class="err" id="kpE"></p>
+ <div class="out2"><button class="btn" id="kpGo">${WHO?'That’s me, start scoring':'Start scoring'}</button></div></form>`;
+ d._kp=1;d.showModal();const i=$('#kpN');if(!WHO)i.focus();else $('#kpGo').focus();
+ $('#kpF').onsubmit=async e=>{e.preventDefault();const n=i.value.trim();if(n.length<2){$('#kpE').textContent='Enter your name.';return}
+  WHO=n.slice(0,40);LS.set('nwadb-who',WHO);d._kp=0;d.close();keeperChip();try{const r=await api('game/'+gid+'/keeper',{body:{}});G.keepers=r.keepers}catch(x){}}}
+function keeperChip(){const k=$('#kpr');if(k)k.innerHTML=`Stat keeper: <b>${esc(WHO||'not set')}</b> <button type="button" class="btn s" id="kpCh" style="min-height:34px">Change</button>`}
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='kpCh')keeperDlg()});
 
 document.addEventListener('click',e=>{
  if(!G||$('#gameV').classList.contains('hide'))return;

@@ -39,7 +39,8 @@ const err = (m, s = 400) => json({ error: m }, s);
 async function init(db) {
   if (ready) return;
   await db.batch(SCHEMA.map(q => db.prepare(q)));
-  for (const c of ['fmt TEXT', 'checks TEXT', 'carry INTEGER DEFAULT 3', 'fb_post TEXT', 'slot_a TEXT', 'slot_b TEXT', 'stage TEXT', 'col INTEGER', 'place TEXT', 'court TEXT', 'bo INTEGER']) {
+  // keepers: JSON list of stat keepers' names for the game; potg: Player of the Game (player id)
+  for (const c of ['fmt TEXT', 'checks TEXT', 'carry INTEGER DEFAULT 3', 'fb_post TEXT', 'slot_a TEXT', 'slot_b TEXT', 'stage TEXT', 'col INTEGER', 'place TEXT', 'court TEXT', 'bo INTEGER', 'keepers TEXT', 'potg INTEGER']) {
     try { await db.prepare('ALTER TABLE games ADD COLUMN ' + c).run(); } catch (e) { /* already there */ }
   }
   // coda: JSON list of the roster's CODA/SODA players (bylaws 15.2, 17.2.3), for the CODA of the Tournament award
@@ -77,7 +78,8 @@ async function gameOut(db, g, withEvents) {
   const o = { id: g.id, y: g.year, l: g.league, g: g.gno, lbl: g.label, d: g.date, status: g.status, test: !!g.test,
     tm: [[g.team_a, b.sa], [g.team_b, b.sb]], box: b.box, ext: b.ext, team: b.team, off: [g.off_a, g.off_b], half: [g.half_a, g.half_b], period: g.period || (g.fmt === 'q' ? 'Q1' : '1'), fmt: g.fmt || (g.league === 'Women' ? 'q' : 'h'), tos: g.tos ?? 4, carry: g.carry ?? 3, checks: JSON.parse(g.checks || '{}'), time: g.time, updated: g.updated, fb: g.fb_post || null };
   if (g.slot_a) Object.assign(o, { sl: [g.slot_a, g.slot_b], stage: g.stage, col: g.col, bo: g.bo, place: g.place ? JSON.parse(g.place) : null, court: g.court || null });
-  if (withEvents) o.events = ev;
+  if (g.potg) o.potg = g.potg;
+  if (withEvents) { o.events = ev; o.keepers = JSON.parse(g.keepers || '[]'); }
   return o;
 }
 
@@ -473,7 +475,7 @@ export async function onRequest(ctx) {
         .bind(String(body.year), x.league, x.gno ? String(x.gno) : null, x.label || null, x.date || null, x.time || null, +x.team_a, +x.team_b, 'scheduled', body.test && !LG ? 1 : 0, num0(x.tos, LG ? LG.tos ?? 4 : 4), LG ? LG.carry ?? 3 : 3, f, f === 'q' ? 'Q1' : '1', now); }));
       return json({ ok: true, added: L.length });
     }
-    if ((mm = path.match(/^game\/(\d+)\/(events|undo|nums|final|reopen|delete|period|settings|facebook)$/))) {
+    if ((mm = path.match(/^game\/(\d+)\/(events|undo|nums|final|reopen|delete|period|settings|facebook|potg|keeper)$/))) {
       const id = +mm[1], act = mm[2];
       const g = await db.prepare('SELECT * FROM games WHERE id = ?').bind(id).first();
       if (!g) return err('Game not found.', 404);
@@ -493,6 +495,18 @@ export async function onRequest(ctx) {
         }
         await db.prepare("UPDATE games SET status = CASE WHEN status = 'scheduled' THEN 'live' ELSE status END, updated = ? WHERE id = ?").bind(now, id).run();
         return json({ ok: true, saved: evs.map(e => e.cid) });
+      }
+      if (act === 'keeper') {
+        // the stat keeper's name, asked when a game is opened for scoring
+        if (!who) return err('Enter your name.');
+        const k = JSON.parse(g.keepers || '[]'); if (!k.includes(who)) { k.push(who); await db.prepare('UPDATE games SET keepers = ? WHERE id = ?').bind(JSON.stringify(k.slice(-10)), id).run(); }
+        return json({ ok: true, keepers: k });
+      }
+      if (act === 'potg') {
+        const p = body.pid == null ? null : +body.pid;
+        if (p != null) { const o = await gameOut(db, g, false); if (!o.box.some(r => r[0] === p)) return err('Pick a player who played in this game.'); }
+        await db.prepare('UPDATE games SET potg = ?, updated = ? WHERE id = ?').bind(p, now, id).run();
+        return json({ ok: true });
       }
       if (act === 'undo') {
         if (g.status === 'final') return err('This game has already been submitted. Reopen it to make changes.', 409);
