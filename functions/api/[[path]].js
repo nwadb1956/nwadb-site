@@ -215,12 +215,19 @@ export async function onRequest(ctx) {
   const m = request.method;
   // Awards ballots use the voter's private link code instead of the stat PIN.
   const write = m !== 'GET' && !(m === 'POST' && (path === 'aw/nominate' || path === 'aw/vote' || path === 'push/sub' || path === 'push/unsub' || path === 'push/mine'));
-  if (write) {
-    if (!env.STAT_PIN) return err('No stat-keeper PIN has been set up yet.', 503);
-    // spaces or a line break pasted into the Cloudflare secret or typed on the tablet don't count
-    if (String(request.headers.get('x-pin') || '').trim() !== String(env.STAT_PIN).trim()) return err('Wrong PIN.', 401);
-  }
   const body = m !== 'GET' ? await request.json().catch(() => ({})) : {};
+  // Two logins: STAT_PIN for volunteers (score games, practice games) and ADMIN_PIN for officers (everything).
+  // Until ADMIN_PIN is set, STAT_PIN has officer access so nothing changes.
+  // Spaces or a line break pasted into a Cloudflare secret or typed on a tablet don't count.
+  const pin = String(request.headers.get('x-pin') || '').trim(), adminPin = String(env.ADMIN_PIN || '').trim(), volPin = String(env.STAT_PIN || '').trim();
+  const role = adminPin && pin === adminPin ? 'officer' : volPin && pin === volPin ? (adminPin ? 'volunteer' : 'officer') : null;
+  if (write) {
+    if (!volPin && !adminPin) return err('No stat-keeper PIN has been set up yet.', 503);
+    if (!role) return err('Wrong PIN.', 401);
+    const volOk = path === 'check' || /^game\/\d+\/(events|undo|nums|final|period|settings|keeper)$/.test(path)
+      || ((path === 'roster' || path === 'games') && String(body.year) === 'TEST') || path === 'test/clear';
+    if (role === 'volunteer' && !volOk) return err('Only NWADB officers can do this. Sign in with the officer PIN.', 403);
+  }
   const now = Date.now();
   try {
     // ---------- reads ----------
@@ -324,7 +331,7 @@ export async function onRequest(ctx) {
       return json(o);
     }
     // ---------- writes ----------
-    if (m === 'POST' && path === 'check') return json({ ok: true });
+    if (m === 'POST' && path === 'check') return json({ ok: true, role });
     if (m === 'POST' && path === 'push/admin') {
       // body: {act:'stats'} or {act:'send', title, body, teams?:[ids] (all followers when empty)}
       const subs = (await db.prepare('SELECT teams FROM push_subs').all()).results;

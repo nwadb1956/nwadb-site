@@ -53,8 +53,8 @@ main{padding:14px max(16px,3vw) 140px;max-width:1300px;margin:0 auto}
 <section id="pinV" class="card hide">
  <div style="text-align:center"><span style="display:inline-block;background:#111;border-radius:18px;padding:12px 16px"><img src="/logo.png" alt="NWADB" style="height:64px;display:block"></span></div>
  <h2 style="text-align:center;font-size:26px;margin:14px 0 4px">Welcome, stat keeper!</h2>
- <p class="note" style="text-align:center;font-size:15px">Type your name and the tournament PIN (ask an NWADB board member). This tablet remembers you until you tap <b>Sign out</b>.</p>
- <form id="pinF"><label style="display:block;font-weight:700;margin-bottom:4px" for="whoIn">Your name <small style="font-weight:500;color:var(--mute)">(shows in the corrections log)</small></label><input id="whoIn" autocomplete="name" style="margin-bottom:10px"><label style="display:block;font-weight:700;margin-bottom:4px" for="pin">Tournament PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN"><p class="err" id="pinErr"></p><button class="btn" style="width:100%;min-height:56px;font-size:19px;margin-top:6px">Sign in</button></form>
+ <p class="note" style="text-align:center;font-size:15px">Type your name and your PIN: the volunteer PIN for keeping stats, or the officer PIN for NWADB officers (ask a board member). This tablet remembers you until you tap <b>Sign out</b>.</p>
+ <form id="pinF"><label style="display:block;font-weight:700;margin-bottom:4px" for="whoIn">Your name <small style="font-weight:500;color:var(--mute)">(shows in the corrections log)</small></label><input id="whoIn" autocomplete="name" style="margin-bottom:10px"><label style="display:block;font-weight:700;margin-bottom:4px" for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN"><p class="err" id="pinErr"></p><button class="btn" style="width:100%;min-height:56px;font-size:19px;margin-top:6px">Sign in</button></form>
 </section>
 
 <style>
@@ -85,6 +85,8 @@ h2.big{font-size:24px;margin:0}
 .gc .go.v{background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .ghd{font:800 13px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:14px 2px 2px}
 @media (max-width:620px){.gc{grid-template-columns:minmax(0,1fr) auto}.gc .when{grid-column:1/-1;display:flex;gap:8px;align-items:center}.gc .go{padding:10px 12px}}
+body.vol .offOnly{display:none!important}body:not(.vol) .volOnly{display:none!important}
+.role{font:800 11px Inter,sans-serif;letter-spacing:.06em;padding:3px 9px;border-radius:999px;margin-left:8px;vertical-align:2px;background:var(--or);color:#fff}.role.v{background:rgba(255,255,255,.2)}
 .tgrp{margin:0 0 18px}.tgrp h3{font:800 15px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:0 2px 8px}
 .tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
 .tile{display:flex;gap:14px;align-items:center;background:var(--card);border:2px solid transparent;border-radius:18px;padding:16px;text-align:left;width:100%;min-height:96px;color:var(--ink);text-decoration:none}
@@ -148,7 +150,7 @@ textarea{width:100%;min-height:180px}
  <div class="card" id="testC" data-sec="practice">
   <h2>Test game</h2>
   <p class="note">Try the app with two made-up teams and random players. Test games never appear on nwadb.org.</p>
-  <div class="row"><label>Rules <select id="tgR"><option value="Men">Men (two halves)</option><option value="Women">Women (four quarters)</option></select></label><button class="btn" id="tgGo">Start test game</button><button class="btn d hide" id="tgClr">Delete test games</button><button class="btn d" id="rsGo">Reset testing</button></div>
+  <div class="row"><label>Rules <select id="tgR"><option value="Men">Men (two halves)</option><option value="Women">Women (four quarters)</option></select></label><button class="btn" id="tgGo">Start test game</button><button class="btn d hide" id="tgClr">Delete test games</button><button class="btn d offOnly" id="rsGo">Reset testing</button></div>
   <p class="err" id="tgErr"></p>
  </div>
  <div class="card tnOnly" id="bkC" data-sec="brackets"><h2>Brackets</h2><p class="note">Built to bylaws Section 16.3.2: 3-game guarantee, modified double elimination, winner-takes-all championship (round robin for 4 or fewer teams). Teams move into their next games automatically when a game is sent.</p><div id="bkL"></div></div>
@@ -246,11 +248,11 @@ textarea{width:100%;min-height:180px}
 .lock{background:var(--card);border-left:6px solid var(--dk2);padding:12px 14px;border-radius:12px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 </style>
 <section id="gameV" class="hide">
- <div class="lock hide" id="lockMsg"><span><b id="lockT">Submitted to nwadb.org.</b> This game is locked.</span><span class="row"><button class="btn s" id="fbOpen">Facebook post…</button><button class="btn s" id="reopen">Reopen to fix a mistake</button></span></div>
+ <div class="lock hide" id="lockMsg"><span><b id="lockT">Submitted to nwadb.org.</b> This game is locked.</span><span class="row"><button class="btn s offOnly" id="fbOpen">Facebook post…</button><button class="btn s offOnly" id="reopen">Reopen to fix a mistake</button><span class="volOnly note" style="margin:0">To fix a mistake, ask an NWADB officer.</span></span></div>
  <div class="view on" id="v-enter">
   <div class="teams" id="teams"></div>
   <div class="tools"><span id="kpr" class="row" style="align-items:center;gap:8px;font-weight:600"></span><button id="numBtn">Edit jersey numbers</button><label class="row" style="align-items:center;font-weight:600;gap:6px">Timeouts per team <input id="tosIn" inputmode="numeric" size="2" style="width:64px"></label><label class="row" style="align-items:center;font-weight:600;gap:6px">Most carried into 2nd half <input id="carIn" inputmode="numeric" size="2" style="width:64px"></label><label class="row" style="align-items:center;font-weight:600;gap:6px">Format <select id="fmtIn"><option value="h">Two halves</option><option value="q">Four quarters</option></select></label></div>
-  <div class="row" style="margin:18px 0 6px;align-items:center;justify-content:space-between"><h3 style="margin:0">Play log</h3><button class="btn s" id="chgBtn">Change log</button></div>
+  <div class="row" style="margin:18px 0 6px;align-items:center;justify-content:space-between"><h3 style="margin:0">Play log</h3><button class="btn s offOnly" id="chgBtn">Change log</button></div>
   <div id="log"></div>
  </div>
  <div class="view" id="v-box"><div id="box"></div></div>
@@ -322,7 +324,9 @@ const KEYS=[['m2','Made 2',''],['x2','Miss 2','m'],['m3','Made 3',''],['x3','Mis
 const LBL={...Object.fromEntries(KEYS.map(k=>[k[0],k[1]])),tm:'Timeout',bt:'Bench/coach technical'};
 const PTS={m2:2,m3:3,mf:1};
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let PIN=LS.get('nwadb-pin',''),WHO=LS.get('nwadb-who','');
+let PIN=LS.get('nwadb-pin',''),WHO=LS.get('nwadb-who',''),ROLE=LS.get('nwadb-role','');
+const isVol=()=>ROLE==='volunteer';
+function roleUI(){document.body.classList.toggle('vol',isVol())}
 let STATIC=null; // data.json
 let LIVE=null;   // /api/live for year (incl. test)
 let G=null;      // current game from server
@@ -364,8 +368,8 @@ function pname(id){return (LIVE&&LIVE.players[id])||(STATIC&&STATIC.players[id])
 /* ---------- sign in ---------- */
 $('#whoIn').value=WHO;
 $('#pinF').onsubmit=async e=>{e.preventDefault();PIN=$('#pin').value.trim();WHO=$('#whoIn').value.trim().slice(0,40);LS.set('nwadb-who',WHO);$('#pinErr').textContent='';
- try{await api('check',{body:{}});LS.set('nwadb-pin',PIN);route()}catch(x){$('#pinErr').textContent=x.message}};
-$('#logout').onclick=()=>{LS.set('nwadb-pin','');PIN='';location.hash='';route()};
+ try{const r=await api('check',{body:{}});ROLE=r.role||'officer';LS.set('nwadb-role',ROLE);LS.set('nwadb-pin',PIN);roleUI();route()}catch(x){$('#pinErr').textContent=x.message}};
+$('#logout').onclick=()=>{LS.set('nwadb-pin','');LS.set('nwadb-role','');PIN='';ROLE='';roleUI();location.hash='';route()};
 $('#toList').onclick=()=>{location.hash=''};
 
 /* ---------- list ---------- */
@@ -421,14 +425,14 @@ const SECS={
  report:{ic:'📄',t:'Tournament report',d:'Results and stats to print or send',href:'/report/?y=',tn:1},
  league:{ic:'📊',t:'Standings & settings',d:'League table and league rules',lg:1}};
 function tilesV(){const y=$('#yr').value,LG=isLg(y);
- const grp=LG?[['Your league',['league','teams','games','practice']]]:[['Get ready',['teams','brackets','practice','games']],['Game day',['tv','alerts','fixes']],['After the games',['awards','report']]];
+ const grp=isVol()?[['Practice',['practice']]]:LG?[['Your league',['league','teams','games','practice']]]:[['Get ready',['teams','brackets','practice','games']],['Game day',['tv','alerts','fixes']],['After the games',['awards','report']]];
  const cnt={teams:LIVE.rosters.length};
  const tile=k=>{const o=SECS[k];const inner=`<span class="ic" aria-hidden="true">${o.ic}</span><span><b>${esc(o.t)}</b><small>${esc(o.d)}</small></span>${cnt[k]?`<span class="cnt">${cnt[k]}</span>`:''}`;
   return o.href?`<a class="tile" href="${o.href}${encodeURIComponent(y)}" target="_blank" rel="noopener">${inner}</a>`:`<button class="tile" data-sec-go="${k}">${inner}</button>`};
  $('#tiles').innerHTML=grp.map(([h,ks])=>`<div class="tgrp"><h3>${h}</h3><div class="tg">${ks.map(tile).join('')}</div></div>`).join('')}
 $('#tiles').onclick=e=>{const b=e.target.closest('[data-sec-go]');if(b)location.hash='#s-'+b.dataset.secGo};
 $('#secBack').onclick=()=>{location.hash=''};
-function setSec(k){const o=SECS[k];
+function setSec(k){let o=SECS[k];if(o&&isVol()&&k!=='practice')o=null;
  $('#home').classList.toggle('hide',!!o);$('#secHd').classList.toggle('hide',!o);
  document.querySelectorAll('[data-sec]').forEach(e=>e.style.display=o&&e.dataset.sec===k?'':'none');
  if(o){$('#secIc').textContent=o.ic;$('#secT').textContent=o.t;$('#secD').textContent=o.d;window.scrollTo(0,0)}}
@@ -451,8 +455,8 @@ async function loadList(){
  const o=opts.map(x=>`<option value="${esc(x.k)}">${esc(x.label)}</option>`).join('');
  $('#ngA').innerHTML=o;$('#ngB').innerHTML=o;if(opts[1])$('#ngB').value=opts[1].k;if(opts[0]&&!LG)$('#ngF').value=opts[0].l==='Women'?'q':'h';
  $('#listNote').textContent=LG?'League games stay in this app and never go to nwadb.org.':sy!==y?`No ${y} rosters are saved yet, so the team list uses ${sy} rosters for practice games.`:'';
- $('#hdMeta').textContent=LG?lgName(y):y+' tournament';
- bracketsV();rostersV();awardsV();corrV();pushV();tilesV();
+ $('#hdMeta').innerHTML=esc(LG?lgName(y):y+' tournament')+`<span class="role${isVol()?' v':''}">${isVol()?'VOLUNTEER':'OFFICER'}</span>`;
+ bracketsV();rostersV();if(!isVol()){awardsV();corrV();pushV()}tilesV();
 }
 $('#ngA').onchange=()=>{if(isLg($('#yr').value))return;const A=_opts.find(x=>x.k===$('#ngA').value);if(A)$('#ngF').value=A.l==='Women'?'q':'h'};
 $('#games').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=LIVE.games.find(x=>String(x.id)===b.dataset.g);if(g&&(g.tm[0][0]==null||g.tm[1][0]==null)){toast('Waiting for its teams: '+gTeam(g,0)+' vs '+gTeam(g,1));return}location.hash='game-'+b.dataset.g};
@@ -1047,7 +1051,7 @@ function endDlg(kind){
    if(id==='dGo'){const nx=nextPer(half());await api('game/'+gid+'/period',{body:{period:nx,ended:half(),a,b}});d.close();await pull();toast(perName(nx))}
    if(id==='dOT'){const n=isOT(half())?(+half().slice(2)||1)+1:1;await api('game/'+gid+'/period',{body:{period:'OT'+n,ended:half(),a,b}});d.close();await pull();toast('Overtime')}
    if(id==='dCsv')csv();
-   if(id==='dSend'){if(queue.length){$('#dRes').textContent='Some plays are still sending. Try again in a moment.';return}const fr=await api('game/'+gid+'/final',{body:{off_a:a,off_b:b}});await pull();if(fr.warn&&fr.warn.length)setTimeout(()=>toast(fr.warn[0]),1600);$('#dRes').innerHTML=isLg(G.y)?'Saved. The league standings are updated.':G.y==='TEST'?'Test game finished. It isn’t on nwadb.org.':G.test?'Saved as a practice game. Practice games don’t appear on nwadb.org.':`Sent. It’s on the <a href="/#results">Results page</a> and player stats are updated.`;$('#dBtns').innerHTML='<button type="button" class="btn" id="dFb">Facebook post…</button><button type="button" class="btn s" id="dCsv">Download CSV</button>'}
+   if(id==='dSend'){if(queue.length){$('#dRes').textContent='Some plays are still sending. Try again in a moment.';return}const fr=await api('game/'+gid+'/final',{body:{off_a:a,off_b:b}});await pull();if(fr.warn&&fr.warn.length)setTimeout(()=>toast(fr.warn[0]),1600);$('#dRes').innerHTML=isLg(G.y)?'Saved. The league standings are updated.':G.y==='TEST'?'Test game finished. It isn’t on nwadb.org.':G.test?'Saved as a practice game. Practice games don’t appear on nwadb.org.':`Sent. It’s on the <a href="/#results">Results page</a> and player stats are updated.`;$('#dBtns').innerHTML='<button type="button" class="btn offOnly" id="dFb">Facebook post…</button><button type="button" class="btn s" id="dCsv">Download CSV</button>'}
    if(id==='dFb'){d.close();fbDlg()}
   }catch(x){$('#dRes').className='res bad';$('#dRes').textContent=x.message}};
  d.showModal();d.querySelector('input').focus()}
@@ -1150,6 +1154,8 @@ window.addEventListener('online',flush);
 async function route(){
  clearInterval(timer);G=null;gid=null;
  if(!PIN){show('pinV');$('#hdMeta').textContent='';return}
+ if(!ROLE){try{const r=await api('check',{body:{}});ROLE=r.role||'officer';LS.set('nwadb-role',ROLE)}catch(e){if(e.status===401){LS.set('nwadb-pin','');PIN='';show('pinV');return}}}
+ roleUI();
  const m=location.hash.match(/^#game-(\d+)$/);
  if(m){openGame(m[1]);return}
  show('listV');const sm=location.hash.match(/^#s-(\w+)$/);setSec(sm?sm[1]:null);
