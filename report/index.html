@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>NWADB tournament report</title>
+<link rel="icon" href="/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--or:#f2661c;--or2:#d4520e;--ink:#141414;--mute:#5c5c5c;--line:#dedede;--soft:#f6f3f0;--w:#a3246b;--m:#1f4e8c}
+*{box-sizing:border-box}
+body{margin:0;background:#e9e9e9;color:var(--ink);font:13px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.bar{position:sticky;top:0;z-index:5;background:#111;color:#fff;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 16px}
+.bar b{font:800 16px Archivo,Inter,sans-serif;flex:1}
+.bar select,.bar button{font:700 14px Inter,sans-serif;min-height:40px;border-radius:10px;border:0;padding:0 14px;background:#2a2a2a;color:#fff}
+.bar button.go{background:var(--or)}
+.bar small{color:#bbb;width:100%}
+.page{background:#fff;width:8.5in;min-height:11in;margin:18px auto;padding:.55in .6in;box-shadow:0 2px 16px rgba(0,0,0,.12)}
+.hd{display:flex;gap:18px;align-items:center;border-bottom:4px solid var(--or);padding-bottom:14px;margin-bottom:16px}
+.hd img{height:74px;background:#111;border-radius:12px;padding:8px 10px;box-sizing:content-box}
+.hd h1{font:900 26px/1.1 Archivo,Inter,sans-serif;margin:0}
+.hd p{margin:4px 0 0;color:var(--mute);font-weight:600}
+h2{font:800 18px Archivo,Inter,sans-serif;margin:18px 0 8px;color:var(--ink);display:flex;align-items:center;gap:8px}
+h2 .lg{font:800 11px Inter,sans-serif;color:#fff;background:var(--m);border-radius:5px;padding:2px 7px;letter-spacing:.04em}h2 .lg.w{background:var(--w)}
+h3{font:800 13px Inter,sans-serif;margin:12px 0 6px;color:var(--or2);text-transform:uppercase;letter-spacing:.05em}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.champ{display:flex;gap:14px;align-items:center;background:var(--soft);border-left:6px solid var(--or);border-radius:10px;padding:12px 16px;margin:6px 0 10px}
+.champ .t{font:900 22px/1.1 Archivo,Inter,sans-serif}.champ small{display:block;font:800 11px Inter,sans-serif;color:var(--or2);letter-spacing:.08em}
+table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:800;color:var(--mute);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;border-bottom:2px solid var(--ink);padding:4px 6px}
+td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right}
+tr.win td{font-weight:800}
+.aw td:first-child{font-weight:800;width:38%}
+.note{color:var(--mute);font-size:11.5px}
+.wn{font-weight:800}
+.ls{color:var(--mute)}
+.bk{display:flex;justify-content:center}.bk .nwbk{transform-origin:top left}
+.foot{margin-top:18px;padding-top:8px;border-top:1px solid var(--line);color:var(--mute);font-size:11px;display:flex;justify-content:space-between}
+.empty{color:var(--mute);font-style:italic}
+@page{size:letter portrait;margin:0}
+@media print{
+ body{background:#fff}.bar{display:none}
+ .page{margin:0;box-shadow:none;break-after:page;width:auto;min-height:0;height:11in;overflow:hidden}
+ .page:last-child{break-after:auto}
+ table,.champ,.keep{break-inside:avoid}
+ tr{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="bar"><b>Tournament report</b><select id="yr" aria-label="Tournament year"></select><button class="go" onclick="print()">Print or save as PDF</button>
+<small id="who"></small></div>
+<div id="out"><div class="page"><p class="empty">Loading…</p></div></div>
+<script src="/bracket.js?v=202612141122"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:NWBracket.CSS}));
+const ordn=n=>n+(n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th');
+const t12=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);if(!m)return '';let h=+m[1];const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+m[2]+' '+ap};
+const dShort=d=>d?new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):'';
+const pct=(m,a)=>a?(100*m/a).toFixed(1)+'%':'–';
+const f1=v=>(Math.round(v*10)/10).toFixed(1);
+const PIN=(()=>{try{return JSON.parse(localStorage.getItem('nwadb-pin')||'""')}catch(e){return ''}})();
+const Q=new URLSearchParams(location.search);
+let L=null,AW={};
+const tn=t=>(L.teams&&L.teams[t])||'Team',pn=p=>(L.players&&L.players[p])||'Player';
+async function awards(y,l){if(!PIN)return null;try{const r=await fetch('/api/aw/admin',{method:'POST',headers:{'content-type':'application/json','x-pin':PIN},body:JSON.stringify({year:y,league:l,act:'get'})});if(!r.ok)return null;return (await r.json()).state}catch(e){return null}}
+// ---------- numbers for one league ----------
+function league(y,l){
+ const G=L.games.filter(g=>g.y===y&&g.l===l&&!g.test&&g.status==='final').sort((a,b)=>String(a.d||'').localeCompare(String(b.d||''))||String(a.time||'').localeCompare(String(b.time||''))||(+a.g||0)-(+b.g||0));
+ if(!G.length)return null;
+ const sc=g=>[g.off&&g.off[0]!=null?g.off[0]:g.tm[0][1],g.off&&g.off[1]!=null?g.off[1]:g.tm[1][1]];
+ // places from bracket games that decide a place
+ const place={};G.forEach(g=>{if(!g.place)return;const [a,b]=sc(g),w=a>b?0:1;if(g.place.w)place[g.place.w]=g.tm[w][0];if(g.place.l)place[g.place.l]=g.tm[1-w][0]});
+ // team totals
+ const T={};const tt=t=>T[t]||(T[t]={t,g:0,w:0,l:0,pf:0,pa:0,fgm:0,fga:0,m3:0,tpa:0,ftm:0,fta:0,reb:0,ast:0,stl:0,blk:0,to:0});
+ // players
+ const P={},hi={pts:[],reb:[],ast:[]};
+ G.forEach(g=>{const [a,b]=sc(g);[0,1].forEach(i=>{const o=tt(g.tm[i][0]),me=i?b:a,op=i?a:b;o.g++;o.pf+=me;o.pa+=op;me>op?o.w++:o.l++});
+  (g.box||[]).forEach(([p,t,pts,reb,ast,stl,blk,m3,mf,fta])=>{const e=(g.ext||{})[p]||{fgm:0,fga:0,tpa:0,to:0};const o=tt(t);o.fgm+=e.fgm;o.fga+=e.fga;o.m3+=m3;o.tpa+=e.tpa;o.ftm+=mf;o.fta+=fta;o.reb+=reb;o.ast+=ast;o.stl+=stl;o.blk+=blk;o.to+=e.to||0;
+   const q=P[p]||(P[p]={p,t,g:0,pts:0,reb:0,ast:0,stl:0,blk:0,fgm:0,fga:0,m3:0,tpa:0,ftm:0,fta:0});q.t=t;q.g++;q.pts+=pts;q.reb+=reb;q.ast+=ast;q.stl+=stl;q.blk+=blk;q.fgm+=e.fgm;q.fga+=e.fga;q.m3+=m3;q.tpa+=e.tpa;q.ftm+=mf;q.fta+=fta;
+   const vs=tn(g.tm[g.tm[0][0]===t?1:0][0]);hi.pts.push([pts,p,t,vs,g]);hi.reb.push([reb,p,t,vs,g]);hi.ast.push([ast,p,t,vs,g])})});
+ Object.values(hi).forEach(a=>a.sort((x,y)=>y[0]-x[0]));
+ const nT=new Set(L.rosters.filter(r=>r.y===y&&r.l===l).map(r=>r.t)).size||Object.keys(T).length;
+ return {G,sc,place,T:Object.values(T),P:Object.values(P),hi,nT}}
+// ---------- awards text ----------
+function awardRows(S,D){
+ if(!S)return null;
+ const team=t=>tn(t),tOf=p=>{const r=S.rosters.find(r=>r.pl.includes(p));return r?r.t:null},nm=p=>S.names[p]||pn(p);
+ const F=a=>S.finals.filter(f=>f.award===a).sort((x,y)=>x.rank-y.rank).map(f=>f.choice);
+ const top=a=>{const c={};S.votes.filter(v=>v.award===a).forEach(v=>c[v.choice]=(c[v.choice]||0)+1);return Object.entries(c).map(([k,n])=>[+k,n]).sort((x,y)=>y[1]-x[1])};
+ // committee decisions win; with no meeting decisions, the ballot leader stands
+ const pick=a=>F(a)[0]??(top(a)[0]||[])[0];
+ const as=top('allstar').map(x=>x[0]),two=S.cfg.opts.allStars===10;
+ const as1=F('as1').length?F('as1'):as.slice(0,5),as2=F('as2').length?F('as2'):two?as.slice(5,10):[];
+ const P=p=>p?`${esc(nm(p))} <span class="ls">· ${esc(team(tOf(p)))}</span>`:'<span class="empty">not decided</span>';
+ const coach=(top('coach')[0]||[])[0],sport=(top('sport')[0]||[])[0],coda=(top('coda')[0]||[])[0];
+ const cr=coach!=null?S.rosters.find(r=>r.t===coach):null;
+ return `<table class="aw"><tbody>
+  <tr><td>Most Valuable Player</td><td>${P(pick('mvp'))}</td></tr>
+  <tr><td>Most Outstanding Player</td><td>${P(pick('mop'))}</td></tr>
+  <tr><td>Best Defensive Player</td><td>${P(pick('def'))}</td></tr>
+  <tr><td>1st Team All-Stars</td><td>${as1.length?as1.map(P).join('<br>'):'<span class="empty">not decided</span>'}</td></tr>
+  ${two?`<tr><td>2nd Team All-Stars</td><td>${as2.length?as2.map(P).join('<br>'):'<span class="empty">not decided</span>'}</td></tr>`:''}
+  <tr><td>Coach of the Tournament</td><td>${cr?esc(cr.coach||cr.name+' coach')+` <span class="ls">· ${esc(cr.name)}</span>`:'<span class="empty">not decided</span>'}</td></tr>
+  <tr><td>Team Sportsmanship</td><td>${sport!=null?esc(team(sport)):'<span class="empty">not decided</span>'}</td></tr>
+  <tr><td>CODA of the Tournament</td><td>${P(coda)}</td></tr></tbody></table>`}
+// ---------- page parts ----------
+function header(y,sub){const b=(L.brackets||[]).find(b=>b.y===y&&!b.test&&b.info)||{info:{}};const i=b.info||{};
+ return `<div class="hd"><img src="/logo.png" alt="NWADB"><div><h1>${esc(y)} NWADB Basketball Tournament</h1><p>${esc([ordn(+y-1955)+' Annual Men’s · '+ordn(+y-1992)+' Annual Women’s',i.dates,(i.venue||[]).join(', ')].filter(Boolean).join(' · '))}</p>${sub?`<p>${esc(sub)}</p>`:''}</div></div>`}
+const foot=(y,n)=>`<div class="foot"><span>Northwest Association of Deaf Basketball · nwadb.org</span><span>${esc(y)} tournament report${n?' · '+n:''}</span></div>`;
+function leaguePages(y,l,D,S){
+ const lg=l==='Women'?'Women’s':'Men’s',tag=`<span class="lg${l==='Women'?' w':''}">${l==='Women'?'WOMEN':'MEN'}</span>`;
+ const places=Object.keys(D.place).map(Number).sort((a,b)=>a-b);
+ const champ=D.place[1];
+ const placeT=places.length?`<table><thead><tr><th style="width:70px">Place</th><th>Team</th><th class="n">W–L</th></tr></thead><tbody>${places.map(p=>{const o=D.T.find(x=>x.t===D.place[p])||{w:0,l:0};return `<tr${p===1?' class="win"':''}><td>${p===1?'Champion':ordn(p)}</td><td>${esc(tn(D.place[p]))}</td><td class="n">${o.w}–${o.l}</td></tr>`}).join('')}</tbody></table>`:'<p class="empty">No places decided yet.</p>';
+ const placeNote=D.nT<6?`<p class="note">Bylaws 12.1 recognize 1st–4th place when there are 6 or more teams (${D.nT} this year).</p>`:'';
+ const aw=awardRows(S,D);
+ // leaders
+ const elig=D.P.filter(p=>p.g>=Math.min(2,Math.max(...D.P.map(x=>x.g))));
+ const lead=(k,t,dec=1)=>`<div class="keep"><h3>${t}</h3><table><thead><tr><th>#</th><th>Player</th><th>Team</th><th class="n">G</th><th class="n">Per game</th><th class="n">Total</th></tr></thead><tbody>${elig.slice().sort((a,b)=>b[k]/b.g-a[k]/a.g||b[k]-a[k]).slice(0,10).map((o,i)=>`<tr><td>${i+1}</td><td class="wn">${esc(pn(o.p))}</td><td>${esc(tn(o.t))}</td><td class="n">${o.g}</td><td class="n wn">${f1(o[k]/o.g)}</td><td class="n">${o[k]}</td></tr>`).join('')}</tbody></table></div>`;
+ const shoot=elig.filter(o=>o.fga>=Math.max(5,2*Math.max(...elig.map(x=>x.g)))).sort((a,b)=>b.fgm/b.fga-a.fgm/a.fga).slice(0,5);
+ const highs=`<div class="keep"><h3>Single-game highs</h3><table><thead><tr><th></th><th>Player</th><th>Team</th><th>Against</th><th class="n"></th></tr></thead><tbody>${[['Points','pts'],['Rebounds','reb'],['Assists','ast']].map(([t,k])=>{const h=D.hi[k][0];return h?`<tr><td class="wn">${t}</td><td>${esc(pn(h[1]))}</td><td>${esc(tn(h[2]))}</td><td>${esc(h[3])} <span class="ls">(G${esc(h[4].g)})</span></td><td class="n wn">${h[0]}</td></tr>`:''}).join('')}</tbody></table></div>`;
+ const teamT=`<table><thead><tr><th>Team</th><th class="n">W–L</th><th class="n">PPG</th><th class="n">Opp PPG</th><th class="n">FG%</th><th class="n">3PT</th><th class="n">FT%</th><th class="n">RPG</th><th class="n">APG</th><th class="n">SPG</th><th class="n">TOPG</th></tr></thead><tbody>${D.T.slice().sort((a,b)=>b.w-a.w||(b.pf-b.pa)-(a.pf-a.pa)).map(o=>`<tr><td class="wn">${esc(tn(o.t))}</td><td class="n">${o.w}–${o.l}</td><td class="n">${f1(o.pf/o.g)}</td><td class="n">${f1(o.pa/o.g)}</td><td class="n">${pct(o.fgm,o.fga)}</td><td class="n">${o.m3}-${o.tpa}</td><td class="n">${pct(o.ftm,o.fta)}</td><td class="n">${f1(o.reb/o.g)}</td><td class="n">${f1(o.ast/o.g)}</td><td class="n">${f1(o.stl/o.g)}</td><td class="n">${f1(o.to/o.g)}</td></tr>`).join('')}</tbody></table>`;
+ const games=`<table><thead><tr><th>G</th><th>Day</th><th>Time</th><th>Gym</th><th>Round</th><th>Result</th></tr></thead><tbody>${D.G.map(g=>{const [a,b]=D.sc(g),w=a>b?0:1;const rnd=g.stage==='F'?'Championship':g.stage==='T'?'3rd place':g.stage==='P'?'Placement':g.stage==='W'?'Winner’s':g.stage==='L'?'Loser’s':g.stage==='R'?'Round robin':(g.lbl||'');
+  return `<tr><td>${esc(g.g||'')}</td><td>${esc(dShort(g.d))}</td><td>${esc(t12(g.time))}</td><td>${esc(g.court||'')}</td><td>${esc(rnd)}</td><td><span class="wn">${esc(tn(g.tm[w][0]))} ${w?b:a}</span>, ${esc(tn(g.tm[1-w][0]))} ${w?a:b}${/^OT/.test(g.period||'')?' (OT)':''}</td></tr>`}).join('')}</tbody></table>`;
+ const o=NWBracket.fromLive(L,y,l,false,tn);
+ return `
+ <section class="page">${header(y)}
+  <h2>${tag} ${lg} tournament results</h2>
+  ${champ!=null?`<div class="champ"><div><small>${esc(y)} ${lg.toUpperCase()} CHAMPION</small><div class="t">${esc(tn(champ))}</div></div></div>`:''}
+  <div class="two"><div><h3>Final standings</h3>${placeT}${placeNote}</div><div><h3>Awards</h3>${aw||'<p class="note">Awards show here when this report is opened from the stat keeper (signed in with the PIN).</p>'}</div></div>
+  <h3>Team stats</h3>${teamT}
+  ${foot(y,lg)}</section>
+ <section class="page">${header(y)}<h2>${tag} ${lg} stat leaders</h2>
+  <p class="note">Per-game leaders among players with ${Math.min(2,Math.max(...D.P.map(x=>x.g)))} or more games. ${D.P.length} players played in ${D.G.length} games.</p>
+  <div class="two">${lead('pts','Points')}${lead('reb','Rebounds')}</div>
+  <div class="two">${lead('ast','Assists')}<div>${highs}${shoot.length?`<div class="keep"><h3>Field goal %</h3><table><thead><tr><th>Player</th><th>Team</th><th class="n">FGM–FGA</th><th class="n">FG%</th></tr></thead><tbody>${shoot.map(o=>`<tr><td class="wn">${esc(pn(o.p))}</td><td>${esc(tn(o.t))}</td><td class="n">${o.fgm}–${o.fga}</td><td class="n wn">${pct(o.fgm,o.fga)}</td></tr>`).join('')}</tbody></table></div>`:''}</div></div>
+  ${foot(y,lg)}</section>
+ <section class="page">${header(y)}<h2>${tag} ${lg} game results</h2>${games}${foot(y,lg)}</section>
+ ${o?`<section class="page">${header(y)}<h2>${tag} ${lg} final bracket</h2><div class="bk" data-bk="${l}">${NWBracket.draw(o,{aspect:7.3/7.6})}</div>${foot(y,lg)}</section>`:''}`}
+async function build(){
+ const y=$('#yr').value;history.replaceState(null,'','?y='+encodeURIComponent(y));
+ L=await fetch('/api/live?year='+encodeURIComponent(y),{cache:'no-store'}).then(r=>r.json());
+ const parts=[];
+ for(const l of ['Men','Women']){const D=league(y,l);if(!D)continue;const S=await awards(y,l);parts.push(leaguePages(y,l,D,S))}
+ $('#out').innerHTML=parts.join('')||`<div class="page">${header(y)}<p class="empty">No games have been sent for ${esc(y)} yet.</p></div>`;
+ $('#who').textContent=PIN?'':'Open this from the stat keeper (signed in) to include the awards.';
+ // brackets fill their page
+ requestAnimationFrame(()=>document.querySelectorAll('.bk').forEach(w=>{const b=w.querySelector('.nwbk');if(!b)return;const W=96*7.3,H=96*7.6,k=Math.min(W/b.offsetWidth,H/b.offsetHeight);b.style.transform=`scale(${k})`;b.style.marginRight=(b.offsetWidth*k-b.offsetWidth)+'px';b.style.marginBottom=(b.offsetHeight*k-b.offsetHeight)+'px'}));
+}
+(async()=>{
+ const all=await fetch('/api/live',{cache:'no-store'}).then(r=>r.json()).catch(()=>({games:[]}));
+ const ys=[...new Set(all.games.filter(g=>/^\d{4}$/.test(g.y)).map(g=>g.y))].sort().reverse();
+ const y=Q.get('y')||ys[0]||String(new Date().getFullYear());if(!ys.includes(y))ys.unshift(y);
+ $('#yr').innerHTML=ys.map(v=>`<option${v===y?' selected':''}>${v}</option>`).join('');$('#yr').onchange=build;build()})();
+</script>
+</body>
+</html>
