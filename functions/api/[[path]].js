@@ -152,6 +152,11 @@ export async function onRequest(ctx) {
       if (!g) return err('Game not found.', 404);
       const o = await gameOut(db, g, true);
       o.rosters = { A: await rosterFor(db, g.year, g.league, g.team_a), B: await rosterFor(db, g.year, g.league, g.team_b) };
+      // names for the public game page
+      const ids = [...(o.rosters.A ? o.rosters.A.pl : []), ...(o.rosters.B ? o.rosters.B.pl : [])];
+      const pn = ids.length ? (await db.prepare(`SELECT id, name FROM players WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results : [];
+      o.names = { players: Object.fromEntries(pn.map(r => [r.id, r.name])), teams: [o.rosters.A ? o.rosters.A.name : null, o.rosters.B ? o.rosters.B.name : null] };
+      if (!o.names.teams[0] || !o.names.teams[1]) { const tr = (await db.prepare('SELECT id, name FROM teams WHERE id IN (?, ?)').bind(g.team_a || 0, g.team_b || 0).all()).results; tr.forEach(r => { if (r.id === g.team_a && !o.names.teams[0]) o.names.teams[0] = r.name; if (r.id === g.team_b && !o.names.teams[1]) o.names.teams[1] = r.name; }); }
       return json(o);
     }
     // ---------- writes ----------
