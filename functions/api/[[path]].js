@@ -23,6 +23,9 @@ const SCHEMA = [
   // after = 1 when the game had already been sent to nwadb.org (a correction to public stats). who = the name the stat keeper signed in with.
   `CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, game_id INTEGER, ts INTEGER, who TEXT, act TEXT, after INTEGER DEFAULT 0, detail TEXT)`,
   `CREATE INDEX IF NOT EXISTS audit_game ON audit (game_id)`,
+  // "Follow my team" web push: one row per browser; teams = JSON list of team ids. kv holds the server's VAPID keys (made on first use).
+  `CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, p256dh TEXT, auth TEXT, teams TEXT, created INTEGER, last INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`,
   `CREATE TABLE IF NOT EXISTS leagues (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, season TEXT, fmt TEXT DEFAULT 'h', tos INTEGER DEFAULT 4, carry INTEGER DEFAULT 3, created INTEGER)`
 ];
 const isLg = y => /^L\d+$/.test(String(y || ''));
@@ -40,7 +43,7 @@ async function init(db) {
   if (ready) return;
   await db.batch(SCHEMA.map(q => db.prepare(q)));
   // keepers: JSON list of stat keepers' names for the game; potg: Player of the Game (player id)
-  for (const c of ['fmt TEXT', 'checks TEXT', 'carry INTEGER DEFAULT 3', 'fb_post TEXT', 'slot_a TEXT', 'slot_b TEXT', 'stage TEXT', 'col INTEGER', 'place TEXT', 'court TEXT', 'bo INTEGER', 'keepers TEXT', 'potg INTEGER']) {
+  for (const c of ['fmt TEXT', 'checks TEXT', 'carry INTEGER DEFAULT 3', 'fb_post TEXT', 'slot_a TEXT', 'slot_b TEXT', 'stage TEXT', 'col INTEGER', 'place TEXT', 'court TEXT', 'bo INTEGER', 'keepers TEXT', 'potg INTEGER', 'pushed TEXT']) {
     try { await db.prepare('ALTER TABLE games ADD COLUMN ' + c).run(); } catch (e) { /* already there */ }
   }
   // coda: JSON list of the roster's CODA/SODA players (bylaws 15.2, 17.2.3), for the CODA of the Tournament award
@@ -137,6 +140,71 @@ async function rosterFor(db, year, league, tid) {
   return r ? { t: r.team_id, name: r.team_name, pl: JSON.parse(r.players || '[]'), nums: JSON.parse(r.nums || '{}'), c: r.coach ? [r.coach] : [] } : null;
 }
 
+// ---------- web push (RFC 8030 / 8291 aes128gcm, VAPID RFC 8292) ----------
+const b64u = buf => { let s = ''; new Uint8Array(buf).forEach(c => { s += String.fromCharCode(c); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64u = str => { const s = atob(String(str).replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((String(str).length + 3) % 4)); return Uint8Array.from(s, c => c.charCodeAt(0)); };
+const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; a.forEach(x => { o.set(x, i); i += x.length; }); return o; };
+const enc = s => new TextEncoder().encode(s);
+async function vapid(db) {
+  const r = await db.prepare("SELECT v FROM kv WHERE k = 'vapid'").first();
+  if (r) return JSON.parse(r.v);
+  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const v = { jwk: await crypto.subtle.exportKey('jwk', kp.privateKey), pub: b64u(await crypto.subtle.exportKey('raw', kp.publicKey)) };
+  await db.prepare("INSERT OR IGNORE INTO kv (k, v) VALUES ('vapid', ?)").bind(JSON.stringify(v)).run();
+  return JSON.parse((await db.prepare("SELECT v FROM kv WHERE k = 'vapid'").first()).v);
+}
+async function hkdf(salt, ikm, info, n) {
+  const k = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, k, n * 8));
+}
+async function pushOne(V, sub, payload) {
+  const ua = unb64u(sub.p256dh), auth = unb64u(sub.auth);
+  const eph = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey));
+  const uaKey = await crypto.subtle.importKey('raw', ua, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const ecdh = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, eph.privateKey, 256));
+  const ikm = await hkdf(auth, ecdh, cat(enc('WebPush: info\0'), ua, asPub), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, enc('Content-Encoding: aes128gcm\0'), 16), nonce = await hkdf(salt, ikm, enc('Content-Encoding: nonce\0'), 12);
+  const key = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, key, cat(enc(JSON.stringify(payload)), new Uint8Array([2]))));
+  const body = cat(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([65]), asPub, ct);
+  // VAPID: a short-lived signed token for the push service
+  const aud = new URL(sub.endpoint).origin;
+  const head = b64u(enc(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))), claim = b64u(enc(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'mailto:nwadbofficial@gmail.com' })));
+  const sk = await crypto.subtle.importKey('jwk', V.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, sk, enc(head + '.' + claim));
+  return fetch(sub.endpoint, { method: 'POST', body, headers: { 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '7200', Urgency: 'high', Authorization: `vapid t=${head}.${claim}.${b64u(sig)}, k=${V.pub}` } });
+}
+// send one alert to everyone following any of the given teams; gone subscriptions are removed
+async function pushTeams(db, teams, payload) {
+  const ids = teams.filter(Boolean).map(Number); if (!ids.length) return 0;
+  const subs = (await db.prepare('SELECT * FROM push_subs').all()).results.filter(r => JSON.parse(r.teams || '[]').some(t => ids.includes(t)));
+  if (!subs.length) return 0;
+  const V = await vapid(db); let n = 0;
+  await Promise.all(subs.map(async sb => {
+    try { const r = await pushOne(V, sb, payload); if (r.status === 404 || r.status === 410) await db.prepare('DELETE FROM push_subs WHERE endpoint = ?').bind(sb.endpoint).run(); else if (r.ok) n++; } catch (e) { /* one bad subscription never stops the rest */ }
+  }));
+  return n;
+}
+// alerts for tournament games only (never practice, test or league games)
+async function gameAlert(db, gid, kind) {
+  const g = await db.prepare('SELECT * FROM games WHERE id = ?').bind(gid).first();
+  if (!g || g.test || isLg(g.year) || g.year === 'TEST' || !g.team_a || !g.team_b) return;
+  const done = JSON.parse(g.pushed || '{}'); if (done[kind]) return;
+  done[kind] = Date.now(); await db.prepare('UPDATE games SET pushed = ? WHERE id = ?').bind(JSON.stringify(done), gid).run();
+  const tr = (await db.prepare('SELECT id, name FROM teams WHERE id IN (?, ?)').bind(g.team_a, g.team_b).all()).results; const tn = t => (tr.find(r => r.id === t) || {}).name || 'Team';
+  const lg = `${g.league === 'Women' ? 'Women’s' : 'Men’s'}${g.gno ? ' Game ' + g.gno : ''}`, url = '/game/?id=' + gid;
+  if (kind === 'live') return pushTeams(db, [g.team_a, g.team_b], { title: `${tn(g.team_a)} vs ${tn(g.team_b)} has started`, body: `${lg}${g.court ? ' · ' + g.court : ''}. Tap to follow it live.`, url, tag: 'g' + gid });
+  const w = g.off_a > g.off_b ? [g.team_a, g.off_a, g.team_b, g.off_b] : [g.team_b, g.off_b, g.team_a, g.off_a];
+  // each team's next game, if the bracket has placed them
+  const nx = async t => { const r = await db.prepare("SELECT gno, date, time, court FROM games WHERE year = ? AND league = ? AND test = 0 AND status = 'scheduled' AND (team_a = ? OR team_b = ?) ORDER BY date, time LIMIT 1").bind(g.year, g.league, t, t).first();
+    if (!r) return ''; const d = r.date ? new Date(r.date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }) : ''; const m = String(r.time || '').match(/^(\d+):(\d+)/); const tm = m ? `${(+m[1] % 12) || 12}:${m[2]} ${+m[1] >= 12 ? 'PM' : 'AM'}` : '';
+    return ` Next for ${tn(t)}: Game ${r.gno}${d || tm ? ', ' + [d, tm].filter(Boolean).join(' ') : ''}${r.court ? ', ' + r.court : ''}.`; };
+  const body = `${lg}${g.label ? ' · ' + g.label : ''}.` + await nx(w[0]) + await nx(w[2]);
+  return pushTeams(db, [g.team_a, g.team_b], { title: `Final: ${tn(w[0])} ${w[1]}, ${tn(w[2])} ${w[3]}`, body, url, tag: 'g' + gid });
+}
+
 export async function onRequest(ctx) {
   const { request, env, params } = ctx;
   if (!env.DB) return err('The stats database is not connected yet.', 503);
@@ -146,7 +214,7 @@ export async function onRequest(ctx) {
   const url = new URL(request.url);
   const m = request.method;
   // Awards ballots use the voter's private link code instead of the stat PIN.
-  const write = m !== 'GET' && !(m === 'POST' && (path === 'aw/nominate' || path === 'aw/vote'));
+  const write = m !== 'GET' && !(m === 'POST' && (path === 'aw/nominate' || path === 'aw/vote' || path === 'push/sub' || path === 'push/unsub' || path === 'push/mine'));
   if (write) {
     if (!env.STAT_PIN) return err('No stat-keeper PIN has been set up yet.', 503);
     if (request.headers.get('x-pin') !== String(env.STAT_PIN)) return err('Wrong PIN.', 401);
@@ -224,6 +292,20 @@ export async function onRequest(ctx) {
       await db.batch(st);
       return json({ ok: true });
     }
+    if (m === 'GET' && path === 'push/key') return json({ key: (await vapid(db)).pub });
+    if (m === 'POST' && path === 'push/sub') {
+      // body: {sub: PushSubscription JSON, teams: [team ids]}; anyone can follow teams from their own browser
+      const sb = body.sub || {}, k = sb.keys || {};
+      const okUrl = /^https:\/\//.test(sb.endpoint || '') || (env.PUSH_ALLOW_HTTP && /^http:\/\/127\.0\.0\.1/.test(sb.endpoint || ''));
+      if (!okUrl || !k.p256dh || !k.auth || String(sb.endpoint).length > 1000) return err('That alert subscription isn’t valid.');
+      const teams = [...new Set((body.teams || []).map(Number).filter(Number.isFinite))].slice(0, 40);
+      if (!teams.length) { await db.prepare('DELETE FROM push_subs WHERE endpoint = ?').bind(sb.endpoint).run(); return json({ ok: true, teams: [] }); }
+      await db.prepare('INSERT INTO push_subs (endpoint, p256dh, auth, teams, created, last) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, teams = excluded.teams, last = excluded.last')
+        .bind(sb.endpoint, String(k.p256dh), String(k.auth), JSON.stringify(teams), Date.now(), Date.now()).run();
+      return json({ ok: true, teams });
+    }
+    if (m === 'POST' && path === 'push/unsub') { await db.prepare('DELETE FROM push_subs WHERE endpoint = ?').bind(String(body.endpoint || '')).run(); return json({ ok: true }); }
+    if (m === 'POST' && path === 'push/mine') { const r = await db.prepare('SELECT teams FROM push_subs WHERE endpoint = ?').bind(String(body.endpoint || '')).first(); return json({ teams: r ? JSON.parse(r.teams || '[]') : [] }); }
     if (m === 'GET' && path === 'fb/status') return json({ connected: !!(env.FB_PAGE_ID && env.FB_PAGE_TOKEN) });
     let mm;
     if (m === 'GET' && (mm = path.match(/^game\/(\d+)$/))) {
@@ -242,6 +324,19 @@ export async function onRequest(ctx) {
     }
     // ---------- writes ----------
     if (m === 'POST' && path === 'check') return json({ ok: true });
+    if (m === 'POST' && path === 'push/admin') {
+      // body: {act:'stats'} or {act:'send', title, body, teams?:[ids] (all followers when empty)}
+      const subs = (await db.prepare('SELECT teams FROM push_subs').all()).results;
+      if (body.act === 'send') {
+        const title = String(body.title || '').trim().slice(0, 80), text = String(body.body || '').trim().slice(0, 200);
+        if (!title) return err('Write a title for the alert.');
+        const teams = (body.teams && body.teams.length) ? body.teams : [...new Set(subs.flatMap(r => JSON.parse(r.teams || '[]')))];
+        const n = await pushTeams(db, teams, { title, body: text, url: String(body.url || '/'), tag: 'ann' + Date.now() });
+        return json({ ok: true, sent: n });
+      }
+      const per = {}; subs.forEach(r => JSON.parse(r.teams || '[]').forEach(t => { per[t] = (per[t] || 0) + 1; }));
+      return json({ devices: subs.length, per });
+    }
     if (m === 'POST' && path === 'audit') {
       // body: {game} for one game's full log, or {year, after:true} for corrections across a tournament
       let q = 'SELECT a.*, g.year, g.league, g.gno, g.team_a, g.team_b, g.test FROM audit a JOIN games g ON g.id = a.game_id', w = [], v = [];
@@ -494,6 +589,7 @@ export async function onRequest(ctx) {
             ...(sent ? evs.filter(e => !have.has(String(e.cid))).map(e => log('add', { team: e.team, pid: +e.pid, stat: e.stat, half: String(e.half || '1') })) : [])]);
         }
         await db.prepare("UPDATE games SET status = CASE WHEN status = 'scheduled' THEN 'live' ELSE status END, updated = ? WHERE id = ?").bind(now, id).run();
+        if (g.status === 'scheduled' && evs.length) ctx.waitUntil(gameAlert(db, id, 'live').catch(() => {}));
         return json({ ok: true, saved: evs.map(e => e.cid) });
       }
       if (act === 'keeper') {
@@ -537,6 +633,7 @@ export async function onRequest(ctx) {
         await db.prepare("UPDATE games SET status = 'final', off_a = ?, off_b = ?, updated = ? WHERE id = ?").bind(offA, offB, now, id).run();
         await log('final', { a: offA, b: offB, prev: sent ? [g.off_a, g.off_b] : null }).run();
         const warn = g.slot_a ? await resolveBracket(db, g.year, g.league, g.test) : [];
+        ctx.waitUntil(gameAlert(db, id, 'final').catch(() => {}));
         return json({ ok: true, warn });
       }
       if (act === 'period') {

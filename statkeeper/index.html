@@ -105,6 +105,7 @@ textarea{width:100%;min-height:180px}
  </div>
  <div class="card tnOnly" id="bkC"><h2>Brackets</h2><p class="note">Built to bylaws Section 16.3.2: 3-game guarantee, modified double elimination, winner-takes-all championship (round robin for 4 or fewer teams). Teams move into their next games automatically when a game is sent.</p><div id="bkL"></div></div>
  <div class="card tnOnly" id="awC"><h2>Awards</h2><p class="note">Bylaws Section 12.1. Coaches nominate their team’s players for the All-Star ballot, then vote for MVP, MOP, Best Defensive Player and the All-Stars. The Vice President runs it and tallies (no vote). The board votes on Coach of the Tournament and Team Sportsmanship. Everyone gets a private link.</p><div id="awL"></div></div>
+ <div class="card tnOnly" id="pushC"><h2>Fan alerts</h2><p class="note">Fans follow teams at <a href="/follow/" target="_blank" rel="noopener">nwadb.org/follow</a> (also linked from the scores banner and every game page). They get an alert when their team’s game starts and the final score with the next game. Practice and test games never send alerts.</p><div id="pushL"></div></div>
  <div class="card tnOnly" id="corrC"><h2>Stat corrections</h2><p class="note">Changes made to a game after it was sent to nwadb.org: plays added or removed, jersey numbers, reopens and re-sends. Every game’s full history is under <b>Change log</b> on its play log.</p><div id="corrL"></div></div>
  <div class="card lgOnly hide" id="standC"><h2>Standings</h2><div id="stand"></div></div>
  <details class="card"><summary><b>Set up a game</b></summary>
@@ -356,7 +357,7 @@ async function loadList(){
  $('#ngA').innerHTML=o;$('#ngB').innerHTML=o;if(opts[1])$('#ngB').value=opts[1].k;if(opts[0]&&!LG)$('#ngF').value=opts[0].l==='Women'?'q':'h';
  $('#listNote').textContent=LG?'League games stay in this app and never go to nwadb.org.':sy!==y?`No ${y} rosters are saved yet, so the team list uses ${sy} rosters for practice games.`:'';
  $('#hdMeta').textContent=LG?lgName(y):y+' tournament';
- bracketsV();rostersV();awardsV();corrV();
+ bracketsV();rostersV();awardsV();corrV();pushV();
 }
 $('#ngA').onchange=()=>{if(isLg($('#yr').value))return;const A=_opts.find(x=>x.k===$('#ngA').value);if(A)$('#ngF').value=A.l==='Women'?'q':'h'};
 $('#games').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=LIVE.games.find(x=>String(x.id)===b.dataset.g);if(g&&(g.tm[0][0]==null||g.tm[1][0]==null)){toast('Waiting for its teams: '+gTeam(g,0)+' vs '+gTeam(g,1));return}location.hash='game-'+b.dataset.g};
@@ -1034,6 +1035,15 @@ $('#chgBtn').onclick=async()=>{const d=$('#dlg');let L;try{L=(await api('audit',
  d.innerHTML=`<form method="dialog" class="dl"><h2>Change log</h2><p class="note">Removed plays, jersey changes, sends and reopens for this game, newest first. <span class="aftk">Orange</span> rows changed the game after it was sent to nwadb.org.</p>
  ${L.length?`<div style="max-height:56vh;overflow:auto"><table class="chg"><thead><tr><th>When</th><th>Change</th><th>By</th></tr></thead><tbody>${L.map(e=>chgRow(e,teamOf)).join('')}</tbody></table></div>`:'<p class="empty">No changes yet.</p>'}
  <div class="out2"><button value="x" class="btn s">Close</button></div></form>`;d.classList.add('wide');d.showModal()};
+async function pushV(){const y=$('#yr').value;if(isLg(y)){$('#pushL').innerHTML='';return}
+ let P;try{P=await api('push/admin',{body:{act:'stats'}})}catch(x){$('#pushL').innerHTML=`<p class="err">${esc(x.message)}</p>`;return}
+ const R=LIVE.rosters.slice().sort((a,b)=>(P.per[b.t]||0)-(P.per[a.t]||0)||a.name.localeCompare(b.name));
+ $('#pushL').innerHTML=`<p><b>${P.devices}</b> phone${P.devices===1?'':'s'} or computer${P.devices===1?'':'s'} signed up.</p>${R.length?`<details><summary><b>Followers by team</b></summary><table class="chg"><tbody>${R.map(r=>`<tr><td>${esc(r.name)} <small style="color:var(--mute)">${esc(r.l)}</small></td><td style="text-align:right;font-weight:800">${P.per[r.t]||0}</td></tr>`).join('')}</tbody></table></details>`:''}
+ <button class="btn s" id="pushAnn" style="margin-top:10px">Send an announcement…</button>`;
+ $('#pushAnn').onclick=()=>{const d=$('#dlg');d.innerHTML=`<form method="dialog" class="dl"><h2>Send an announcement</h2><p class="note">Goes to every phone and computer following a team (${P.devices} now). Keep it short, like a schedule change or the awards time.</p>
+  <label>Title <input id="anT" maxlength="80" placeholder="Schedule change"></label><label style="display:block;margin-top:8px">Message <textarea id="anB" maxlength="200" style="min-height:90px" placeholder="Game 14 moves to the Small Gym at 2:00 PM."></textarea></label><p class="err" id="anE"></p>
+  <div class="out2"><button type="button" class="btn" id="anGo">Send to everyone</button><button value="x" class="btn s">Cancel</button></div></form>`;
+  $('#anGo').onclick=async()=>{const b=$('#anGo');b.disabled=true;try{const r=await api('push/admin',{body:{act:'send',title:$('#anT').value,body:$('#anB').value}});d.close();toast(`Sent to ${r.sent} device${r.sent===1?'':'s'}`)}catch(x){$('#anE').textContent=x.message;b.disabled=false}};d.showModal()}}
 async function corrV(){const y=$('#yr').value;if(isLg(y)){$('#corrL').innerHTML='';return}
  let L;try{L=(await api('audit',{body:{year:y,after:true}})).log.filter(e=>!e.test)}catch(x){$('#corrL').innerHTML=`<p class="err">${esc(x.message)}</p>`;return}
  if(!L.length){$('#corrL').innerHTML='<p class="empty">No corrections yet.</p>';return}

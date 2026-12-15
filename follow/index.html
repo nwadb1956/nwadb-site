@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Follow your team · NWADB alerts</title>
+<link rel="icon" href="/favicon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--or:#f2661c;--or2:#d4520e;--bg:light-dark(#f4f4f4,#0d0d0d);--card:light-dark(#fff,#171717);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#5a5a5a,#a8a8a8);--line:light-dark(#e2e2e2,#2c2c2c);--ok:light-dark(#1d6b2f,#8fe0a3);--w:#a3246b;--m:#1f4e8c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:110px}
+.top{background:#111;color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center}
+.top img{height:40px}.top a{color:#fff;text-decoration:none;font-weight:700}
+.top b{display:block;font:800 20px Archivo,Inter,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font:900 26px/1.15 Archivo,Inter,sans-serif;margin:8px 0 6px}
+.note{color:var(--mute);margin:4px 0 12px}
+h2{font:800 18px Archivo,Inter,sans-serif;margin:20px 0 8px;display:flex;align-items:center;gap:8px}
+.lg{font:800 11px Inter,sans-serif;color:#fff;background:var(--m);border-radius:5px;padding:2px 7px}.lg.w{background:var(--w)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:2px 14px}
+label.tm{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-weight:700;font-size:17px;cursor:pointer}
+label.tm:first-child{border-top:0}
+label.tm input{width:26px;height:26px;accent-color:var(--or2);flex:none}
+.box{background:var(--card);border:2px solid var(--or);border-radius:14px;padding:12px 14px;margin:12px 0}
+.box>b{display:block;margin-bottom:4px}
+.box ol{margin:6px 0 0;padding-left:22px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#111;color:#fff;padding:12px 16px;box-shadow:0 -6px 20px rgba(0,0,0,.25)}
+.bar .in{max-width:640px;margin:0 auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.bar .sum{flex:1;min-width:180px;font-size:14px;color:#ddd}
+.btn{font:800 16px Inter,sans-serif;min-height:50px;padding:0 22px;border:0;border-radius:12px;background:var(--or);color:#fff;cursor:pointer}
+.btn.s{background:#333}.btn:disabled{opacity:.5}
+.msg{font-weight:700;margin-top:8px}.msg.ok{color:var(--ok)}.msg.bad{color:#e03131}
+.empty{color:var(--mute);padding:14px 0}
+</style>
+</head>
+<body>
+<div class="top"><a href="/"><img src="/logo.png" alt="NWADB home"></a><div><b>Team alerts</b><span style="color:#cfcfcf;font-size:14px">Free · no sign-up</span></div></div>
+<main>
+<h1>Follow your team</h1>
+<p class="note">Get an alert on this phone or computer when your team’s game starts, and the final score with their next game. Pick as many teams as you like. Alerts are free and you can turn them off any time.</p>
+<div id="ios"></div>
+<div id="teams"><p class="empty">Loading teams…</p></div>
+<p class="msg" id="msg" role="status"></p>
+</main>
+<div class="bar"><div class="in"><div class="sum" id="sum"></div><button class="btn s" id="off" hidden>Turn off alerts</button><button class="btn" id="go">Turn on alerts</button></div></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pre=(new URLSearchParams(location.search).get('t')||'').split(',').map(Number).filter(Boolean);
+const iOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const canPush='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+let pick=new Set(pre),sub=null,mine=[];
+function msg(t,ok){$('#msg').textContent=t;$('#msg').className='msg '+(ok?'ok':'bad')}
+const b2u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+function sum(){const n=pick.size;$('#sum').textContent=n?`${n} team${n>1?'s':''} picked`:'Pick at least one team';$('#go').textContent=sub?'Save my teams':'Turn on alerts';$('#off').hidden=!sub}
+async function teams(){
+ const L=await fetch('/api/live',{cache:'no-store'}).then(r=>r.json());
+ const ys=[...new Set(L.rosters.map(r=>r.y).filter(y=>/^\d{4}$/.test(y)))].sort();const y=ys[ys.length-1];
+ const R=L.rosters.filter(r=>r.y===y);
+ $('#teams').innerHTML=R.length?['Men','Women'].map(l=>{const rs=R.filter(r=>r.l===l).sort((a,b)=>a.name.localeCompare(b.name));if(!rs.length)return '';
+  return `<h2><span class="lg${l==='Women'?' w':''}">${l==='Women'?'WOMEN':'MEN'}</span> ${esc(y)} ${l==='Women'?'women’s':'men’s'} teams</h2><div class="card">${rs.map(r=>`<label class="tm"><input type="checkbox" value="${r.t}" ${pick.has(r.t)?'checked':''}><span>${esc(r.name)}</span></label>`).join('')}</div>`}).join(''):'<p class="empty">Teams show here once they’re registered for the tournament.</p>';
+ $('#teams').onchange=e=>{const c=e.target;if(c.type!=='checkbox')return;c.checked?pick.add(+c.value):pick.delete(+c.value);msg('');sum()};sum()}
+async function current(){
+ if(!canPush)return;const reg=await navigator.serviceWorker.getRegistration('/');if(!reg)return;sub=await reg.pushManager.getSubscription();if(!sub)return;
+ try{mine=(await fetch('/api/push/mine',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint})}).then(r=>r.json())).teams||[]}catch(e){}
+ if(!pre.length)pick=new Set(mine);document.querySelectorAll('#teams input').forEach(i=>i.checked=pick.has(+i.value));
+ if(mine.length)msg(`Alerts are on for ${mine.length} team${mine.length>1?'s':''} on this device.`,1);sum()}
+function iosHelp(){if(iOS&&!standalone){$('#ios').innerHTML=`<div class="box"><b>On iPhone or iPad, add NWADB to your Home Screen first</b>Apple only allows alerts from websites saved to the Home Screen.<ol><li>Tap the <b>Share</b> button in Safari.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>NWADB</b> from your Home Screen, tap the 🔔 alerts link, and pick your teams there.</li></ol></div>`;return true}return false}
+$('#go').onclick=async()=>{
+ if(!pick.size){msg('Pick at least one team.');return}
+ if(!canPush){msg(iOS?'Add NWADB to your Home Screen first (see the steps above), then open it from there.':'This browser can’t get alerts. Try Chrome, Edge, Firefox or Safari.');return}
+ $('#go').disabled=true;
+ try{
+  if(Notification.permission!=='granted'){const p=await Notification.requestPermission();if(p!=='granted'){msg('Alerts are blocked. Allow notifications for nwadb.org in your browser settings, then try again.');$('#go').disabled=false;return}}
+  const reg=await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;
+  sub=await reg.pushManager.getSubscription();
+  if(!sub){const {key}=await fetch('/api/push/key').then(r=>r.json());sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b2u(key)})}
+  const r=await fetch('/api/push/sub',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sub:sub.toJSON(),teams:[...pick]})});const j=await r.json();if(!r.ok)throw new Error(j.error);
+  mine=j.teams;msg(`Done. You’ll get alerts for ${mine.length} team${mine.length>1?'s':''} on this device.`,1)
+ }catch(x){msg(x.message||'Couldn’t turn on alerts. Try again.')}
+ $('#go').disabled=false;sum()};
+$('#off').onclick=async()=>{if(!sub)return;try{await fetch('/api/push/unsub',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint})});await sub.unsubscribe()}catch(e){}sub=null;mine=[];msg('Alerts are off on this device.',1);sum()};
+(async()=>{iosHelp();await teams();await current()})();
+</script>
+</body>
+</html>

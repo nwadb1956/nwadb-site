@@ -54,7 +54,7 @@
       const row = (i, w, l, sc) => `<span class="n ${w ? 'w' : l ? 'l' : ''}">${esc(name(g, i))}</span><span class="p ${l ? 'l' : ''}">${fin || live ? sc : ''}</span>`;
       return `<a class="tg" href="/game/?id=${g.id}" aria-label="${esc(name(g, 0) + ' vs ' + name(g, 1))}">${head}${row(0, aw, bw, sa)}${row(1, bw, aw, sb)}</a>`;
     };
-    el.innerHTML = `<div class="tk"><div class="tkd"><b>${esc(y)} scores</b>${days.length > 1 ? `<select aria-label="Day">${days.map(d => `<option value="${d}"${d === day ? ' selected' : ''}>${esc(dayName(d))}</option>`).join('')}</select>` : `<span style="font-size:13px;font-weight:700">${esc(dayName(day))}</span>`}</div>${list.map(card).join('')}<a class="all" href="/#results">All results ›</a></div>`;
+    el.innerHTML = `<div class="tk"><div class="tkd"><b>${esc(y)} scores</b>${days.length > 1 ? `<select aria-label="Day">${days.map(d => `<option value="${d}"${d === day ? ' selected' : ''}>${esc(dayName(d))}</option>`).join('')}</select>` : `<span style="font-size:13px;font-weight:700">${esc(dayName(day))}</span>`}</div>${list.map(card).join('')}<a class="all" href="/follow/">🔔 Team alerts</a><a class="all" href="/#results">All results ›</a></div>`;
     const sel = el.querySelector('select'); if (sel) sel.onchange = () => { day = sel.value; chosen = true; render(); };
     el.hidden = false;
   }

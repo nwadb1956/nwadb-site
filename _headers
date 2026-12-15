@@ -12,3 +12,7 @@
   Cache-Control: no-cache
 /report/*
   Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/follow/*
+  Cache-Control: no-cache
