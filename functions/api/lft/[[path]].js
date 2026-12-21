@@ -20,7 +20,7 @@ function publicRow(r) {
   return { id: r.id, name: r.name, league: r.league, city: r.city, state: r.state, region: r.region, position: r.position, height: r.height, teams: r.teams, note: r.note, role: r.role, status: r.status, team: r.status === 'taken' ? r.team : '', created: r.created };
 }
 
-export async function onRequest({ request, env, params }) {
+export async function onRequest({ request, env, params, waitUntil }) {
   if (!env.DB) return err('The database is not connected yet.', 503);
   const db = env.DB;
   if (!ready) { await db.batch(SCHEMA.map(q => db.prepare(q))); ready = true; }
@@ -61,9 +61,18 @@ export async function onRequest({ request, env, params }) {
     if (b.website) return json({ ok: true });
     const id = +parts[0], name = cut(b.name, 80), contact = cut(b.contact, 120);
     if (!id || !name || !contact) return err('Your name and contact are required.');
-    const row = await db.prepare('SELECT id FROM lft WHERE id = ? AND status = \'open\'').bind(id).first();
+    const row = await db.prepare('SELECT id, name, league, city, state, role, contact_method, contact FROM lft WHERE id = ? AND status = \'open\'').bind(id).first();
     if (!row) return err('That player is no longer available.', 404);
-    await db.prepare('INSERT INTO lft_interest (lft_id, created, name, team, contact, msg) VALUES (?,?,?,?,?,?)').bind(id, Date.now(), name, cut(b.team, 80), contact, cut(b.msg, 400)).run();
+    const team = cut(b.team, 80), msg = cut(b.msg, 400);
+    await db.prepare('INSERT INTO lft_interest (lft_id, created, name, team, contact, msg) VALUES (?,?,?,?,?,?)').bind(id, Date.now(), name, team, contact, msg).run();
+    // Email the officers through a Google Apps Script web app, if one is set up
+    if (env.LFT_NOTIFY_URL) {
+      const send = fetch(env.LFT_NOTIFY_URL, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({
+        secret: env.LFT_NOTIFY_SECRET || '', type: 'interest',
+        player: { name: row.name, league: row.league === 'W' ? 'Women' : 'Men', city: row.city, state: row.state, role: row.role, contact_method: row.contact_method, contact: row.contact },
+        coach: { name, team, contact, msg } }) }).catch(() => {});
+      if (waitUntil) waitUntil(send); else await send;
+    }
     return json({ ok: true });
   }
   // Officer views
