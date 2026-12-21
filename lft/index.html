@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Looking for a Team · NWADB</title>
+<link rel="icon" href="/favicon.png">
+<meta name="theme-color" content="#111111">
+<meta name="description" content="Want to play in the NWADB tournament but don't have a team? Sign up here. Coaches can find players.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--or:#f2661c;--or2:#d4520e;--bg:light-dark(#f4f4f4,#0d0d0d);--card:light-dark(#fff,#171717);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#5a5a5a,#a8a8a8);--line:light-dark(#e2e2e2,#2c2c2c);--ok:light-dark(#1d6b2f,#8fe0a3);--bad:#e03131;--w:#a3246b;--m:#1f4e8c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.top{background:#111;color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center}
+.top img{height:40px}.top a{color:#fff;text-decoration:none}
+.top b{display:block;font:800 20px Archivo,Inter,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px 16px 60px}
+h1{font:900 28px/1.15 Archivo,Inter,sans-serif;margin:8px 0 6px}
+h2{font:800 19px Archivo,Inter,sans-serif;margin:22px 0 8px}
+.note{color:var(--mute);margin:4px 0 12px}
+.tabs{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+.tab{font:700 15px Inter,sans-serif;padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tab[aria-selected=true]{background:var(--or);border-color:var(--or);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.p .hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.p .nm{font:800 18px Archivo,Inter,sans-serif}
+.chip{font:700 11px Inter,sans-serif;border-radius:5px;padding:2px 7px;color:#fff;background:#555}
+.chip.M{background:var(--m)}.chip.W{background:var(--w)}.chip.out{background:#b42318}.chip.taken{background:#2f7d32}.chip.role{background:#6b5b00}
+.p .meta{color:var(--mute);font-size:14px;margin-top:4px}
+.p .rec{font-size:14px;margin-top:6px}
+.p .nt{margin-top:6px;font-size:15px}
+.btn{font:800 15px Inter,sans-serif;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--or);color:#fff;cursor:pointer}
+.btn.s{background:#333}.btn.g{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.5}
+form .f{margin:10px 0}
+label{display:block;font-weight:700;font-size:14px;margin-bottom:4px}
+input,select,textarea{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+textarea{min-height:80px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ck{display:flex;gap:10px;align-items:flex-start;font-weight:500}.ck input{width:22px;height:22px;flex:none;margin-top:2px}
+.msg{font-weight:700;margin-top:8px}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.hp{position:absolute;left:-9999px}
+.box{background:var(--card);border:2px solid var(--or);border-radius:14px;padding:12px 14px;margin:12px 0}
+.box ol,.box ul{margin:6px 0 0;padding-left:22px}
+.empty{color:var(--mute);padding:10px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-top:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+@media(max-width:520px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="top"><a href="/"><img src="/logo.png" alt="NWADB home"></a><div><b>Looking for a Team</b><span style="color:#cfcfcf;font-size:14px">NWADB player list</span></div></div>
+<main>
+<h1>Looking for a Team</h1>
+<p class="note">Want to play in the NWADB tournament but don’t have a team? Add your name. Coaches can find players here, and players on the list can form a team together.</p>
+
+<div class="tabs" role="tablist">
+<button class="tab" role="tab" data-t="list" aria-selected="true">Player list</button>
+<button class="tab" role="tab" data-t="join" aria-selected="false">Add my name</button>
+<button class="tab" role="tab" data-t="how" aria-selected="false">How it works</button>
+<button class="tab" role="tab" data-t="off" aria-selected="false">Officers</button>
+</div>
+
+<section id="t-list">
+<div class="filters">
+<button class="tab" data-lg="" aria-selected="true">All</button>
+<button class="tab" data-lg="M" aria-selected="false">Men</button>
+<button class="tab" data-lg="W" aria-selected="false">Women</button>
+</div>
+<div id="list"><p class="empty">Loading…</p></div>
+</section>
+
+<section id="t-join" hidden>
+<form id="join" class="card" autocomplete="on">
+<div class="f"><label for="j-name">Full name *</label><input id="j-name" name="name" required maxlength="80"></div>
+<div class="row">
+<div class="f"><label for="j-lg">Tournament *</label><select id="j-lg" name="league" required><option value="">Choose</option><option value="M">Men</option><option value="W">Women</option></select></div>
+<div class="f"><label for="j-role">I want to</label><select id="j-role" name="role"><option value="player">Play</option><option value="player-coach">Play and coach</option><option value="player-manager">Play and be team manager</option><option value="coach-only">Coach only (not play)</option></select></div>
+</div>
+<div class="row">
+<div class="f"><label for="j-city">City</label><input id="j-city" name="city" maxlength="60"></div>
+<div class="f"><label for="j-st">State</label><select id="j-st" name="state"><option value="">Choose</option><option value="AK">Alaska</option><option value="WA">Washington</option><option value="ID">Idaho</option><option value="MT">Montana</option><option value="OR">Oregon</option><option value="NorCal">Northern California</option><option value="UT">Utah</option><option value="NV">Nevada</option><option value="SoCal">Southern California</option><option value="Other">Other state</option></select></div>
+</div>
+<div class="row">
+<div class="f"><label for="j-pos">Position</label><input id="j-pos" name="position" maxlength="40" placeholder="Guard, forward, center…"></div>
+<div class="f"><label for="j-ht">Height</label><input id="j-ht" name="height" maxlength="12" placeholder="6'1&quot;"></div>
+</div>
+<div class="f"><label for="j-teams">Past teams</label><input id="j-teams" name="teams" maxlength="160" placeholder="NWADB or other teams you’ve played for"></div>
+<div class="f"><label for="j-note">Anything coaches should know</label><textarea id="j-note" name="note" maxlength="400" placeholder="Days you can play, need a ride from…, etc."></textarea></div>
+<div class="f"><label for="j-coda">I am</label><select id="j-coda" name="coda"><option value="deaf">Deaf or hard of hearing</option><option value="coda">CODA</option><option value="soda">SODA</option></select><p class="note" style="margin:4px 0 0;font-size:13px">Only NWADB officers see this. Teams have roster limits for CODA/SODA players.</p></div>
+<div class="row">
+<div class="f"><label for="j-cm">Best way to reach me *</label><select id="j-cm" name="contact_method"><option>Email</option><option>Text</option><option>Videophone</option><option>Facebook/Messenger</option></select></div>
+<div class="f"><label for="j-c">Email, number or username *</label><input id="j-c" name="contact" required maxlength="120"></div>
+</div>
+<p class="note" style="font-size:13px">Your contact details are <b>not</b> shown on the list. Officers pass along interest from coaches.</p>
+<div class="f"><label class="ck"><input type="checkbox" name="consent" value="1" required> Show my name, city, position and past NWADB stats on the public list.</label></div>
+<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button class="btn" type="submit">Add my name</button>
+<div class="msg" id="j-msg" role="status"></div>
+</form>
+</section>
+
+<section id="t-how" hidden>
+<div class="box"><b>For players</b>
+<ol>
+<li>Add your name. You can sign up any time before the roster deadline (February 6).</li>
+<li>A coach may reach out to add you to their team, or players on the list can form a new team together.</li>
+<li>New players need an audiogram or proof of attending a Deaf school on file with the NWADB Secretary.</li>
+</ol></div>
+<div class="box"><b>Forming a new team from the list</b>
+<ul>
+<li>A team needs at least 8 players, 1 coach and 1 manager. A player can also be the coach or manager.</li>
+<li>Each player pays their share of the team fee, plus the $20 membership and a share of the $25 insurance fee, straight to NWADB. Officers send the payment link once enough players commit.</li>
+<li>If a team doesn’t reach 8 paid players by the roster deadline, everyone who paid gets a refund.</li>
+</ul></div>
+<div class="box"><b>For coaches</b>
+<ul>
+<li>Tap <b>I’m interested</b> on a player. An NWADB officer will put you in touch.</li>
+<li>Roster rules still apply: up to 3 out-of-region players on men’s teams, up to 2 CODA/SODA players, and one team per player.</li>
+</ul></div>
+</section>
+
+<section id="t-off" hidden>
+<div class="card">
+<label for="o-pin">Officer PIN</label>
+<div style="display:flex;gap:8px"><input id="o-pin" type="password" autocomplete="current-password"><button class="btn" id="o-go" type="button">Open</button></div>
+<div class="msg" id="o-msg" role="status"></div>
+</div>
+<div id="o-out"></div>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ROLE={'player-coach':'Can coach','player-manager':'Can manage','coach-only':'Coach only'};
+let ALL=[],LG='',REC={};
+document.querySelectorAll('.tabs [data-t]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs [data-t]').forEach(x=>x.setAttribute('aria-selected',x===b));['list','join','how','off'].forEach(t=>$('#t-'+t).hidden=t!==b.dataset.t)});
+document.querySelectorAll('[data-lg]').forEach(b=>b.onclick=()=>{LG=b.dataset.lg;document.querySelectorAll('[data-lg]').forEach(x=>x.setAttribute('aria-selected',x===b));draw()});
+const key=n=>String(n).toLowerCase().replace(/[^a-z]/g,'');
+fetch('/players.json').then(r=>r.json()).then(P=>{P.forEach(p=>{if(!p.s||!p.s.length)return;const k=key(p.n)+p.l;const gp=p.s.reduce((a,s)=>a+(+s[2]||0),0),pts=p.s.reduce((a,s)=>a+(+s[3]||0),0);REC[k]={t:p.s.length,y0:p.s[0][0],y1:p.s[p.s.length-1][0],ppg:gp?(pts/gp).toFixed(1):null,tm:p.s[p.s.length-1][1]}});draw()}).catch(()=>{});
+function load(){fetch('/api/lft').then(r=>r.json()).then(d=>{ALL=d.players||[];draw()}).catch(()=>{$('#list').innerHTML='<p class="empty">Couldn’t load the list. Try again later.</p>'})}
+function draw(){
+  const L=ALL.filter(p=>!LG||p.league===LG);
+  if(!L.length){$('#list').innerHTML='<p class="empty">No one is on the list yet'+(LG?' for this tournament':'')+'. <a href="#" onclick="document.querySelector(\'[data-t=join]\').click();return false">Add your name</a>.</p>';return}
+  $('#list').innerHTML=L.map(p=>{const r=REC[key(p.name)+p.league];
+    return `<div class="card p" id="p${p.id}"><div class="hd"><span class="nm">${esc(p.name)}</span><span class="chip ${p.league}">${p.league==='W'?'Women':'Men'}</span>${p.region==='out'?'<span class="chip out">Out of region</span>':''}${ROLE[p.role]?`<span class="chip role">${ROLE[p.role]}</span>`:''}${p.status==='taken'?`<span class="chip taken">Joined ${esc(p.team||'a team')}</span>`:''}</div>
+    <div class="meta">${[p.city,p.state].filter(Boolean).map(esc).join(', ')}${p.position?' · '+esc(p.position):''}${p.height?' · '+esc(p.height):''}${p.teams?' · Past teams: '+esc(p.teams):''}</div>
+    ${r?`<div class="rec">NWADB record: ${r.t} tournament${r.t>1?'s':''} (${r.y0}${r.y1!==r.y0?'–'+r.y1:''})${r.ppg?', '+r.ppg+' points per game':''}, last with ${esc(r.tm)}</div>`:''}
+    ${p.note?`<div class="nt">${esc(p.note)}</div>`:''}
+    ${p.status==='open'?`<div style="margin-top:10px"><button class="btn g" onclick="intr(${p.id})">I’m interested</button></div><div id="i${p.id}"></div>`:''}</div>`}).join('');
+}
+window.intr=id=>{const b=$('#i'+id);if(b.innerHTML){b.innerHTML='';return}
+  b.innerHTML=`<form class="f" onsubmit="return sendI(event,${id})"><div class="row"><div><label>Your name *</label><input name="name" required maxlength="80"></div><div><label>Team</label><input name="team" maxlength="80"></div></div><div class="f"><label>Your email, number or username *</label><input name="contact" required maxlength="120"></div><div class="f"><label>Message</label><textarea name="msg" maxlength="400"></textarea></div><input class="hp" name="website" tabindex="-1" autocomplete="off"><button class="btn">Send</button><div class="msg" role="status"></div></form>`};
+window.sendI=(e,id)=>{e.preventDefault();const f=e.target,m=f.querySelector('.msg'),d=Object.fromEntries(new FormData(f));
+  fetch('/api/lft/'+id+'/interest',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(d)}).then(r=>r.json()).then(j=>{if(j.error){m.className='msg bad';m.textContent=j.error}else{f.innerHTML='<p class="msg ok">Sent. An NWADB officer will put you in touch.</p>'}}).catch(()=>{m.className='msg bad';m.textContent='Couldn’t send. Try again.'});return false};
+$('#join').onsubmit=e=>{e.preventDefault();const f=e.target,m=$('#j-msg'),d=Object.fromEntries(new FormData(f));d.consent=!!d.consent;
+  fetch('/api/lft',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(d)}).then(r=>r.json()).then(j=>{if(j.error){m.className='msg bad';m.textContent=j.error}else{m.className='msg ok';m.textContent='You’re on the list. Coaches can now find you.';f.reset();load()}}).catch(()=>{m.className='msg bad';m.textContent='Couldn’t save. Try again.'})};
+// Officers
+let PIN='';
+$('#o-go').onclick=()=>{PIN=$('#o-pin').value.trim();adm()};
+function adm(){fetch('/api/lft/admin',{headers:{'x-pin':PIN}}).then(r=>r.json()).then(d=>{if(d.error){$('#o-msg').className='msg bad';$('#o-msg').textContent=d.error;return}$('#o-msg').textContent='';
+  const I={};(d.interest||[]).forEach(x=>(I[x.lft_id]=I[x.lft_id]||[]).push(x));
+  const P=d.players||[];
+  $('#o-out').innerHTML=`<h2>${P.length} signed up · ${d.season}</h2>`+(P.length?P.map(p=>`<div class="card"><div class="hd" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>${esc(p.name)}</b><span class="chip ${p.league}">${p.league==='W'?'Women':'Men'}</span>${p.region==='out'?'<span class="chip out">Out of region</span>':''}${p.coda!=='deaf'?`<span class="chip">${esc(p.coda.toUpperCase())}</span>`:''}${ROLE[p.role]?`<span class="chip role">${ROLE[p.role]}</span>`:''}<span class="chip ${p.status==='taken'?'taken':''}">${esc(p.status)}${p.team?': '+esc(p.team):''}</span></div>
+  <div class="meta" style="color:var(--mute);font-size:14px">${esc(p.city)} ${esc(p.state)} · ${esc(p.contact_method)}: <b>${esc(p.contact)}</b> · signed up ${new Date(p.created).toLocaleDateString()}</div>
+  ${(I[p.id]||[]).length?`<table><tr><th>Interested</th><th>Team</th><th>Contact</th><th>Message</th></tr>${I[p.id].map(x=>`<tr style="${x.done?'opacity:.5':''}"><td>${esc(x.name)}</td><td>${esc(x.team)}</td><td>${esc(x.contact)}</td><td>${esc(x.msg)} ${x.done?'':`<button class="btn g" style="min-height:30px;padding:0 8px" onclick="done(${x.id})">Done</button>`}</td></tr>`).join('')}</table>`:''}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn g" onclick="st(${p.id},'taken')">Mark joined a team</button><button class="btn g" onclick="st(${p.id},'open')">Reopen</button><button class="btn g" onclick="st(${p.id},'hidden')">Hide</button><button class="btn s" onclick="del(${p.id})">Delete</button></div></div>`).join(''):'<p class="empty">No sign-ups yet.</p>');
+}).catch(()=>{$('#o-msg').className='msg bad';$('#o-msg').textContent='Couldn’t load.'})}
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'content-type':'application/json','x-pin':PIN},body:JSON.stringify(b||{})}).then(r=>r.json());
+window.st=(id,s)=>{let team='';if(s==='taken'){team=prompt('Which team?')||'';}post('/api/lft/admin/'+id+'/status',{status:s,team}).then(()=>{adm();load()})};
+window.done=id=>post('/api/lft/admin/interest/'+id+'/done').then(adm);
+window.del=id=>{if(!confirm('Delete this sign-up?'))return;fetch('/api/lft/admin/'+id,{method:'DELETE',headers:{'x-pin':PIN}}).then(()=>{adm();load()})};
+load();
+</script>
+</body>
+</html>

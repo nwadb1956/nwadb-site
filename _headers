@@ -16,3 +16,5 @@
   Cache-Control: no-cache
 /follow/*
   Cache-Control: no-cache
+/lft/*
+  Cache-Control: no-cache
