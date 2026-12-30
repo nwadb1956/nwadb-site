@@ -58,7 +58,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-top:1px so
 <button class="tab" role="tab" data-t="list" aria-selected="true">Player list</button>
 <button class="tab" role="tab" data-t="join" aria-selected="false">Add my name</button>
 <button class="tab" role="tab" data-t="how" aria-selected="false">How it works</button>
-<button class="tab" role="tab" data-t="off" aria-selected="false">Officers</button>
+<button class="tab" role="tab" data-t="off" aria-selected="false" hidden>Officers</button>
 </div>
 
 <section id="t-list">
@@ -131,6 +131,8 @@ const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"'
 const ROLE={'player-coach':'Can coach','player-manager':'Can manage','coach-only':'Coach only'};
 let ALL=[],LG='',REC={};
 document.querySelectorAll('.tabs [data-t]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs [data-t]').forEach(x=>x.setAttribute('aria-selected',x===b));['list','join','how','off'].forEach(t=>$('#t-'+t).hidden=t!==b.dataset.t)});
+// Officers tab is hidden; open it with nwadb.org/lft/#officers
+function offTab(){if(location.hash==='#officers'){const b=document.querySelector('[data-t=off]');b.hidden=false;b.click()}}offTab();addEventListener('hashchange',offTab);
 document.querySelectorAll('[data-lg]').forEach(b=>b.onclick=()=>{LG=b.dataset.lg;document.querySelectorAll('[data-lg]').forEach(x=>x.setAttribute('aria-selected',x===b));draw()});
 const key=n=>String(n).toLowerCase().replace(/[^a-z]/g,'');
 fetch('/players.json').then(r=>r.json()).then(P=>{P.forEach(p=>{if(!p.s||!p.s.length)return;const k=key(p.n)+p.l;const gp=p.s.reduce((a,s)=>a+(+s[2]||0),0),pts=p.s.reduce((a,s)=>a+(+s[3]||0),0);REC[k]={t:p.s.length,y0:p.s[0][0],y1:p.s[p.s.length-1][0],ppg:gp?(pts/gp).toFixed(1):null,tm:p.s[p.s.length-1][1]}});draw()}).catch(()=>{});
