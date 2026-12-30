@@ -8,6 +8,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS lft_interest (id INTEGER PRIMARY KEY AUTOINCREMENT, lft_id INTEGER, created INTEGER, name TEXT, team TEXT, contact TEXT, msg TEXT, done INTEGER DEFAULT 0)`
 ];
 let ready = false;
+const isEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const err = (m, s = 400) => json({ error: m }, s);
 const cut = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
@@ -23,7 +24,11 @@ function publicRow(r) {
 export async function onRequest({ request, env, params, waitUntil }) {
   if (!env.DB) return err('The database is not connected yet.', 503);
   const db = env.DB;
-  if (!ready) { await db.batch(SCHEMA.map(q => db.prepare(q))); ready = true; }
+  if (!ready) {
+    await db.batch(SCHEMA.map(q => db.prepare(q)));
+    try { await db.prepare('ALTER TABLE lft ADD COLUMN email TEXT').run(); } catch (e) { /* already added */ }
+    ready = true;
+  }
   const parts = [].concat(params.path || []).filter(Boolean);
   const m = request.method;
   const pin = String(request.headers.get('x-pin') || '').trim();
@@ -42,8 +47,9 @@ export async function onRequest({ request, env, params, waitUntil }) {
     const b = await body();
     if (b.website) return json({ ok: true }); // honeypot
     const name = cut(b.name, 80), league = b.league === 'W' ? 'W' : b.league === 'M' ? 'M' : '';
-    const contact = cut(b.contact, 120);
-    if (!name || !league || !contact) return err('Name, men’s or women’s, and contact are required.');
+    const email = cut(b.email, 120), contact = cut(b.contact, 120);
+    if (!name || !league || !email) return err('Name, men’s or women’s, and email are required.');
+    if (!isEmail(email)) return err('Please enter a valid email address.');
     if (!b.consent) return err('Please agree to have your name shown on the list.');
     const state = cut(b.state, 20), region = IN_REGION.includes(state) || /reno|fresno/i.test(b.city || '') ? 'in' : 'out';
     const role = ROLES.includes(b.role) ? b.role : 'player';
@@ -51,8 +57,8 @@ export async function onRequest({ request, env, params, waitUntil }) {
     const dup = await db.prepare('SELECT id FROM lft WHERE season = ? AND lower(name) = lower(?) AND league = ?').bind(s, name, league).first();
     if (dup) return err('You’re already on the list for this season. Contact the NWADB Secretary to change your listing.');
     const now = Date.now();
-    await db.prepare(`INSERT INTO lft (season, created, name, league, city, state, region, position, height, teams, note, role, contact_method, contact, coda, status, updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'open', ?)`)
-      .bind(s, now, name, league, cut(b.city, 60), state, region, cut(b.position, 40), cut(b.height, 12), cut(b.teams, 160), cut(b.note, 400), role, cut(b.contact_method, 20), contact, ['deaf', 'coda', 'soda'].includes(b.coda) ? b.coda : 'deaf', now).run();
+    await db.prepare(`INSERT INTO lft (season, created, name, league, city, state, region, position, height, teams, note, role, contact_method, contact, email, coda, status, updated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'open', ?)`)
+      .bind(s, now, name, league, cut(b.city, 60), state, region, cut(b.position, 40), cut(b.height, 12), cut(b.teams, 160), cut(b.note, 400), role, contact ? cut(b.contact_method, 20) : '', contact, email, ['deaf', 'coda', 'soda'].includes(b.coda) ? b.coda : 'deaf', now).run();
     return json({ ok: true });
   }
   // A coach or team says they're interested in a player
@@ -61,7 +67,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
     if (b.website) return json({ ok: true });
     const id = +parts[0], name = cut(b.name, 80), contact = cut(b.contact, 120);
     if (!id || !name || !contact) return err('Your name and contact are required.');
-    const row = await db.prepare('SELECT id, name, league, city, state, role, contact_method, contact FROM lft WHERE id = ? AND status = \'open\'').bind(id).first();
+    const row = await db.prepare('SELECT id, name, league, city, state, role, contact_method, contact, email FROM lft WHERE id = ? AND status = \'open\'').bind(id).first();
     if (!row) return err('That player is no longer available.', 404);
     const team = cut(b.team, 80), msg = cut(b.msg, 400);
     await db.prepare('INSERT INTO lft_interest (lft_id, created, name, team, contact, msg) VALUES (?,?,?,?,?,?)').bind(id, Date.now(), name, team, contact, msg).run();
@@ -69,7 +75,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
     if (env.LFT_NOTIFY_URL) {
       const send = fetch(env.LFT_NOTIFY_URL, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({
         secret: env.LFT_NOTIFY_SECRET || '', type: 'interest',
-        player: { name: row.name, league: row.league === 'W' ? 'Women' : 'Men', city: row.city, state: row.state, role: row.role, contact_method: row.contact_method, contact: row.contact },
+        player: { name: row.name, league: row.league === 'W' ? 'Women' : 'Men', city: row.city, state: row.state, role: row.role, contact_method: row.email ? 'Email' : row.contact_method, contact: row.email || row.contact, other: row.email && row.contact ? (row.contact_method + ': ' + row.contact) : '' },
         coach: { name, team, contact, msg } }) }).catch(() => {});
       if (waitUntil) waitUntil(send); else await send;
     }
