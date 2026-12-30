@@ -1,6 +1,8 @@
 # Short link for flyers
 /looking /lft/ 301
 /looking/ /lft/ 301
+/officers /lft/?officers 302
+/officers/ /lft/?officers 302
 # Old WordPress pages -> new site
 /contact/ /#contact 301
 /contact /#contact 301
