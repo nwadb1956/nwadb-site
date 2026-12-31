@@ -15,6 +15,18 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .top{background:#111;color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center}
 .top img{height:40px}.top a{color:#fff;text-decoration:none}
 .top b{display:block;font:800 20px Archivo,Inter,sans-serif}
+header.site{position:sticky;top:0;z-index:20;background:#111;color:#fff}
+header.site .wrap{display:flex;align-items:center;gap:16px;padding:8px max(5vw,16px)}
+header.site .brand img{height:46px;width:auto;display:block}
+header.site nav{display:flex;gap:2px;margin-left:auto;align-items:center;flex-wrap:wrap}
+header.site nav a{flex:none;padding:10px 12px;border-radius:8px;text-decoration:none;font-weight:600;font-size:15px;color:#e8e8e8}
+header.site nav a:hover{background:#ffffff14;color:#fff}
+header.site nav a.reg{background:var(--or);color:#fff;margin-left:6px}
+.lftbtn{display:flex;flex-direction:column;line-height:1.15;padding:7px 14px;border:2px solid var(--or);border-radius:10px;text-decoration:none;color:#fff;background:var(--or)}
+.lftbtn b{font-size:15px;font-weight:800}.lftbtn span{font-size:12px;color:#fff}
+#navBtn{display:none;margin-left:auto;width:46px;height:46px;border:0;border-radius:10px;background:#ffffff14;cursor:pointer;flex-direction:column;justify-content:center;align-items:center;gap:5px}
+#navBtn span{display:block;width:22px;height:2px;background:#fff;border-radius:2px}
+@media(max-width:900px){header.site .wrap{flex-wrap:wrap;gap:4px}header.site .brand img{height:38px}.lftbtn{padding:6px 10px}.lftbtn b{font-size:14px}.lftbtn span{display:none}#navBtn{display:flex}header.site nav{display:none;width:100%;margin-left:0;flex-direction:column;align-items:stretch;padding:4px 0 12px}header.site.open nav{display:flex}header.site nav a{padding:12px 10px;font-size:17px}header.site nav a.reg{margin:8px 0 0;text-align:center}}
 main{max-width:760px;margin:0 auto;padding:16px 16px 60px}
 h1{font:900 28px/1.15 Archivo,Inter,sans-serif;margin:8px 0 6px}
 h2{font:800 19px Archivo,Inter,sans-serif;margin:22px 0 8px}
@@ -49,7 +61,12 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-top:1px so
 </style>
 </head>
 <body>
-<div class="top"><a href="/"><img src="/logo.png" alt="NWADB home"></a><div><b>Looking for a Team</b><span style="color:#cfcfcf;font-size:14px">NWADB player list</span></div></div>
+<header class="site"><div class="wrap">
+<a class="brand" href="/"><img src="/logo.png" alt="NWADB home"></a>
+<a class="lftbtn" href="/looking" aria-current="page"><b>Looking for a Team</b><span>Need a team? Need players?</span></a>
+<button id="navBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
+<nav id="nav" aria-label="Main"><a href="/#home">Home</a><a href="/#tournament">2027 Tournament</a><a href="/#results">Results</a><a href="/#rosters">Rosters</a><a href="/#stats">Stats</a><a href="/#hall-of-fame">Hall of Fame</a><a href="/#history">History</a><a href="/#bylaws">Bylaws</a><a href="/#about">About</a><a href="/#contact">Contact</a><a class="reg" href="/#register">Register</a></nav>
+</div></header>
 <main>
 <h1>Looking for a Team</h1>
 <p class="note">Want to play in the NWADB tournament but don’t have a team? Add your name. Coaches can find players here.</p>
@@ -131,6 +148,7 @@ const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"'
 const ROLE={'player-coach':'Can coach','player-manager':'Can manage','coach-only':'Coach only'};
 let ALL=[],LG='',REC={};
 document.querySelectorAll('.tabs [data-t]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs [data-t]').forEach(x=>x.setAttribute('aria-selected',x===b));['list','join','how','off'].forEach(t=>$('#t-'+t).hidden=t!==b.dataset.t)});
+document.getElementById('navBtn').onclick=()=>{const h=document.querySelector('header.site');document.getElementById('navBtn').setAttribute('aria-expanded',h.classList.toggle('open'))};
 // Officers tab is hidden; open it with nwadb.org/officers
 function offTab(){if(/officers/i.test(location.hash+location.search)){const b=document.querySelector('[data-t=off]');b.hidden=false;b.click()}}offTab();addEventListener('hashchange',offTab);addEventListener('pageshow',offTab);
 document.querySelectorAll('[data-lg]').forEach(b=>b.onclick=()=>{LG=b.dataset.lg;document.querySelectorAll('[data-lg]').forEach(x=>x.setAttribute('aria-selected',x===b));draw()});
