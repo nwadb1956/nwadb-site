@@ -480,7 +480,14 @@ details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;f
   <p class="muted" style="margin:0 0 12px">Every NWAAD/NWADB board since 1954. On May 1, 2026 the Secretary and Treasurer became separate offices, and the Information Director and Public Relations roles ended.</p>
   <div class="scroll"><table class="offt"><thead><tr><th>Term</th><th>President</th><th>Vice President</th><th>Secretary-Treasurer</th><th>Recorder / Information Director</th><th>Public Relations</th><th>Sports Coordinator</th></tr></thead><tbody id="offBody"></tbody></table></div>
   <button type="button" class="btn ghost" id="offMore" style="margin-top:14px">Show all terms</button>
-  <p class="muted" style="font-size:14px;margin-top:12px">2026: At the March 2026 annual meeting, delegates split the Secretary-Treasurer into two offices (Treasurer and Secretary), moved the Information Director’s duties to the Secretary, and closed the Public Relations position, effective May 1, 2026. Karen Atwood was the first and only Women’s Sports Commissioner for a few years in the 1980s (exact years unknown). July 10, 2005: NWADB started with a new president and vice president.</p>
+  <div class="muted offnotes" style="font-size:14px;margin-top:16px">
+   <p style="margin:0 0 6px"><b>Notes</b></p>
+   <ul style="margin:0;padding-left:20px;line-height:1.5">
+    <li><b>1980s:</b> Karen Atwood was the first and only Women’s Sports Commissioner for a few years (exact years unknown).</li>
+    <li><b>July 10, 2005:</b> NWADB started with a new president and vice president.</li>
+    <li><b>May 1, 2026:</b> At the March 2026 annual meeting, delegates split the Secretary-Treasurer into two offices (Treasurer and Secretary), moved the Information Director’s duties to the Secretary, and closed the Public Relations position.</li>
+   </ul>
+  </div>
  </div></div>
 </section>
 
@@ -533,7 +540,7 @@ const DOCS={
 };
 const docRows=a=>a.map(([t,f])=>`<a href="${esc(FP(f))}">${esc(t)}<span>${f.endsWith('pdf')?'PDF':'Image'}</span></a>`).join('');
 {const g={};DOCS.minutes.forEach(([t,f])=>{const y=(t.match(/\d{4}/)||[''])[0];(g[y]=g[y]||[]).push([t.replace(y,'').trim()||'Minutes',f])});$('#ddMin').innerHTML=Object.keys(g).sort((a,b)=>b-a).map(y=>`<div><b>${y}</b><span>${g[y].map(([t,f])=>`<a href="${esc(FP(f))}" target="_blank" rel="noopener">${esc(t.charAt(0).toUpperCase()+t.slice(1))}</a>`).join('')}</span></div>`).join('')}
-$('#ddSusp').href=FP('NWADB-Suspension-List.pdf');
+$('#ddSusp').href=FP('NWADB-Suspension-List.pdf')+'?v=20261231';
 $('#ddHist .ddt').addEventListener('click',e=>{if(matchMedia('(hover:none) and (min-width:901px)').matches&&!$('#ddHist').classList.contains('open')){e.preventDefault();$('#ddHist').classList.add('open')}});
 $('#ddHist .ddt2').addEventListener('click',e=>{e.stopPropagation();e.currentTarget.parentNode.classList.toggle('open')});
 document.addEventListener('click',e=>{if(!e.target.closest('.dd'))document.querySelectorAll('.dd.open,.dd2.open').forEach(d=>d.classList.remove('open'))});

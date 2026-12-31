@@ -18,3 +18,5 @@
   Cache-Control: no-cache
 /lft/*
   Cache-Control: no-cache
+/files/*
+  Cache-Control: no-cache
