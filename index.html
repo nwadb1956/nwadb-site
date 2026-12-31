@@ -82,11 +82,16 @@ header nav{display:flex;gap:2px;margin-left:auto;align-items:center;flex-wrap:wr
 header nav a{flex:none;padding:10px 12px;border-radius:8px;text-decoration:none;font-weight:600;font-size:15px;color:#e8e8e8}
 header nav a:hover{background:#ffffff14;color:#fff}header nav a.on{color:#fff;box-shadow:inset 0 -3px 0 var(--or)}
 header nav a.reg{background:var(--or);color:#fff;margin-left:6px}
+.lftbtn{display:flex;flex-direction:column;line-height:1.15;padding:7px 14px;border:2px solid var(--or);border-radius:10px;text-decoration:none;color:#fff;background:#f2661c1f}
+.lftbtn b{font-size:15px;font-weight:800}.lftbtn span{font-size:12px;color:#ffd2b8}
+.lftbtn:hover{background:var(--or)}.lftbtn:hover span{color:#fff}
+@media(max-width:900px){.lftbtn{padding:6px 10px}.lftbtn b{font-size:14px}.lftbtn span{display:none}}
 @media(max-width:900px){header .wrap{flex-wrap:wrap;gap:4px}header nav{margin-left:0;width:100%}header .brand img{height:38px}}
 </style>
 <header>
  <div class="wrap">
   <a class="brand" href="#home"><img src="logo.png" alt="NWADB"></a>
+  <a class="lftbtn" href="/looking"><b>Looking for a Team</b><span>Need a team? Need players?</span></a>
   <button id="navBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
   <nav id="nav">
    <a href="#home">Home</a><a href="#tournament">2027 Tournament</a><a href="#results">Results</a><a href="#rosters">Rosters</a><a href="#stats">Stats</a><a href="#hall-of-fame">Hall of Fame</a><div class="dd" id="ddHist"><a href="#history" class="ddt" aria-haspopup="true">History ▾</a><div class="ddm" role="menu">
