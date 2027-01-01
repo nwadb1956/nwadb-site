@@ -176,6 +176,12 @@ header nav a.reg{background:var(--or);color:#fff;margin-left:6px}
 .sched div{margin-bottom:18px}.sched b{display:block;font:700 22px Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 .fee{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:0}
 .fee>*{padding:10px 8px;border-bottom:1px solid var(--line)}.fee .h{font-weight:700;color:var(--mute);font-size:14px}
+.fee2{border:1px solid light-dark(#cfcfcf,#454545);border-radius:10px;overflow:hidden}
+.fee2>*{border-bottom:1px solid light-dark(#cfcfcf,#454545);padding:12px 14px}
+.fee2>*:nth-child(3n+2),.fee2>*:nth-child(3n){border-left:1px solid light-dark(#cfcfcf,#454545)}
+.fee2>.h{background:var(--soft);color:inherit}
+.fee2>*:nth-last-child(-n+3){border-bottom:0}
+.fee2 small{font-weight:400}
 .fee .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 .note{background:var(--soft);border-radius:14px;padding:16px 18px;margin:14px 0}
 .note b{color:var(--or2)}
@@ -260,7 +266,7 @@ header nav a.reg{background:var(--or);color:#fff;margin-left:6px}
    <div class="note"><b>Players under 18:</b> players aged 14–17 may take part with a release of liability signed by a parent or legal guardian (Bylaws 17.2.4).</div>
   </div>
   <h2 style="margin-top:24px">Team fees</h2>
-  <div style="max-width:640px"><div class="fee">
+  <div style="max-width:680px"><div class="fee fee2">
     <span class="h">Period</span><span class="h n">Men<br><small>team fee + insurance = total</small></span><span class="h n">Women<br><small>team fee + insurance = total</small></span>
     <span>Early bird, through Jan 15, 2027<br><small class="muted">Bylaws 17.4.1, 17.4.2, 17.4.4</small></span><span class="n">$500 + $25 = <b>$525</b></span><span class="n">$250 + $25 = <b>$275</b></span>
     <span>Regular, Jan 16 – Feb 6, 2027<br><small class="muted">Bylaws 17.4.1, 17.4.4</small></span><span class="n">$600 + $25 = <b>$625</b></span><span class="n">$300 + $25 = <b>$325</b></span>
